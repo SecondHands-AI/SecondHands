@@ -273,7 +273,9 @@ def test_stream_runner_rejects_a_bad_header(tmp_path):
     with pytest.raises(RuntimeError, match="header"):
         StreamRunner([sys.executable, script], log_path=tmp_path / "bad.log")
     script.write_text("import sys; sys.exit(4)")
-    with pytest.raises(RuntimeError, match="exit code 4"):
+    # Windows can report the closed pipe before the exit code is collected, so accept
+    # either the exit-code message or the header message for an early exit.
+    with pytest.raises(RuntimeError, match="exit code 4|header"):
         StreamRunner([sys.executable, script], log_path=tmp_path / "bad.log")
 
 
