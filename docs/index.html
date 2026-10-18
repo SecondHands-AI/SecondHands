@@ -23,6 +23,7 @@
   a.card:hover { border-color: var(--accent); }
   a.card b { font-size: 1.05rem; }
   a.card span { color: var(--muted); font-size: .92rem; }
+  a.card.live { border-color: var(--accent); }
   .tag { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: var(--soft); border-radius: 20px; padding: 2px 9px; width: fit-content; }
   footer { color: var(--muted); font-size: .84rem; border-top: 1px solid var(--line); padding-top: 14px; }
 </style>
@@ -45,10 +46,11 @@
   <div class="cards">
     <a class="card" href="technology.html"><span class="tag">Technology</span><b>How it works, end to end</b><span>Concepts, the camera-to-record pipeline, architecture, the NPU models and why ExecuTorch, testing and novelty.</span></a>
     <a class="card" href="healthcare.html"><span class="tag">Healthcare</span><b>Why measuring movement matters</b><span>Falls and frailty burden, the eight tests with reference values, camera validation evidence and journal links.</span></a>
+    <a class="card live" href="https://qcworkshop27.tail2122cc.ts.net/tracker"><span class="tag">Live hardware</span><b>The real thing, on the Snapdragon laptop</b><span>Live camera, RTMPose and the phase model on the Hexagon NPU. Needs the team's Tailscale network. One person at a time: the laptop has one camera, so while a session runs, anyone else who presses Start sees "Camera busy" until it is stopped.</span></a>
     <a class="card" href="app/index.html#home"><span class="tag">Try the app</span><b>MotionVitals, in your browser</b><span>The real Home and Clinic views and analysis engine, replaying all eight tests from simulated movement. Pick a test in Clinic, then press Start.</span></a>
   </div>
 
-  <footer>The browser version replays recorded sessions. The live tracker, with the camera and the NPU, runs on the team's Snapdragon laptop over a private network. Older prototype pages remain in the repository's docs folder for reference.</footer>
+  <footer>The live link works only for devices on the team's Tailscale network. Stop your session when you are done so the camera is free for the next person. The browser version replays recorded sessions and works for anyone who can open this site. Older prototype pages remain in the repository's docs folder for reference.</footer>
 </main>
 </body>
 </html>
