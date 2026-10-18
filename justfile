@@ -24,6 +24,10 @@ smoke-executorch:
 smoke-yolo-pose-executorch:
     uv run --locked --script experiments/yolo_pose_executorch.py yolo11n-pose.pt 640
 
+# Convert the official RTMPose-s ONNX to pure PyTorch, save a .pt2 for the NPU, and check an XNNPACK .pte on the CPU.
+smoke-rtmpose-onnx-executorch:
+    uv run --locked --script experiments/rtmpose_onnx_executorch.py --variant s
+
 # Install the locked UI dependencies.
 setup-ui:
     bun install --cwd ui --frozen-lockfile
