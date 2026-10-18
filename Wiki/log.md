@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-18 — Handoff document added
+
+Added [HANDOFF.md](../HANDOFF.md) at the repository root for teammates, coding agents, and the laptop setup: what the project is now, the sequence of 17 October, the repository map as of this morning, what runs and what does not, how to run the dashboard, the static prototypes, and the checks on a Mac and on the Snapdragon laptop, why GitHub Pages stopped when the repository went private, the open votes and branches, and the rules for agents. Linked from the index. Noted that two team recordings and review screenshots are committed and need a publication decision before the repository is public again.
+
 ## 2026-10-17 — Positioning analytics stack planned
 
 Added [the positioning analytics page](design/positioning-analytics.md) at the user's request: a five-layer plan from MediaPipe capture through ExecuTorch on the NPU, deterministic positioning features and causal filtering, an evidence-weighted decision layer (rules authoritative for count and time; window classifier and Vision-Jev as weighted sources, Jev at zero weight by default because its benchmark answers were uniformly yes at about 41 seconds per image on the laptop CPU), and the measurement table doctors look for behind the 5xSTS, labelled established versus exploratory. Added Workstream J with tasks SH-T-078 to SH-T-085 to [the plan](plan.md#workstream-j--positioning-analytics-and-decision-layer), Questions SH-Q-018 and SH-Q-019 on the new page, source SH-S-037, the direction entry in [Project direction](project.md#established-user-direction), and pointers from the index, design index, tech stack, and capture design. Next free identifiers are SH-T-086, SH-Q-020, and SH-S-038. Changed local links and heading targets were checked; nothing was executed and no clinical, classifier, or NPU result exists.
