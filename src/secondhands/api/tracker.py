@@ -17,6 +17,10 @@ Control messages:
 - `set_thresholds {thresholds?, course?}` replaces the counter thresholds and the
   course and invalidates the running attempt: in-flight frames are discarded and
   counting restarts from zero.
+- `start` also takes `hands_free: true`: the camera runs but analysis waits until the
+  person holds a hand above their head (`analysis.start_gesture`); the service then sends
+  `arming {state: "countdown", remaining_s}` once per second and `arming {state: "go"}`,
+  and the attempt begins at that frame. Pose messages flow throughout.
 - `cue` marks the operator's spoken "Go" for the timed up and go at the last frame
   time; the TUG clock starts there (without it, at the first movement, flagged).
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
@@ -69,6 +73,7 @@ from secondhands.analysis.phase_classifier import (
 )
 from secondhands.analysis.phase_features import DEFAULT_STRIDE, PhaseWindowBuilder
 from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
+from secondhands.analysis.start_gesture import StartGesture
 from secondhands.analysis.tug import TugThresholds
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
@@ -511,6 +516,7 @@ class TrackerSession:
         runtime: str = "unknown",
         model: str = "unknown",
         classifier=None,
+        hands_free: bool = False,
     ):
         if protocol_id not in PROTOCOLS:
             raise ValueError(f"Unknown protocol; choose one of {', '.join(sorted(PROTOCOLS))}")
@@ -526,6 +532,7 @@ class TrackerSession:
         self.frame_id = 0
         self.last_pose_ms: float | None = None
         self.analyzer = self._new_analyzer()
+        self.gesture = StartGesture() if hands_free else None
         self.classifier = (
             LivePhaseClassifier(classifier)
             if classifier is not None and protocol_id in CLASSIFIER_PROTOCOLS
@@ -563,6 +570,8 @@ class TrackerSession:
             "runtime": self.runtime,
             "model": self.model,
             "baseline": self.baseline,
+            "hands_free": self.gesture is not None,
+            "arming": self.gesture.state if self.gesture is not None else None,
         }
 
     def set_thresholds(
@@ -590,6 +599,8 @@ class TrackerSession:
         if not self.running or token != self.token:
             return None
         self.frame_id += 1
+        if self.gesture is not None and self.gesture.state != "go":
+            return self._arming(keypoints, captured_ms, image_size, preview)
         events = self.analyzer.push(keypoints, captured_ms)
         messages: list[dict[str, Any]] = []
         if self.last_pose_ms is None or captured_ms - self.last_pose_ms >= POSE_INTERVAL_MS:
@@ -599,6 +610,24 @@ class TrackerSession:
             messages.append({**event, "version": self.version})
         if self.classifier is not None:
             messages.extend(self._classify(keypoints, captured_ms))
+        return messages
+
+    def _arming(self, keypoints, captured_ms, image_size, preview) -> list[dict[str, Any]]:
+        """Hands-free start: show the pose, watch for the raised hand, count down."""
+        messages: list[dict[str, Any]] = []
+        if self.last_pose_ms is None or captured_ms - self.last_pose_ms >= POSE_INTERVAL_MS:
+            self.last_pose_ms = captured_ms
+            messages.append(self.pose_message(keypoints, captured_ms, image_size, preview))
+        change = self.gesture.step(keypoints, captured_ms)
+        if change is None:
+            return messages
+        if change["state"] == "go":
+            # The attempt starts at this frame: a fresh analyzer, so nothing seen while
+            # waiting or counting down (the raised arm included) reaches the count or clock.
+            self.analyzer = self._new_analyzer()
+            if self.classifier is not None:
+                self.classifier.reset()
+        messages.append({**change, "session_id": self.id, "version": self.version})
         return messages
 
     def _classify(self, keypoints, captured_ms) -> list[dict[str, Any]]:
@@ -909,6 +938,7 @@ def register_tracker(
                             runtime=getattr(backend, "runtime", "unknown"),
                             model=getattr(backend, "model", "unknown"),
                             classifier=classifier,
+                            hands_free=bool(message.get("hands_free", False)),
                         )
                         await send(
                             {
