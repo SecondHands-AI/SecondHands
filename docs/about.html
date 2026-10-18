@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About · MotionVitals AI</title>
+<meta name="description" content="About MotionVitals AI: the problem, the team, the ExecuTorch Hackathon, the technology, the project's status and the licences of its key components.">
+<link rel="icon" href="deck/motionvitals-mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="docs.css">
+<style>
+  .about { max-width: 860px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top">
+    <a class="brand" href="index.html"><img src="deck/motionvitals-mark.svg" alt="">MotionVitals <span>AI</span></a>
+    <div class="links"><a href="index.html">Home</a><a href="help.html">Help</a><a href="reference.html">Docs</a><a href="about.html" aria-current="page">About</a></div>
+  </nav>
+
+  <header class="intro">
+    <p class="eyebrow">About · team SecondHands</p>
+    <h1>Clinical movement tests, <em>measured on the device</em></h1>
+    <p class="lede">MotionVitals AI turns standard physical-performance tests into measured, reviewable results with a camera and a Snapdragon laptop. The AI runs on the chip, and no video is kept.</p>
+  </header>
+
+  <main class="about">
+    <section class="doc">
+      <h2>What it is</h2>
+      <p>A person stands up from a chair, marches in place, balances, or walks a short course in front of a camera. A pose model finds 17 points on the body in every frame. Deterministic rules, set by the clinicians on the team, count the repetitions, time the holds and walks, and flag anything a clinician should check. The person sees one simple instruction at a time; the clinician sees every repetition, its timing and its quality.</p>
+      <p>Eight tests are built in: five times sit to stand, the 30-second chair stand, the two-minute step test, three balance holds, four-metre gait speed, and timed up and go. A person can start and stop a test hands-free, with a raised hand.</p>
+    </section>
+
+    <section class="doc">
+      <h2>The problem</h2>
+      <p>Simple timed tests such as "stand up from a chair five times" tell clinicians a lot about strength, balance and fall risk. Today they are timed by hand with a stopwatch, in a clinic, and the details of each movement are lost. Doing them more often, at home or in a trial, needs a way to measure them consistently without sending video of people's homes to a server.</p>
+    </section>
+
+    <section class="doc">
+      <h2>The team</h2>
+      <p>Five founders, working across four areas:</p>
+      <div class="team">
+        <div class="card"><p class="role">Clinical protocols</p><p class="muted">Which tests, how they are run, the thresholds and reference values.</p></div>
+        <div class="card"><p class="role">Perception and NPU runtime</p><p class="muted">Pose models, ExecuTorch export, and the Snapdragon NPU path.</p></div>
+        <div class="card"><p class="role">Capture and clinician review</p><p class="muted">Recordings, camera set-up and the clinician's view of results.</p></div>
+        <div class="card"><p class="role">Product and interface</p><p class="muted">The Home and Clinic views, the story and the site.</p></div>
+      </div>
+    </section>
+
+    <section class="doc">
+      <h2>The hackathon</h2>
+      <p>MotionVitals AI was built by team SecondHands for the <b>ExecuTorch Hackathon</b>, <b>Compute Track</b>: running PyTorch models efficiently on device. The project began as an assistive-control idea and turned into a movement tracker during the event; the earlier code (camera capture, face and hand recognition, a trigger engine) is still in the repository.</p>
+    </section>
+
+    <section class="doc">
+      <h2>Built with ExecuTorch and Snapdragon</h2>
+      <div class="logos">
+        <span class="logo"><img src="deck/executorch-logo.png" alt="">ExecuTorch</span>
+        <span class="logo"><img src="deck/snapdragon-logo.png" alt="Snapdragon"></span>
+      </div>
+      <ul>
+        <li><b>ExecuTorch</b> turns the pose models and a small phase classifier into <code>.pte</code> programs that run on the device.</li>
+        <li>On the <b>Snapdragon X Elite</b> laptop, RTMPose-s runs on the Hexagon NPU through ExecuTorch's Qualcomm (QNN) backend, in a small native process the Python service talks to.</li>
+        <li>On a regular processor, YOLO11n-pose runs through ExecuTorch's XNNPACK backend instead.</li>
+        <li>The counting and timing are plain, testable rules, so a result can be explained frame by frame.</li>
+      </ul>
+      <p>More detail is in <a href="technology.html">How it's built</a>, the <a href="benchmarks.html">benchmarks</a> and the <a href="reference.html">code reference</a>.</p>
+    </section>
+
+    <section class="doc">
+      <h2>Honest status</h2>
+      <div class="note warm">
+        <p><b>A research prototype, not a medical device.</b> MotionVitals AI has not been clinically validated or cleared by any regulator. Its results are for research and demonstration and support, but never replace, a clinician's judgement. Reference values shown with results are display conventions from published sources, not diagnoses.</p>
+      </div>
+      <p>What the code does today: the eight tests with a camera, on the CPU or the Snapdragon NPU; a browser replay of each test; hands-free start and stop; stored sessions with export; and an automated test suite that runs on every change. What is still open: comparing the app with stopwatch times on more people (the app records reference times for exactly this), and more recordings for the research phase classifier.</p>
+    </section>
+
+    <section class="doc">
+      <h2>Licences of key components</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Component</th><th>Licence</th><th>Use here</th></tr></thead>
+        <tbody>
+          <tr><td>RTMPose (OpenMMLab)</td><td>Apache-2.0</td><td>Pose model on the NPU</td></tr>
+          <tr><td>ExecuTorch (PyTorch)</td><td>BSD-style</td><td>Model export and on-device runtime</td></tr>
+          <tr><td>MediaPipe (Google)</td><td>Apache-2.0</td><td>Face and hand recognition; an alternative pose backend</td></tr>
+          <tr><td>Ultralytics YOLO</td><td>AGPL-3.0</td><td>YOLO11n-pose, used only as the CPU fallback</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">Each project's own licence file is authoritative.</p>
+    </section>
+
+    <section class="doc">
+      <h2>Read on</h2>
+      <div class="links-grid">
+        <a href="help.html"><b>Help</b><span>Running the eight tests, camera set-up, troubleshooting and privacy.</span></a>
+        <a href="reference.html"><b>Code reference</b><span>Repository map, configuration, interfaces and data formats.</span></a>
+        <a href="app/index.html#home"><b>Try the app</b><span>The real app and engine, replaying all eight tests in your browser.</span></a>
+        <a href="index.html"><b>Home</b><span>The video, how it works, and everything else.</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <span>MotionVitals AI · team SecondHands · ExecuTorch Hackathon, Compute Track.</span>
+    <span><a href="help.html">Help</a> · <a href="reference.html">Docs</a> · <a href="index.html">Home</a></span>
+  </footer>
+</div>
+</body>
+</html>

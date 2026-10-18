@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code Reference · MotionVitals AI</title>
+<meta name="description" content="Developer reference for the MotionVitals AI (SecondHands) repository: layout, configuration, service architecture, WebSocket and REST interfaces, analysis engine, models, data formats, UI, tests and deployment.">
+<link rel="icon" href="deck/motionvitals-mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="top">
+    <a class="brand" href="index.html"><img src="deck/motionvitals-mark.svg" alt="">MotionVitals <span>AI</span></a>
+    <div class="links"><a href="index.html">Home</a><a href="help.html">Help</a><a href="reference.html" aria-current="page">Docs</a><a href="about.html">About</a></div>
+  </nav>
+
+  <header class="intro">
+    <p class="eyebrow">Code reference · for developers</p>
+    <h1>How the code <em>fits together</em></h1>
+    <p class="lede">A map of the repository, how to run it, every setting, and the interfaces between the camera service, the analysis engine and the browser. Everything here describes the code on <code>main</code>; where a fact comes from a specific file, the file is named.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Contents">
+      <b>Contents</b>
+      <ol>
+        <li><a href="#map">Repository map</a></li>
+        <li><a href="#run">How to run</a></li>
+        <li><a href="#config">Configuration</a></li>
+        <li><a href="#architecture">Service architecture</a></li>
+        <li><a href="#websocket">WebSocket protocol</a></li>
+        <li><a href="#rest">REST endpoints</a></li>
+        <li><a href="#analysis">Analysis engine</a></li>
+        <li><a href="#models">Models and export</a></li>
+        <li><a href="#data">Data formats</a></li>
+        <li><a href="#ui">UI structure</a></li>
+        <li><a href="#testing">Testing and CI</a></li>
+        <li><a href="#deploy">Deployment</a></li>
+      </ol>
+    </aside>
+
+    <main>
+      <!-- ============================================================ -->
+      <section class="doc" id="map">
+        <h2>Repository map</h2>
+        <p>The Python package lives in <code>src/secondhands/</code>, the React interface in <code>ui/</code>, model export recipes in <code>experiments/</code>, and the published static site in <code>docs/</code>. Model files, exported <code>.pte</code> programs, the SQLite database and recordings go in the Git-ignored <code>artifacts/</code> and <code>data/</code> folders.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Path</th><th>What it holds</th></tr></thead>
+          <tbody>
+            <tr><td><code>src/secondhands/api/app.py</code></td><td><code>create_app()</code>: the FastAPI app, <code>/api/health</code>, <code>/api/cameras</code>, the recognition-dashboard socket <code>/api/session</code>, and the shared camera-owner lock.</td></tr>
+            <tr><td><code>src/secondhands/api/tracker.py</code></td><td>The movement tracker: <code>/api/tracker</code> WebSocket, sessions REST endpoints, <code>TrackerSession</code>, <code>PoseCameraBackend</code>, video and keypoint-file sources, the live phase classifier.</td></tr>
+            <tr><td><code>src/secondhands/api/__main__.py</code></td><td>Starts uvicorn on <code>127.0.0.1</code> at <code>SECONDHANDS_API_PORT</code> (default 8765).</td></tr>
+            <tr><td><code>src/secondhands/api/backend.py</code>, <code>session.py</code></td><td>Camera and MediaPipe work for the recognition dashboard (face and hand signals, mappings, calibration, simulated triggers).</td></tr>
+            <tr><td><code>src/secondhands/perception/</code></td><td>Pose backends behind one interface. <code>base.py</code> (<code>Keypoints</code>, COCO-17 joints, <code>load_backend</code>), <code>executorch_xnnpack.py</code> (YOLO11n-pose on the CPU), <code>executorch_qnn_rtmpose.py</code> (RTMPose-s on the NPU through a native stream process), <code>mediapipe_pose.py</code>, <code>rtmpose_decode.py</code> (crop and SimCC decode), <code>subject.py</code> (choosing and keeping one person).</td></tr>
+            <tr><td><code>src/secondhands/analysis/</code></td><td>The deterministic engine: <code>angles.py</code> (features, smoothing, range calibration), <code>session.py</code> (<code>PROTOCOLS</code>, <code>SessionAnalyzer</code>), counters <code>reps.py</code>, <code>steps.py</code>, <code>balance.py</code>, <code>gait.py</code>, <code>tug.py</code>, <code>scorers.py</code>, <code>start_gesture.py</code>, and the System 1 phase classifier (<code>phase_features.py</code>, <code>phase_classifier.py</code>).</td></tr>
+            <tr><td><code>src/secondhands/api/observability.py</code></td><td><code>Metrics</code>, <code>EventLog</code>, <code>LogHandler</code> and <code>HardwareFeed</code>: live service health and the structured event log behind <code>/api/metrics</code> and <code>/api/logs</code>.</td></tr>
+            <tr><td><code>src/secondhands/analysis/dataset_report.py</code></td><td><code>dataset_report()</code> and <code>agreement()</code>: summaries across every stored session for <code>/api/analysis</code>.</td></tr>
+            <tr><td><code>src/secondhands/storage/db.py</code></td><td><code>SessionStore</code>: standard-library SQLite for sessions, events, baselines, notes, reference times and export records.</td></tr>
+            <tr><td><code>src/secondhands/capture/</code></td><td><code>camera.py</code> (OpenCV camera), <code>cameras.py</code> (camera names per operating system for the picker).</td></tr>
+            <tr><td><code>src/secondhands/recognition/</code>, <code>decisions/</code></td><td>Earlier assistive-control work: MediaPipe face and hand recognition and the trigger engine used by the recognition dashboard.</td></tr>
+            <tr><td><code>ui/src/tracker/</code></td><td>Home and Clinic views of the tracker, the message reducer (<code>messages.ts</code>), message types (<code>types.ts</code>), the WebSocket hook, overlay, demo figures.</td></tr>
+            <tr><td><code>ui/src/ops/</code></td><td>The data and logs dashboard at <code>/ops</code> (<code>OpsApp.tsx</code>: Live, Analysis and Logs tabs).</td></tr>
+            <tr><td><code>ui/src/replay.ts</code></td><td>Replay transport for the static Pages build (<code>VITE_REPLAY=1</code>).</td></tr>
+            <tr><td><code>ui/src/dashboard/</code>, <code>ui/src/shared/</code></td><td>The recognition dashboard and the shared camera picker.</td></tr>
+            <tr><td><code>experiments/qnn/</code></td><td>Qualcomm NPU recipe: export scripts, <code>qnn_stream.cpp</code> (native stream process), its CMake and build script.</td></tr>
+            <tr><td><code>experiments/rtmpose/</code>, <code>rtmpose_onnx_executorch.py</code></td><td>RTMPose from the official ONNX to pure PyTorch, a <code>.pt2</code> for the NPU and an XNNPACK check.</td></tr>
+            <tr><td><code>experiments/phase_classifier/</code></td><td>Dataset builder, training, XNNPACK and QNN export of the phase MLP.</td></tr>
+            <tr><td><code>experiments/yolo_pose_executorch.py</code></td><td>Exports YOLO11n-pose to an XNNPACK <code>.pte</code> and compares it with PyTorch.</td></tr>
+            <tr><td><code>models/phase_mlp/</code></td><td>The committed trained phase MLP (<code>phase_mlp.pt</code>) and its metadata.</td></tr>
+            <tr><td><code>scripts/record_replays.py</code></td><td>Records sessions through the real service for the Pages replay app.</td></tr>
+            <tr><td><code>scripts/laptop-setup.ps1</code></td><td>Sets up and measures the Windows x64 Python environment on the laptop.</td></tr>
+            <tr><td><code>tests/</code></td><td>pytest suite; see <a href="#testing">Testing and CI</a>.</td></tr>
+            <tr><td><code>docs/</code></td><td>The GitHub Pages site, including the replay build of the app in <code>docs/app/</code>.</td></tr>
+            <tr><td><code>Wiki/</code></td><td>Project knowledge, protocols, decisions and the task plan.</td></tr>
+            <tr><td><code>justfile</code>, <code>pyproject.toml</code>, <code>ui/package.json</code></td><td>Task recipes, Python extras (<code>pytorch</code>, <code>vision</code>, <code>dashboard</code>, <code>pose</code>) and UI scripts.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="run">
+        <h2>How to run</h2>
+        <p>Prerequisites: Python 3.12 (<code>requires-python = "&gt;=3.12,&lt;3.13"</code>), <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://bun.sh">Bun</a> 1.4.3 or newer, and <a href="https://github.com/casey/just">just</a>.</p>
+        <h3>Set up</h3>
+<pre><code>just setup-dashboard   # uv sync --extra pytorch --extra vision --extra dashboard --extra pose,
+                       # bun install in ui/, then just phase-export-xnnpack
+just download-pose-model   # exports YOLO11n-pose to artifacts/yolo-pose/ (the default CPU model)</code></pre>
+        <p>Python dependencies come from <code>uv.lock</code> (<code>uv sync --locked</code>); UI dependencies from <code>ui/bun.lock</code> (<code>bun install --cwd ui --frozen-lockfile</code>). The <code>dev</code> dependency group adds pytest, ruff and an HTTP client for tests.</p>
+        <h3>Run the service and the interface</h3>
+<pre><code>just dev-api    # FastAPI on 127.0.0.1:8765 (python -m secondhands.api)
+just dev-ui     # Vite on 127.0.0.1:5173, proxying /api (HTTP and WebSocket) to the API port</code></pre>
+        <p>Open <code>http://127.0.0.1:5173/tracker</code> for the tracker (Home and Clinic views); <code>/</code> is the recognition dashboard. <code>#home</code> or <code>#clinic</code> in the address picks the view. To move the API, set <code>SECONDHANDS_API_PORT</code> for both recipes.</p>
+        <h3>Tests</h3>
+<pre><code>just test-dashboard   # pytest -q, then bun run test and bun run build in ui/
+just test-vision      # the Python tests with the vision extra only</code></pre>
+        <h3>Other useful recipes</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Recipe</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>just recognize-pose image|video &lt;path&gt;</code></td><td>Pose perception on a file; one JSON line per frame.</td></tr>
+            <tr><td><code>just recognize-pose-camera</code></td><td>Bounded camera run (300 frames) of pose perception.</td></tr>
+            <tr><td><code>just replay-keypoints &lt;path&gt;</code></td><td>Replays a keypoint JSONL or a video through the analysis engine (<code>python -m secondhands.analysis replay</code>).</td></tr>
+            <tr><td><code>just phase-dataset</code>, <code>phase-train</code>, <code>phase-export-xnnpack</code></td><td>Build, train and export the phase classifier.</td></tr>
+            <tr><td><code>just smoke-executorch</code>, <code>smoke-yolo-pose-executorch</code>, <code>smoke-rtmpose-onnx-executorch</code></td><td>ExecuTorch export and numerical checks on the CPU.</td></tr>
+            <tr><td><code>just serve-docs</code></td><td>Serves <code>docs/</code> at <code>http://127.0.0.1:8000/</code>.</td></tr>
+            <tr><td><code>just download-mediapipe-models</code></td><td>MediaPipe face and hand bundles for the recognition dashboard.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="config">
+        <h2>Configuration</h2>
+        <p>All settings are environment variables. Relative paths resolve against the service's working directory (the repository root when started with <code>just</code>).</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Variable</th><th>What it does</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>SECONDHANDS_API_PORT</code></td><td>Port of the Python service; the Vite proxy reads the same variable (<code>ui/vite.config.ts</code>). An invalid value falls back to the default.</td><td><code>8765</code></td></tr>
+            <tr><td><code>SECONDHANDS_ALLOWED_ORIGINS</code></td><td>Comma-separated extra browser origins accepted by both WebSockets (<code>/api/tracker</code>, <code>/api/session</code>). Other origins are closed with code 1008.</td><td>only <code>http://localhost:5173</code> and <code>http://127.0.0.1:5173</code></td></tr>
+            <tr><td><code>SECONDHANDS_ALLOWED_HOSTS</code></td><td>Comma-separated extra host names the Vite development server answers to.</td><td>none</td></tr>
+            <tr><td><code>SECONDHANDS_DB_PATH</code></td><td>SQLite database file. Keypoint traces go in <code>traces/</code> beside it.</td><td><code>data/secondhands.sqlite</code></td></tr>
+            <tr><td><code>SECONDHANDS_POSE_BACKEND</code></td><td>Pose backend: <code>executorch-xnnpack</code>, <code>executorch-qnn-rtmpose</code> or <code>mediapipe</code>.</td><td><code>executorch-xnnpack</code></td></tr>
+            <tr><td><code>SECONDHANDS_POSE_MODEL</code></td><td>Model file for the chosen backend: the YOLO <code>.pte</code> for XNNPACK, an override of the RTMPose <code>.pte</code> for QNN, the task bundle for MediaPipe.</td><td><code>artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte</code> (XNNPACK); <code>artifacts/mediapipe/pose_landmarker_lite.task</code> (MediaPipe)</td></tr>
+            <tr><td><code>SECONDHANDS_RTMPOSE_PTE</code></td><td>RTMPose-s QNN program for <code>executorch-qnn-rtmpose</code>.</td><td><code>artifacts/qnn/rtmpose/rtmpose_qnn.pte</code></td></tr>
+            <tr><td><code>SECONDHANDS_QNN_STREAM_EXE</code></td><td>The native stream process built from <code>experiments/qnn/qnn_stream.cpp</code>; used by the NPU pose backend and the NPU phase classifier.</td><td><code>artifacts/qnn/build-stream/secondhands_qnn_stream.exe</code></td></tr>
+            <tr><td><code>SECONDHANDS_QNN_SDK</code></td><td>Qualcomm AI Runtime (QAIRT) folder; its libraries are put on the stream process's <code>PATH</code> and <code>ADSP_LIBRARY_PATH</code>.</td><td><code>artifacts/qnn/qairt/2.37.0.250724</code></td></tr>
+            <tr><td><code>SECONDHANDS_VIDEO_SOURCE</code></td><td>A video file read on its own clock instead of the camera (rehearsal without a camera). The last frame is held at the end.</td><td>unset (camera)</td></tr>
+            <tr><td><code>SECONDHANDS_DEMO_DIR</code></td><td>Demo mode: a folder of <code>&lt;protocol&gt;.jsonl</code>, <code>.mov</code> or <code>.mp4</code>. A JSONL keypoint trace skips the pose model; a video goes through it.</td><td>unset</td></tr>
+            <tr><td><code>SECONDHANDS_PHASE_CLASSIFIER</code></td><td>XNNPACK phase-classifier <code>.pte</code>; <code>off</code>, <code>0</code>, <code>none</code> or <code>false</code> turns the classifier off.</td><td><code>artifacts/phase-classifier/phase_mlp_xnnpack.pte</code> if the file exists, else off</td></tr>
+            <tr><td><code>SECONDHANDS_PHASE_CLASSIFIER_BACKEND</code></td><td><code>xnnpack</code> (CPU, Python runtime) or <code>qnn</code> (NPU, a second stream process).</td><td><code>xnnpack</code></td></tr>
+            <tr><td><code>SECONDHANDS_PHASE_PTE</code></td><td>QNN phase-classifier program for the <code>qnn</code> backend.</td><td><code>artifacts/qnn/phase/phase_qnn.pte</code></td></tr>
+            <tr><td><code>SECONDHANDS_RECORD_TRACES</code></td><td><code>1</code> saves a keypoint trace for every session, whatever the UI asks (for data-collection days).</td><td>unset (trace only when <code>start</code> has <code>record_trace: true</code>)</td></tr>
+            <tr><td><code>SECONDHANDS_HWSTATS_URL</code></td><td>WebSocket of a separate hardware stats server (not in this repository) that streams one JSON line a second: <code>{t, cpu, mem, gpu, npu}</code> in percent. Enables the chip-usage panel; the feed reconnects every 10 s when the server is down.</td><td>unset (no hardware panel)</td></tr>
+            <tr><td><code>SECONDHANDS_TEST_MODELS</code></td><td>Tests only: folder of downloaded MediaPipe bundles; enables <code>tests/test_mediapipe_integration.py</code>.</td><td>unset (test skipped)</td></tr>
+          </tbody>
+        </table></div>
+        <p>The UI build reads one variable: <code>VITE_REPLAY=1</code> builds the static replay app (<a href="#ui">UI structure</a>). The export scripts read <code>YOLO_POSE_OUT_DIR</code> and <code>RTMPOSE_OUT_DIR</code> for their output folders (defaults <code>artifacts/yolo-pose</code> and <code>artifacts/rtmpose</code>). The stream process writes its standard error to <code>data/qnn_stream.log</code> (pose) and <code>data/qnn_phase_stream.log</code> (phase).</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="architecture">
+        <h2>Service architecture</h2>
+        <div class="flow" aria-label="Data flow from camera to browser">
+          <div class="box"><b>Camera</b>OpenCV by index, or a video or keypoint file</div>
+          <span class="arrow">→</span>
+          <div class="box npu"><b>Pose backend</b>YOLO11n-pose (CPU) or RTMPose-s (NPU stream process)</div>
+          <span class="arrow">→</span>
+          <div class="box"><b>Analysis</b><code>SessionAnalyzer</code> and a counter, on the event loop</div>
+          <span class="arrow">→</span>
+          <div class="box"><b>WebSocket</b><code>/api/tracker</code> messages</div>
+          <span class="arrow">→</span>
+          <div class="box"><b>Browser</b>Home and Clinic views</div>
+        </div>
+        <h3>FastAPI app</h3>
+        <p><code>create_app()</code> in <code>api/app.py</code> builds the app with the OpenAPI pages turned off, creates one <code>asyncio.Lock</code> as the camera owner, and registers the tracker on it. The recognition dashboard socket and the tracker socket share that lock, so only one session anywhere can hold the camera. uvicorn binds to <code>127.0.0.1</code> only, with <code>ws_max_size=8192</code>.</p>
+        <h3>Tracker WebSocket</h3>
+        <p>One connection runs one <code>TrackerSession</code> at a time and stays open across sessions, so <code>mark_baseline</code> and <code>note</code> can follow a <code>stop</code>. The handler rejects text frames over 8192 bytes (close 1009), closes an idle connection after 300 s without a session, and on any exit stores the running session, closes the camera and releases the lock in a shielded cleanup task.</p>
+        <h3>Perception worker</h3>
+        <p>Each connection has a single-thread <code>ThreadPoolExecutor</code>. <code>PoseCameraBackend.open()</code> loads the backend and opens the camera there; <code>frame()</code> reads one frame, runs pose inference, and returns <code>(keypoints, captured_ms, image_size, preview)</code>. A producer task awaits frames and passes them to <code>TrackerSession.accept()</code> on the event loop. Each frame carries the session token <code>(id, version)</code>; frames from an older version (after <code>set_thresholds</code> or <code>stop</code>) are discarded. Pose messages are throttled to about 15 Hz (<code>POSE_INTERVAL_MS = 66</code>); when <code>preview</code> is on, a JPEG of at most 480 px width is attached about every 200 ms. A <code>resources</code> message (CPU and memory, if <code>psutil</code> is installed) is sent once a second.</p>
+        <h3>NPU stream process</h3>
+        <p>The ExecuTorch Python runtime cannot load the Qualcomm delegate on Windows ARM64, so <code>QnnRtmposeBackend</code> runs inference in a child process, <code>secondhands_qnn_stream.exe</code> (<code>experiments/qnn/qnn_stream.cpp</code>), which loads the <code>.pte</code> once and exchanges little-endian binary messages on standard input and output. <code>StreamRunner</code> owns the process and the protocol:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>When</th><th>Direction</th><th>Bytes</th></tr></thead>
+          <tbody>
+            <tr><td>Start</td><td>process → host</td><td><code>uint32 0x5348514e</code> (magic), <code>uint32 total_input_floats</code></td></tr>
+            <tr><td>Each frame</td><td>host → process</td><td><code>uint32 total_input_floats</code>, then the float32 inputs in order</td></tr>
+            <tr><td>Each frame</td><td>process → host</td><td><code>uint32 n_outputs</code>; per output <code>uint32 count</code> and <code>count</code> float32 values; then one <code>float64</code> forward time in ms</td></tr>
+            <tr><td>End</td><td>host</td><td>Closing standard input ends the process; a nonzero exit code is a protocol error</td></tr>
+          </tbody>
+        </table></div>
+        <p>The process runs with the model's folder as working directory and the QNN SDK on its <code>PATH</code>. RTMPose is top-down and there is no detector on the NPU, so the backend tracks its own crop: the region of interest when given, else the previous joints' extent, else a default box over the middle 60 % of the frame, falling back after 10 frames with a mean joint score below 0.3. The input is <code>1×3×256×192</code>; the outputs are SimCC <code>simcc_x</code> (17×384) and <code>simcc_y</code> (17×512), decoded in <code>rtmpose_decode.py</code>.</p>
+        <h3>Analysis engine</h3>
+        <p><code>SessionAnalyzer.push(keypoints, t_ms)</code> turns each frame into features, smooths them, and feeds a counter that returns events; <code>summary()</code> builds the <code>session_summary</code>. Details in <a href="#analysis">Analysis engine</a>. For the chair-stand protocols the phase classifier runs beside the rules when configured; it never changes counts or times.</p>
+        <h3>Observability</h3>
+        <p><code>create_app()</code> creates one <code>EventLog</code> in <code>logs/</code> beside the database and attaches a <code>LogHandler</code> to the <code>uvicorn.error</code> and <code>secondhands</code> loggers, so their warnings and errors land in the same log. <code>register_tracker</code> creates a <code>Metrics</code> object and a <code>HardwareFeed</code> (stored on <code>app.state</code>). The tracker socket records events at each step: <code>service_start</code>, <code>session_start</code>, <code>hands_free_go</code>, <code>gesture_stop</code>, <code>session_stop</code> or <code>session_discarded</code>, <code>camera_busy</code>, <code>camera_failure</code> and <code>error</code>. <code>Metrics</code> counts sessions started, stored, discarded, turned away while busy, start and camera failures, and quality outcomes, and keeps the live session's frame count, the share of frames with a person, the frame rate over the last 5 s, and the last 3000 inference times and frame gaps. Everything is bounded and in memory (the event log keeps 5000 events); events carry role labels, protocol and session ids and numbers only, never frames, keypoints or names.</p>
+        <h3>Storage</h3>
+        <p><code>SessionStore</code> opens a fresh SQLite connection per call (safe from any thread) and creates the schema on first use. On <code>stop</code> the session summary, the thresholds in force and the counter events are saved; the session row id is the session id. No frames or video are stored. See <a href="#data">Data formats</a>.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="websocket">
+        <h2>WebSocket protocol</h2>
+        <p>Endpoint <code>/api/tracker</code>. The browser's <code>Origin</code> header must be allowed (see <code>SECONDHANDS_ALLOWED_ORIGINS</code>). Every message is a JSON object with a <code>type</code>. The TypeScript shapes are in <code>ui/src/tracker/types.ts</code>.</p>
+        <h3>Control messages (UI → service)</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Type</th><th>Fields</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>start</code></td><td><code>protocol</code> (default <code>cs-30</code>), <code>participant_label</code> (default <code>P-A</code>; 1–32 letters, digits, space, hyphen, underscore), <code>camera_index</code> (integer 0–10), <code>thresholds?</code>, <code>course?</code>, <code>preview?</code>, <code>hands_free?</code>, <code>record_trace?</code></td><td>Acquires the camera, opens the backend, sends <code>started</code>, and streams. If the camera is held: <code>error</code> with status 409 ("Camera busy"). If opening fails: <code>error</code> 503.</td></tr>
+            <tr><td><code>set_thresholds</code></td><td><code>thresholds?</code>, <code>course?</code></td><td>Replaces counter thresholds and the course, increments <code>version</code>, discards in-flight frames, restarts counting; replies <code>thresholds</code>.</td></tr>
+            <tr><td><code>cue</code></td><td>none</td><td>The operator's spoken "Go" for the timed up and go, stamped at the last frame time; replies <code>cue</code>. Rejected for other protocols.</td></tr>
+            <tr><td><code>stop</code></td><td>none</td><td>Stops, stores the session, closes the camera; sends <code>session_summary</code> (with <code>stored: true</code>) and <code>stopped</code>.</td></tr>
+            <tr><td><code>mark_baseline</code></td><td>none</td><td>Makes the last stored session the baseline for its participant and protocol; replies <code>baseline</code>.</td></tr>
+            <tr><td><code>note</code></td><td><code>text</code></td><td>Stores a clinician note (at most 4000 characters) on the last stored session; replies <code>noted</code>.</td></tr>
+            <tr><td><code>ping</code></td><td>none</td><td>Replies <code>pong</code>.</td></tr>
+          </tbody>
+        </table></div>
+        <p><code>thresholds</code> overrides fields of the protocol's thresholds dataclass by name; unknown names and non-numbers are rejected. <code>course</code> applies to <code>gait-4m</code> and <code>tug</code>: <code>{axis: "x"|"y", start, finish, metres, band}</code>. Any rejected command gets <code>error</code> with status 400 and <code>"Command rejected: …"</code>.</p>
+        <h3>Service messages (service → UI)</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Type</th><th>Sent when</th><th>Key fields</th></tr></thead>
+          <tbody>
+            <tr><td><code>started</code></td><td>after <code>start</code></td><td><code>session_id</code>, <code>version</code>, <code>protocol</code>, <code>exercise</code>, <code>variant</code>, <code>participant_label</code>, <code>target_reps</code>, <code>window_s</code>, <code>target_s</code>, <code>thresholds</code>, <code>course</code>, <code>runtime</code>, <code>model</code>, <code>baseline</code>, <code>hands_free</code>, <code>arming</code>, <code>model_load_ms</code></td></tr>
+            <tr><td><code>pose</code></td><td>about 15 Hz</td><td><code>frame_id</code>, <code>captured_ms</code>, <code>inference_ms</code>, <code>runtime</code>, <code>model</code>, <code>keypoints</code> (17 × <code>[x, y, c]</code>, normalised, or <code>null</code>), <code>image_size</code>, <code>angles</code> (<code>left_knee</code>, <code>right_knee</code>, <code>trunk_lean</code>, <code>leg_drop</code>), <code>phase</code>, <code>rep</code>, <code>person_confidence</code>, <code>box</code>, <code>lock</code>, <code>preview?</code> (JPEG data URL)</td></tr>
+            <tr><td><code>phase</code></td><td>each counter state change</td><td><code>phase</code>, <code>t_ms</code>, <code>rep</code></td></tr>
+            <tr><td><code>stand</code></td><td>each full stand (chair stands)</td><td><code>rep</code>, <code>t_ms</code>, <code>rise_start_ms</code>, <code>rise_ms</code>, <code>flags</code></td></tr>
+            <tr><td><code>rep_event</code></td><td>each completed sit–stand–sit cycle</td><td><code>rep</code>, <code>duration_ms</code>, <code>rise_ms</code>, <code>sit_ms</code>, <code>depth_score</code>, <code>lean_peak_deg</code>, <code>quality</code>, <code>flags</code>, <code>cues</code>, <code>source: "rules"</code></td></tr>
+            <tr><td><code>shallow_attempt</code></td><td>a rise that did not reach standing</td><td><code>rep</code>, <code>t_ms</code>, <code>reached</code>, <code>target</code>, <code>cues</code></td></tr>
+            <tr><td><code>calibration</code></td><td>step test and balance, once the standing reference is measured</td><td><code>references</code>, <code>t_ms</code>, plus <code>knee_drop_ref</code>, <code>target_lift</code>, <code>target_definition</code> (step test)</td></tr>
+            <tr><td><code>step</code></td><td>each qualifying knee raise (step test)</td><td><code>rep</code> (right-knee count), <code>side</code>, <code>side_count</code>, <code>counted</code>, <code>t_ms</code>, <code>lift_start_ms</code>, <code>rise_ms</code>, <code>elapsed_ms</code>, <code>flags</code></td></tr>
+            <tr><td><code>hold_start</code></td><td>foot-off (balance)</td><td><code>side</code>, <code>stance_side</code>, <code>attempt</code>, <code>t_ms</code>, <code>target_ms</code></td></tr>
+            <tr><td><code>hold_end</code></td><td>hold ends (balance)</td><td><code>side</code>, <code>held_ms</code> (capped at the target), <code>target_reached</code>, <code>reason</code>, <code>quality</code>, <code>flags</code>, <code>cues</code></td></tr>
+            <tr><td><code>foot_down</code></td><td>foot lowered after reaching the target</td><td><code>side</code>, <code>attempt</code>, <code>hold_start_ms</code>, <code>actual_hold_ms</code></td></tr>
+            <tr><td><code>walk_start</code>, <code>walk_end</code></td><td>ankle crosses the start or finish line (gait)</td><td><code>trial</code>, <code>line</code>, <code>t_ms</code>, <code>elapsed_ms</code> (end)</td></tr>
+            <tr><td><code>trial</code></td><td>each timed four-metre walk</td><td><code>trial</code>, <code>elapsed_ms</code>, <code>elapsed_s</code>, <code>metres</code>, <code>speed_m_s</code>, <code>status</code>, <code>quality</code>, <code>flags</code></td></tr>
+            <tr><td><code>line_cross</code></td><td>ankles cross a course line (TUG)</td><td><code>line</code>, <code>direction</code>, <code>t_ms</code></td></tr>
+            <tr><td><code>cue</code></td><td>after the <code>cue</code> command</td><td><code>t_ms</code>, <code>accepted</code></td></tr>
+            <tr><td><code>tug_result</code></td><td>return to the seat (TUG)</td><td><code>start_rule</code> (<code>cue</code> or <code>first_movement</code>), <code>cue_ms</code>, <code>first_movement_ms</code>, <code>seated_ms</code>, <code>total_ms</code>, <code>total_s</code>, <code>phases</code>, <code>quality</code>, <code>flags</code></td></tr>
+            <tr><td><code>arming</code></td><td>hands-free start</td><td><code>state</code> (<code>countdown</code> with <code>remaining_s</code> once per second, then <code>go</code>)</td></tr>
+            <tr><td><code>gesture</code></td><td>both hands held up 1.5 s (hands-free sessions)</td><td><code>action: "stop"</code>; the UI answers with <code>stop</code></td></tr>
+            <tr><td><code>classifier</code></td><td>at most every 200 ms (chair stands, when configured)</td><td><code>label</code>, <code>confidence</code>, <code>rule_phase</code>, <code>agrees</code>, <code>agreement</code>, <code>inference_ms</code>, <code>runtime</code>, <code>model</code></td></tr>
+            <tr><td><code>thresholds</code></td><td>after <code>set_thresholds</code></td><td><code>attempt_reset: true</code> and the same fields as <code>started</code></td></tr>
+            <tr><td><code>resources</code></td><td>once a second</td><td><code>cpu_percent</code>, <code>process_cpu_percent</code>, <code>process_rss_mb</code></td></tr>
+            <tr><td><code>session_summary</code></td><td>after <code>stop</code></td><td>see <a href="#summary">the summary fields</a></td></tr>
+            <tr><td><code>stopped</code></td><td>after <code>stop</code></td><td><code>session_id</code> of the stored session</td></tr>
+            <tr><td><code>baseline</code>, <code>noted</code>, <code>pong</code></td><td>replies</td><td><code>baseline</code> carries the baseline object</td></tr>
+            <tr><td><code>error</code></td><td>any failure</td><td><code>fatal</code>, <code>status</code> (400, 409, 500, 503), <code>message</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Messages produced during a session also carry <code>session_id</code> and <code>version</code>. Counter events carry <code>exercise</code> and <code>source: "rules"</code>.</p>
+        <h3 id="summary">Session summary</h3>
+        <p>Common fields: <code>session_id</code>, <code>exercise</code>, <code>protocol</code>, <code>reps</code>, <code>cycles</code>, <code>median_rep_ms</code>, <code>form_score</code>, <code>flags</code>, <code>quality</code> (<code>pass</code>, <code>review</code>, <code>invalid</code>), <code>shallow_attempts</code>, <code>frames</code>, <code>frames_with_person</code>, <code>duration_ms</code>, <code>median_inference_ms</code>, <code>score</code>, <code>source</code>, plus <code>participant_label</code>, <code>runtime</code>, <code>model</code>, <code>thresholds</code>, <code>course</code>, <code>version</code>, <code>trace_file</code>. Chair stands add <code>leg_drop_range</code>; the step test and balance holds add their counter fields (<code>steps</code>, <code>left_steps</code>, <code>steps_per_minute</code>, <code>rests</code>, <code>status</code>, <code>holds</code>, <code>hold_s</code>, …). With a baseline: <code>baseline</code> and <code>baseline_delta</code>. With the classifier: <code>classifier_agreement</code>, <code>classifier_median_ms</code>, <code>classifier_model</code>, <code>classifier_runtime</code> and per-phase detail.</p>
+        <h3>Recognition dashboard socket</h3>
+        <p><code>/api/session</code> serves the earlier recognition dashboard: commands <code>start</code>, <code>stop</code>, <code>frame</code>, <code>configure</code>, <code>calibrate</code>, <code>cancel</code>, <code>compare</code>; one frame is processed at a time (<code>busy</code> otherwise) and actions are simulated only.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="rest">
+        <h2>REST endpoints</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Route</th><th>Purpose</th><th>Response</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/health</code></td><td>Liveness check</td><td><code>{status: "ok", scope}</code></td></tr>
+            <tr><td><code>GET /api/cameras</code></td><td>Cameras the service computer can open, for the picker</td><td><code>[{index, name, label}]</code>, never empty (cached 15 s)</td></tr>
+            <tr><td><code>GET /api/protocols</code></td><td>The eight clinical protocols, in UI order</td><td><code>[{id, exercise, counter, variant, target_reps, window_s, threshold_s, thresholds, course}]</code></td></tr>
+            <tr><td><code>GET /api/tracker/status</code></td><td>Whether any session holds the camera</td><td><code>{busy: bool}</code></td></tr>
+            <tr><td><code>GET /api/metrics</code></td><td>Live service health</td><td><code>{time, uptime_s, started_at, busy, live, last_session, counters, inference_ms {samples, p50, p95, p99, recent}, frame_interval_ms {samples, p50, p95, fps_median}, resources, hardware}</code>. <code>live</code> holds the running session's <code>protocol</code>, <code>participant_label</code>, <code>elapsed_s</code>, <code>frames</code>, <code>fps</code>, <code>person_visible</code>, <code>hands_free</code>, <code>trace</code>; <code>resources</code> (CPU, memory, service memory, free disk) needs <code>psutil</code>; <code>hardware</code> is <code>null</code> without <code>SECONDHANDS_HWSTATS_URL</code>, else <code>{connected, latest, npu_recent, gpu_recent, npu_peak}</code>.</td></tr>
+            <tr><td><code>GET /api/logs</code></td><td>The event log, newest first. Query: <code>level</code> (minimum: <code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code>), <code>kind</code>, <code>session_id</code>, <code>q</code> (text in the message or details), <code>after_id</code>, <code>limit</code> (1–1000, default 200)</td><td><code>{events: [{id, time, level, kind, message, session_id, details}], kinds: {kind: count}}</code></td></tr>
+            <tr><td><code>GET /api/analysis</code></td><td>Automated summaries across every stored session (<code>dataset_report</code>)</td><td><code>{sessions, participants, protocols, flags, per_day, per_hour, by_participant, completeness, agreement_overall, pairs, note}</code>; see <a href="#analysis-report">dataset report</a></td></tr>
+            <tr><td><code>GET /api/analysis/sessions.csv</code></td><td>Every stored session as one CSV row</td><td>attachment <code>secondhands-sessions.csv</code>; columns <code>session_id</code>, <code>participant_label</code>, <code>protocol</code>, <code>started_at</code>, <code>reps</code>, <code>total_s</code>, <code>reference_s</code>, <code>difference_s</code>, <code>quality</code>, <code>flags</code> (semicolon-separated), <code>median_inference_ms</code>, <code>classifier_agreement</code>, <code>frames</code>, <code>frames_with_person</code>, <code>trace_file</code>, <code>note</code></td></tr>
+            <tr><td><code>GET /api/sessions</code></td><td>Stored sessions, newest first (up to 200)</td><td>rows with <code>id</code>, <code>participant_label</code>, <code>protocol</code>, <code>exercise</code>, <code>started_at</code>, <code>ended_at</code>, <code>reps</code>, <code>duration_ms</code>, <code>quality</code>, <code>runtime</code>, <code>model</code>, <code>median_inference_ms</code>, <code>note</code>, <code>reference_ms</code>, <code>trace_file</code>, <code>classifier_agreement</code>, <code>is_baseline</code></td></tr>
+            <tr><td><code>GET /api/sessions/{id}</code></td><td>One session with its events</td><td>the session row with parsed <code>thresholds</code>, <code>summary</code>, <code>events</code>, and <code>is_baseline</code>; 404 if unknown</td></tr>
+            <tr><td><code>GET /api/sessions/{id}/export</code></td><td>Downloadable assessment record</td><td>JSON attachment <code>{id}.json</code>; see <a href="#data">export record</a></td></tr>
+            <tr><td><code>POST /api/sessions/{id}/baseline</code></td><td>Mark a session as the baseline</td><td>the baseline object</td></tr>
+            <tr><td><code>POST /api/sessions/{id}/note</code></td><td>Body <code>{note}</code></td><td><code>{ok: true}</code>; 422 if over 4000 characters</td></tr>
+            <tr><td><code>POST /api/sessions/{id}/reference</code></td><td>Body <code>{seconds}</code>: a stopwatch time (0–3600 s); <code>null</code> clears it</td><td><code>{ok: true, reference_ms}</code></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="analysis">
+        <h2>Analysis engine</h2>
+        <p>Deterministic rules over <code>Keypoints</code>: no learned model decides a count or a time. Every counter is a hysteresis state machine that timestamps transitions at the crossing frame, so timing does not depend on frame rate.</p>
+        <h3>Protocols</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Id</th><th>Test</th><th>Counter</th><th>Key settings</th></tr></thead>
+          <tbody>
+            <tr><td><code>5xsts</code></td><td>Five times sit to stand</td><td><code>SitToStandCounter</code> (<code>reps.py</code>)</td><td>5 stands; time from first seat-off to fifth stand; flag above 15 s</td></tr>
+            <tr><td><code>cs-30</code></td><td>30-second chair stand</td><td><code>SitToStandCounter</code></td><td>Full stands within a 30 s window</td></tr>
+            <tr><td><code>step-2min</code></td><td>Two-minute step test</td><td><code>StepTestCounter</code> (<code>steps.py</code>)</td><td>Right-knee raises to halfway between knee and hip, 120 s</td></tr>
+            <tr><td><code>balance-sbs</code></td><td>Side-by-side stance</td><td><code>BalanceHoldTimer</code> (<code>balance.py</code>)</td><td>Feet together, hold 10 s</td></tr>
+            <tr><td><code>balance-knee-lift</code></td><td>Forward knee-lift balance</td><td><code>BalanceHoldTimer</code></td><td>Right then left, 5 s each</td></tr>
+            <tr><td><code>balance-side-leg</code></td><td>Side leg-lift balance</td><td><code>BalanceHoldTimer</code></td><td>Right then left, 5 s each</td></tr>
+            <tr><td><code>gait-4m</code></td><td>Four-metre gait speed</td><td><code>GaitSpeedTimer</code> (<code>gait.py</code>)</td><td>Course <code>x</code> 0.2→0.8, 4.0 m; two trials, faster kept; flag at or below 0.8 m/s</td></tr>
+            <tr><td><code>tug</code></td><td>Timed up and go</td><td><code>TugTimer</code> (<code>tug.py</code>)</td><td>Course <code>x</code> 0.3→0.8, 3.0 m; flag at 12 s or longer</td></tr>
+          </tbody>
+        </table></div>
+        <p>A ninth protocol, <code>squat</code> (<code>SquatCounter</code>, knee angle from the side), can be started by id for development but is not listed by <code>/api/protocols</code>. Reference values and their sources are in <code>scorers.REFERENCES</code>; they are display conventions, not diagnoses.</p>
+        <h3>Counters</h3>
+        <ul>
+          <li><b>Chair stands</b> (<code>reps.py</code>): seated → rising → standing → sitting on the <em>leg drop</em> (hip-to-knee height in torso lengths, frontal camera), calibrated per person to 0 (seated) – 1 (standing). Defaults: seated below 0.5, standing above 0.65, hysteresis 0.08, a stand confirmed only once the rise slows below 0.3 range/s. Emits <code>stand</code> at each full stand, <code>rep_event</code> per cycle, <code>shallow_attempt</code> for a rise that did not reach standing. <code>reps</code> counts stands, <code>cycles</code> counts complete cycles.</li>
+          <li><b>Step test</b> (<code>steps.py</code>): per-knee lift <code>1 − knee_drop / knee_drop_ref</code>; a raise starts above 0.15, qualifies above 0.5, ends below 0.15. Only right-knee raises count; the clock starts at the first lift (the counter also accepts a start time, which the tracker does not send) and runs 120 s without pausing; 3 s without a lift is a rest.</li>
+          <li><b>Balance</b> (<code>balance.py</code>): timing starts at foot-off; a hold ends at the target, when the foot touches down (<code>foot_down</code>), when the stance foot moves more than 0.3 torso lengths (<code>step</code>), or at <code>session_end</code>. Each side keeps its first attempt.</li>
+          <li><b>Gait</b> (<code>gait.py</code>): ready (ankles behind the start line for 500 ms) → walking (first ankle past the start line) → finished (first ankle past the finish line); speed = metres / seconds.</li>
+          <li><b>TUG</b> (<code>tug.py</code>): seated → rising → walking_out → turn → walking_back → sitting → seated; the inner stand and sit come from a <code>SitToStandCounter</code>. The clock starts at the <code>cue</code>, or at first movement with the flag <code>cue_missing</code>.</li>
+        </ul>
+        <h3>Smoothing and calibration</h3>
+        <p><code>SessionAnalyzer</code> passes scalar features through a median-of-three filter (off when frames are more than 50 ms apart) and an exponential smoother (60 ms time constant). For chair stands, <code>RangeCalibrator</code> learns the seated and standing levels from the medians of the last confirmed stand peaks and sit troughs (running min and max until the first stand and sit). The step test and balance holds take references from the median of the first 15 standing frames and emit a <code>calibration</code> event. Frames without confident hips and knees are gaps: the last value is held for up to 1 s and never changes state.</p>
+        <h3>Quality flags</h3>
+        <p>Each repetition, hold, trial or attempt gets a <code>quality</code> status: <code>pass</code> when at least 90 % of sampled frames had the core joints and no gap exceeded <code>gap_review_ms</code> (1000 ms); <code>review</code> at 60–90 % or with a long gap; <code>invalid</code> below 60 %. Non-pass statuses add the flag <code>tracking_review</code> or <code>tracking_invalid</code>. Other flags:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Flag</th><th>Protocols</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>slow_rise</code></td><td>5xsts, cs-30</td><td>Rise took longer than <code>rise_s</code> (2 s)</td></tr>
+            <tr><td><code>trunk_lean</code></td><td>5xsts, cs-30</td><td>Trunk lean peaked above <code>lean_deg</code> (35°)</td></tr>
+            <tr><td><code>incomplete</code></td><td>5xsts, step-2min, gait-4m, tug</td><td>The attempt did not finish (for example fewer than 5 stands, or no valid walk)</td></tr>
+            <tr><td><code>above_threshold</code></td><td>5xsts</td><td>Total time above 15 s</td></tr>
+            <tr><td><code>before_start</code>, <code>after_window</code></td><td>step-2min</td><td>Raise outside the timed window; not counted</td></tr>
+            <tr><td><code>no_alternation</code></td><td>step-2min</td><td>Two right raises in a row</td></tr>
+            <tr><td><code>foot_down</code>, <code>step</code>, <code>session_end</code></td><td>balance</td><td>Why a hold ended before its target</td></tr>
+            <tr><td><code>single_trial</code>, <code>below_reference</code>, <code>direction_unconfirmed</code></td><td>gait-4m</td><td>Only one valid walk; speed at or below 0.8 m/s; frontal direction not confirmed by the body box</td></tr>
+            <tr><td><code>cue_missing</code>, <code>turn_not_detected</code>, <code>turn_before_marker</code>, <code>above_reference</code></td><td>tug</td><td>No "Go" cue; no turn seen; turned before the 3 m marker; 12 s or longer</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Hands-free start and stop</h3>
+        <p><code>start_gesture.py</code> reuses the pose keypoints; no extra model runs and no audio is captured. <code>StartGesture</code>: one wrist above the head (the nose, or the higher shoulder raised by a quarter of the shoulder width when the nose is not visible), joint confidence at least 0.4, held for 800 ms, starts a 3-second countdown; then <code>go</code> and the analyzer is reset, so nothing seen before (including the raised arm) counts. Both hands up never starts the countdown. <code>StopGesture</code>: both wrists above the head for 1500 ms fires once with <code>gesture {action: "stop"}</code>.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="models">
+        <h2>Models and export</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Model</th><th>Runtime</th><th>How the <code>.pte</code> is built</th></tr></thead>
+          <tbody>
+            <tr><td>YOLO11n-pose</td><td><code>executorch-xnnpack</code> (CPU, ExecuTorch Python runtime)</td><td><code>just download-pose-model</code> runs <code>experiments/yolo_pose_executorch.py</code>: Ultralytics export to XNNPACK, then a comparison with PyTorch. Output <code>(1, 56, 8400)</code> decoded in NumPy; <code>subject.py</code> picks one person.</td></tr>
+            <tr><td>RTMPose-s (SimCC, 17 joints)</td><td><code>executorch-qnn-htp</code> (Hexagon NPU through the stream process)</td><td><code>experiments/rtmpose_onnx_executorch.py</code> converts the official OpenMMLab ONNX to PyTorch (onnxslim, onnx2torch) and saves <code>rtmpose_body2d.pt2</code>; on the laptop, <code>experiments/qnn/export_rtmpose_qnn.py</code> lowers it with <code>QcomChipset.SC8380XP</code> and FP16 to <code>rtmpose_qnn.pte</code>.</td></tr>
+            <tr><td>Phase MLP (System 1)</td><td>XNNPACK (CPU) or QNN (NPU)</td><td><code>just phase-dataset</code> labels windows with the rules; <code>just phase-train</code> trains a 180-64-32-5 MLP; <code>just phase-export-xnnpack</code> writes <code>phase_mlp_xnnpack.pte</code>; <code>experiments/phase_classifier/export_phase_qnn.py</code> writes <code>phase_qnn.pte</code> on the laptop.</td></tr>
+            <tr><td>MediaPipe Pose Landmarker lite</td><td><code>mediapipe</code></td><td>Downloaded task bundle; an alternative backend.</td></tr>
+          </tbody>
+        </table></div>
+        <p>The QNN recipe (<code>experiments/qnn/README.md</code>) runs natively on Windows ARM64 with a separate ARM64 Python, ExecuTorch 1.5.1 built with the Qualcomm backend, and QAIRT 2.37. <code>build-stream.ps1</code> and <code>CMakeLists.txt</code> build the stream process. SDKs, binaries and <code>.pte</code> files stay out of Git.</p>
+        <p>The phase classifier's input is a window of 30 frames at stride 2, six features per frame (hip, knee, ankle and shoulder heights, leg drop, torso length), flattened to 180 floats; the output is five logits for <code>seated</code>, <code>rising</code>, <code>standing</code>, <code>sitting</code>, <code>invalid</code>. Its labels come from the rules, and it only reports agreement with them.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="data">
+        <h2>Data formats</h2>
+        <h3>SQLite schema (<code>storage/db.py</code>)</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Table</th><th>Columns</th></tr></thead>
+          <tbody>
+            <tr><td><code>participants</code></td><td><code>id</code>, <code>role_label</code> (unique; never a name), <code>created_at</code></td></tr>
+            <tr><td><code>sessions</code></td><td><code>id</code> (<code>s-YYYYMMDD-HHMMSS-xxxx</code>), <code>participant_id</code>, <code>protocol</code>, <code>exercise</code>, <code>started_at</code>, <code>ended_at</code>, <code>reps</code>, <code>duration_ms</code>, <code>quality</code>, <code>runtime</code>, <code>model</code>, <code>median_inference_ms</code>, <code>thresholds</code> (JSON), <code>summary</code> (JSON), <code>note</code>, <code>reference_ms</code>, <code>trace_file</code></td></tr>
+            <tr><td><code>rep_events</code></td><td><code>id</code>, <code>session_id</code>, <code>rep</code>, <code>event_type</code>, <code>t_ms</code>, <code>event</code> (JSON). Kept types: <code>rep_event</code>, <code>stand</code>, <code>shallow_attempt</code>, <code>step</code>, <code>hold_start</code>, <code>hold_end</code>, <code>foot_down</code>.</td></tr>
+            <tr><td><code>baselines</code></td><td><code>participant_id</code>, <code>protocol</code> (unique together), <code>session_id</code>, <code>recorded</code> (date)</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Export record</h3>
+        <p><code>GET /api/sessions/{id}/export</code> returns <code>record_type: "secondhands.assessment"</code>, <code>version: 1</code>, and: <code>session_id</code>, <code>participant_label</code>, <code>protocol</code>, <code>exercise</code>, <code>started_at</code>, <code>ended_at</code>, <code>total_time_ms</code>, <code>session_duration_ms</code>, <code>reps</code>, <code>cycles</code>, <code>transitions</code> (per rep: <code>sit_to_stand_ms</code>, <code>stand_to_sit_ms</code>, <code>duration_ms</code>, <code>flags</code>, <code>quality</code>), <code>quality</code>, <code>flags</code>, <code>score</code>, <code>thresholds</code>, <code>model</code>, <code>runtime</code>, <code>median_inference_ms</code>, the four <code>classifier_*</code> fields, <code>baseline</code>, <code>baseline_delta</code>, <code>is_baseline</code>, <code>note</code>, <code>reference_time_ms</code>, <code>difference_from_reference_ms</code>, <code>trace_file</code>, <code>source</code>, and <code>contains_video: false</code>.</p>
+        <h3>Keypoint trace (JSONL)</h3>
+        <p>With <code>record_trace: true</code> in <code>start</code>, or <code>SECONDHANDS_RECORD_TRACES=1</code> on the service, each frame becomes one line in <code>traces/&lt;session id&gt;.jsonl</code> beside the database: <code>captured_ms</code>, <code>version</code>, and <code>Keypoints.to_dict()</code> — <code>keypoints</code> (17 × <code>[x, y, c]</code>, or <code>null</code>), <code>image_size</code>, <code>inference_ms</code>, <code>runtime</code>, <code>model</code>, <code>person_confidence</code>, <code>box</code>, <code>candidates</code>, <code>lock</code> — plus <code>arming</code> while a hands-free start waits. Joints only, never pixels. The same format is written by <code>python -m secondhands.perception video</code>, replayed by <code>KeypointFileSource</code> and <code>just replay-keypoints</code>, and read by the phase dataset builder.</p>
+        <h3>Event log (JSONL)</h3>
+        <p>Every event is also appended to <code>logs/events-YYYY-MM-DD.jsonl</code> beside the database (one file per UTC day), one JSON object per line: <code>id</code>, <code>time</code> (UTC, milliseconds), <code>level</code>, <code>kind</code>, <code>message</code>, <code>session_id</code>, <code>details</code> (for example <code>participant</code>, <code>protocol</code>, <code>runtime</code>, <code>reps</code>, <code>quality</code>, <code>total_s</code>, <code>trace_file</code>, <code>status</code>). A write failure is ignored so a full disk never stops a test. The in-memory log restarts empty with the service; the files keep the history.</p>
+        <h3 id="analysis-report">Dataset report</h3>
+        <p><code>dataset_report(records)</code> groups the stored sessions (<code>SessionStore.all_records()</code>) by protocol: session and participant counts, quality counts and pass rate, median reps, the headline time's quartiles (<code>score.total_s</code>), median inference ms, median classifier agreement, and how many sessions have a trace or a stopwatch reference. Where a reference time exists, <code>agreement()</code> compares app time with stopwatch time: <code>n</code>, <code>bias_ms</code>, <code>sd_ms</code>, Bland-Altman limits <code>loa_low_ms</code> and <code>loa_high_ms</code> (bias ± 1.96 SD), <code>mae_ms</code>, and <code>within_500ms</code>. Across all sessions it adds flag counts, sessions per day and per hour (last 24 hours that have sessions), sessions per participant, completeness, the overall agreement and up to 500 app–reference <code>pairs</code>. These are descriptive statistics, not a clinical validation.</p>
+        <h3>Replay files</h3>
+        <p><code>scripts/record_replays.py --traces &lt;folder&gt; --out docs/app/replays</code> plays each protocol's trace (synthetic keypoints) through the real app in-process and saves every message as <code>[t_ms, message]</code> pairs in <code>&lt;protocol&gt;.json</code>. Protocols without a trace file get a synthetic chair-stand trace (<code>5xsts</code>, <code>cs-30</code>); <code>5xsts.hands-free.json</code> starts with a raised hand; <code>protocols.json</code> is the <code>/api/protocols</code> response.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="ui">
+        <h2>UI structure</h2>
+        <p>React 19, TypeScript and Vite, run with Bun. <code>main.tsx</code> renders <code>OpsApp</code> for <code>/ops</code> (not in replay mode), <code>TrackerApp</code> for <code>/tracker</code> (or always in replay mode), and the recognition dashboard otherwise. The tracker header links to <code>/ops</code> as "Data and logs".</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>File</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td><code>TrackerApp.tsx</code></td><td>Home / Clinic switch (remembered in <code>localStorage</code>, or <code>#home</code>/<code>#clinic</code>); loads protocols.</td></tr>
+            <tr><td><code>useTrackerSession.ts</code></td><td>One WebSocket to <code>/api/tracker</code>; sends control messages; answers <code>gesture</code> with <code>stop</code>; stops automatically once the attempt is complete and the person is seated; polls <code>/api/tracker/status</code> every 3 s while idle to disable Start when the camera is busy.</td></tr>
+            <tr><td><code>messages.ts</code></td><td>The reducer over service messages and the Home view instruction tables (<code>INSTRUCTIONS</code>, <code>PROTOCOL_INSTRUCTIONS</code>); never recomputes counts.</td></tr>
+            <tr><td><code>HomeView.tsx</code></td><td>One instruction at a time, progress dots or a time bar, demo figure, gesture hints; Bigger text, Read aloud, More contrast, Hands-free start (on by default).</td></tr>
+            <tr><td><code>ClinicView.tsx</code></td><td>Participant label, protocol, camera, preview and trace options; overlay; measurements; per-rep table; flags; thresholds and course editors; reference time; clinician note; stored sessions.</td></tr>
+            <tr><td><code>DemoFigure.tsx</code></td><td>Looping SVG stick figures per protocol (side or front view, with chair, cone, lines or marker), and the start and stop gesture figures.</td></tr>
+            <tr><td><code>Overlay.tsx</code></td><td>Skeleton over the service's preview JPEG, the browser's own camera, or a plain background.</td></tr>
+            <tr><td><code>RepTable.tsx</code>, <code>SessionList.tsx</code>, <code>ThresholdEditor.tsx</code>, <code>WalkResult.tsx</code>, <code>ClassifierPanel.tsx</code></td><td>Per-rep detail, stored sessions with export and baseline, threshold editor, course editor and walk results, phase model panel.</td></tr>
+            <tr><td><code>ops/OpsApp.tsx</code></td><td>Data and logs dashboard, tab in the address (<code>#live</code>, <code>#analysis</code>, <code>#logs</code>). <b>Live</b> polls <code>/api/metrics</code> every 2 s: session state, frame rate (green at 15 fps or more, amber from 10, red below), person visible (green at 90 % or more, amber from 60 %), inference p50/p95/p99 with a sparkline, frame gaps, session counters, chip usage, laptop resources. <b>Analysis</b> polls <code>/api/analysis</code> every 15 s: completeness, app-versus-stopwatch bias, a per-test table, a Bland-Altman chart with a ±0.5 s band, flags, sessions per hour, participants, and a <b>Download CSV</b> link. <b>Logs</b> polls <code>/api/logs</code> every 3 s with level, kind and text filters and a Live toggle; clicking an event shows its details, clicking its session id filters to that session.</td></tr>
+            <tr><td><code>shared/CameraSelect.tsx</code></td><td>Camera picker from <code>/api/cameras</code>; sends the index; falls back to Camera 0–2.</td></tr>
+            <tr><td><code>replay.ts</code></td><td>With <code>VITE_REPLAY=1</code>, a stand-in socket fetches <code>replays/&lt;protocol&gt;.json</code> and plays the recorded messages on their timestamps; sessions, notes and reference times are not stored.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="testing">
+        <h2>Testing and CI</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Test file</th><th>Covers</th></tr></thead>
+          <tbody>
+            <tr><td><code>test_tracker_api.py</code></td><td>Tracker WebSocket, sessions API and storage with a fake backend replaying synthetic traces through the real engine.</td></tr>
+            <tr><td><code>test_analysis.py</code></td><td>Angles, chair-stand and squat counters, scorers and the session analyzer on synthetic traces.</td></tr>
+            <tr><td><code>test_steps_balance.py</code></td><td>Two-minute step test and balance holds.</td></tr>
+            <tr><td><code>test_gait_tug.py</code>, <code>walk_traces.py</code></td><td>Gait speed and TUG on synthetic side and frontal walks.</td></tr>
+            <tr><td><code>test_start_gesture.py</code></td><td>Raised-hand detection, countdown, both-hands stop.</td></tr>
+            <tr><td><code>test_phase_classifier.py</code></td><td>Feature windows, the MLP, the runtime adapter without a model file.</td></tr>
+            <tr><td><code>test_perception.py</code></td><td><code>Keypoints</code>, the YOLO decoder against a saved reference tensor; backend tests skip without the model.</td></tr>
+            <tr><td><code>test_qnn_rtmpose.py</code></td><td>SimCC decode, crop tracking, the stream protocol against a Python stand-in process; a real-NPU test runs only when the stream executable and <code>.pte</code> exist.</td></tr>
+            <tr><td><code>test_observability.py</code></td><td>Metrics, logs and analysis after a session; busy-camera counting and logging; <code>SECONDHANDS_RECORD_TRACES</code>; agreement statistics; the dataset report; event-log filters and bounded metrics; the hardware feed.</td></tr>
+            <tr><td><code>test_cameras.py</code></td><td>Camera labels, ordering, the endpoint.</td></tr>
+            <tr><td><code>test_dashboard.py</code>, <code>test_dashboard_api.py</code>, <code>test_triggers.py</code>, <code>test_recognition.py</code>, <code>test_cli.py</code>, <code>test_decision_experiments.py</code>, <code>test_mediapipe_integration.py</code></td><td>The recognition dashboard, trigger engine, recognition CLI and model experiments (MediaPipe integration is opt-in).</td></tr>
+          </tbody>
+        </table></div>
+        <p>UI tests (Vitest with happy-dom) sit beside the components: <code>messages.test.ts</code>, <code>HomeView.test.tsx</code>, <code>DemoFigure.test.tsx</code>, <code>RepTable.test.tsx</code>, <code>ClassifierPanel.test.tsx</code>, <code>CameraSelect.test.tsx</code>, <code>replay.test.ts</code>, <code>ops/OpsApp.test.tsx</code> (live session, analysis and log), and the dashboard tests.</p>
+        <p><code>.github/workflows/ci.yml</code> runs on pull requests, pushes to <code>main</code> and manual dispatch. Job <code>python</code> (Ubuntu, uv 0.13.1, Python 3.12): <code>ruff check src tests experiments/phase_classifier</code>, <code>ruff format --check src tests</code>, then <code>pytest -q</code> with the vision, dashboard and pose extras. Job <code>ui</code> (Bun 1.4.3): <code>bun run test</code>, then <code>bun run build</code> (typecheck and build). Tests that need model files or the NPU skip there.</p>
+      </section>
+
+      <!-- ============================================================ -->
+      <section class="doc" id="deploy">
+        <h2>Deployment</h2>
+        <h3>The laptop</h3>
+        <p>The live app runs on a Snapdragon X Elite laptop under Windows 11 ARM64: the Python service with <code>SECONDHANDS_POSE_BACKEND=executorch-qnn-rtmpose</code> and the three QNN paths set, and the Vite server in front of it. Because the laptop holds no GitHub credentials, code reaches it as a Git bundle copied over SSH and fetched into the laptop's checkout; a redeploy script kept on the laptop (outside Git) then restarts the service and the UI. Browsers on other machines reach it through an allowed origin and host (<code>SECONDHANDS_ALLOWED_ORIGINS</code>, <code>SECONDHANDS_ALLOWED_HOSTS</code>). The camera is exclusive: one session at a time.</p>
+        <h3>GitHub Pages</h3>
+        <p><code>.github/workflows/pages.yml</code> publishes the <code>docs/</code> folder on every push to <code>main</code> that touches it. <code>docs/app/</code> is a build of the same UI with <code>VITE_REPLAY=1</code> and relative asset paths; it loads <code>../theme.js</code> and plays the files in <code>docs/app/replays/</code> recorded by <code>scripts/record_replays.py</code>. The build command for that folder is not scripted in the repository.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="bottom">
+    <span>MotionVitals AI · team SecondHands · a research prototype, not a medical device.</span>
+    <span><a href="help.html">Help</a> · <a href="about.html">About</a> · <a href="index.html">Home</a></span>
+  </footer>
+</div>
+</body>
+</html>

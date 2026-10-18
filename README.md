@@ -4,6 +4,14 @@
 
 Development: see [Python and UI setup](Wiki/project.md#development-setup) for installation, commands, and package responsibilities.
 
+## Documentation
+
+The published site in [`docs/`](docs/index.html) has three documentation pages:
+
+- [Help](docs/help.html): how to run each of the eight movement tests, camera placement, hands-free start and stop, quality flags, troubleshooting, and privacy. For testers and clinicians.
+- [Code reference](docs/reference.html): repository map, `just` recipes, every `SECONDHANDS_*` setting, the service architecture, the tracker WebSocket and REST interfaces, the analysis engine, models, data formats, the UI, tests, CI, and deployment. For developers.
+- [About](docs/about.html): what MotionVitals AI is, the team by role, the hackathon, project status, and the licences of key components.
+
 ### Example applications
 
 The confirmed hackathon direction is the [camera-based fitness tracker](Wiki/design/tech-stack.md). The same local pose pipeline can watch other movement tasks. One example is a [field sobriety observation](Wiki/requirements/field-sobriety.md): the camera describes the walk-and-turn and the one-leg stand. That page is an example. It does not determine impairment, and it does not replace the fitness-tracker demonstration.
