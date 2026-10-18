@@ -4,6 +4,7 @@ import HomeView from './HomeView'
 import { useTrackerSession } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
 import './tracker.css'
+import { REPLAY } from '../replay'
 
 type Mode = 'home' | 'clinic'
 
@@ -23,7 +24,7 @@ export default function TrackerApp() {
     try { localStorage.setItem('sh-tracker-mode', mode) } catch { /* optional */ }
   }, [mode])
   useEffect(() => {
-    fetch('/api/protocols').then(async response => {
+    fetch(REPLAY ? 'replays/protocols.json' : '/api/protocols').then(async response => {
       if (response.ok) setProtocols(await response.json() as ProtocolInfo[])
     }).catch(() => undefined)
   }, [])
@@ -37,8 +38,9 @@ export default function TrackerApp() {
         </div>
         <span className="spacer" />
         <span className="pill plain">{options.participant_label} · {options.protocol}</span>
-        <a className="muted" href="/">Recognition dashboard</a>
+        {!REPLAY && <a className="muted" href="/">Recognition dashboard</a>}
       </header>
+      {REPLAY && <p className="flag ok" role="note">Replay: the real app and analysis engine, playing sessions recorded from simulated movement. The live version runs on the Snapdragon laptop with the camera and the NPU.</p>}
       {mode === 'home'
         ? <HomeView controls={controls} options={options} />
         : <ClinicView controls={controls} options={options} setOptions={setOptions} protocols={protocols} />}

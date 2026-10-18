@@ -3,37 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecondHands Prototypes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<title>MotionVitals AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  :root { --bg: #f4f1ea; --panel: #fff; --fg: #1f2a24; --muted: #5f6b64; --line: #dcd7cc; --accent: #1f7a5c; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #141815; --panel: #1c211d; --fg: #ebeee9; --muted: #a3ada6; --line: #333b35; --accent: #6fcaa7; color-scheme: dark; } }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; padding: 32px 16px 64px; line-height: 1.5; }
-  main { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
-  h1 { margin: 0; font-size: 1.8rem; }
-  p { margin: 0; color: var(--muted); }
-  a.card { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; }
+  :root { --bg: #f5f4ee; --panel: #fffefa; --fg: #183e39; --muted: #5a6b65; --line: #dde3d9; --accent: #275e50; --soft: #e0ebe0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1a17; --panel: #15221e; --fg: #e2ebe5; --muted: #a4b5ad; --line: #273731; --accent: #6cbf9f; --soft: #1d3830; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; padding: 40px 16px 64px; line-height: 1.55; }
+  main { max-width: 860px; margin: 0 auto; display: grid; gap: 24px; }
+  .eyebrow { font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  h1 { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; }
+  h2 { margin: 8px 0 0; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  p { margin: 0; color: var(--muted); max-width: 64ch; }
+  .video { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; }
+  video { width: 100%; height: auto; border-radius: 10px; display: block; background: #000; }
+  .video p { font-size: .88rem; padding: 0 4px 2px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  a.card { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none; align-content: start; }
   a.card:hover { border-color: var(--accent); }
   a.card b { font-size: 1.05rem; }
-  a.card span { color: var(--muted); font-size: 0.95rem; }
-  footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 14px; }
+  a.card span { color: var(--muted); font-size: .92rem; }
+  .tag { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: var(--soft); border-radius: 20px; padding: 2px 9px; width: fit-content; }
+  footer { color: var(--muted); font-size: .84rem; border-top: 1px solid var(--line); padding-top: 14px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>SecondHands prototypes</h1>
-  <p>Interactive prototypes and reference pages for the on-device movement assessment platform. Each page identifies whether it uses synthetic examples or browser camera capture and which analysis is connected. The repository Wiki is the source of truth.</p>
-  <a class="card" href="technology.html"><b>Technology: how MotionVitals works, end to end</b><span>Concepts from scratch, the camera-to-record pipeline, architecture, the NPU models and why ExecuTorch, the analysis engine, interface, folders, testing, deployment and novelty.</span></a>
-  <a class="card" href="healthcare.html"><b>Healthcare case: why measuring movement matters</b><span>Falls and frailty burden, the eight clinical tests with published reference values, camera validation evidence, our benchmarks, privacy and the path to clinical use, with journal links.</span></a>
-  <a class="card" href="5xsts/index.html"><b>5xSTS: patient capture and doctor review</b><span>New GPT Image 2.5 concepts translated into responsive HTML: guided reference capture, optional consented local video, linked sample charts, manual review, and JSON export. Real recordings remain unscored.</span></a>
-  <a class="card" href="decisions.html"><b>Decision board: MotionVitals and SecondHands</b><span>Side by side of Szvier's MotionVitals package and the current build, what is adopted, and seven decisions the team votes on in issue #33.</span></a>
-  <a class="card" href="live.html"><b>Live: your camera, a real pose model</b><span>Opens your webcam, runs MediaPipe Pose in the browser, draws the skeleton, and counts chair stands or squats with the same knee-angle rule, in Home or Clinic view. Nothing leaves your device.</span></a>
-  <a class="card" href="companion.html"><b>Companion: Home and Clinic views</b><span>One chair-stand engine, two audiences: a large-type Home view with one instruction at a time, and a detailed Clinic view with overlays, per-rep measurements, editable thresholds, and notes.</span></a>
-  <a class="card" href="console.html"><b>Clinic console prototype</b><span>Session, clinical tests (single-leg stance with live sway), progress, protocols, and device status.</span></a>
-  <a class="card" href="architecture.html"><b>Architecture walkthrough</b><span>Data flow, the two-process layout for the Snapdragon NPU, model choices, the Qualcomm handoff, the interface contract, and the two-day plan.</span></a>
-  <a class="card" href="brief.html"><b>Project brief</b><span>Use cases, end-to-end process, interface sketches, clinician-owned benchmarks, ownership, and reach.</span></a>
-  <a class="card" href="workflow.html"><b>Team workflow</b><span>Project structure, separation of concerns, Git rules, sharing the Tailscale-connected laptop, and where each model comes from.</span></a>
-  <footer>Published from the <code>docs/</code> folder of the SecondHands repository through GitHub Pages. Thresholds shown anywhere are placeholders until the clinicians set them.</footer>
+  <p class="eyebrow">Team SecondHands · ExecuTorch Hackathon, Compute Track</p>
+  <h1>MotionVitals AI</h1>
+  <p>Clinical mobility tests measured on-device: a camera, a Snapdragon laptop and two ExecuTorch models on the Hexagon NPU. Nothing leaves the device and no video is stored.</p>
+
+  <section class="video" aria-label="Demo video">
+    <video controls preload="metadata" poster="media/motionvitals-poster.jpg" playsinline>
+      <source src="media/motionvitals.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="media/motionvitals.mp4">Download it</a> instead.
+    </video>
+    <p>Two-minute overview with narration and subtitles. First cut: the demo section is an illustration of the live tracker until the recorded session replaces it.</p>
+  </section>
+
+  <h2>Read more</h2>
+  <div class="cards">
+    <a class="card" href="technology.html"><span class="tag">Technology</span><b>How it works, end to end</b><span>Concepts, the camera-to-record pipeline, architecture, the NPU models and why ExecuTorch, testing and novelty.</span></a>
+    <a class="card" href="healthcare.html"><span class="tag">Healthcare</span><b>Why measuring movement matters</b><span>Falls and frailty burden, the eight tests with reference values, camera validation evidence and journal links.</span></a>
+    <a class="card" href="app/index.html#home"><span class="tag">Try the app</span><b>MotionVitals, in your browser</b><span>The real Home and Clinic views and analysis engine, replaying all eight tests from simulated movement. Pick a test in Clinic, then press Start.</span></a>
+  </div>
+
+  <footer>The browser version replays recorded sessions. The live tracker, with the camera and the NPU, runs on the team's Snapdragon laptop over a private network. Older prototype pages remain in the repository's docs folder for reference.</footer>
 </main>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SessionRow } from './types'
+import { REPLAY } from '../replay'
 
 interface Props { refreshKey: string | number; highlight: string | null }
 
@@ -8,6 +9,7 @@ export default function SessionList({ refreshKey, highlight }: Props) {
   const [rows, setRows] = useState<SessionRow[]>([])
   const [error, setError] = useState('')
   const load = useCallback(() => {
+    if (REPLAY) { setError('Sessions are not stored in the replay.'); return }
     fetch('/api/sessions').then(async response => {
       if (!response.ok) throw new Error(String(response.status))
       setRows(await response.json() as SessionRow[])
