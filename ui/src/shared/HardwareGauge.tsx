@@ -1,52 +1,90 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './hardware-gauge.css'
 
 /**
- * Floating live chip-usage gauge for demos: NPU, GPU, CPU and memory from the team stats
- * server (relayed by `/api/metrics` as `hardware`), plus pose inference time. It polls once
- * a second and hides itself when the service has no hardware feed configured.
+ * Floating live performance window for demos, drawn in the style of the team stats window
+ * (stats.js panels: value, min–max, scrolling bar graph). One place for frame rate, pose time
+ * per frame, and NPU, GPU, CPU and memory from the team stats server, all read from
+ * `/api/metrics` once a second. Hidden when the service has no hardware feed configured.
  */
 type Hardware = {
   connected: boolean
   latest: { cpu?: number; mem?: number; gpu?: number; npu?: number } | null
-  npu_recent?: (number | null)[]
 }
-type Metrics = { hardware?: Hardware | null; inference_ms?: { recent?: number[] }; live?: unknown }
+type Metrics = {
+  hardware?: Hardware | null
+  inference_ms?: { recent?: number[] }
+  live?: { fps?: number } | null
+}
 
 const KEY = 'mv-hw-gauge-open'
+const KEEP = 74
 
 export function readOpen(): boolean {
   try { return localStorage.getItem(KEY) !== '0' } catch { return true }
 }
 
-export function Ring({ label, value }: { label: string; value: number | undefined }) {
-  const v = typeof value === 'number' ? Math.max(0, Math.min(100, value)) : null
-  const r = 22, c = 2 * Math.PI * r
-  return <div className="hwg-ring" aria-label={`${label} ${v == null ? 'no reading' : `${Math.round(v)} percent`}`}>
-    <svg viewBox="0 0 56 56" aria-hidden="true">
-      <circle cx="28" cy="28" r={r} className="hwg-track" />
-      {v != null && <circle cx="28" cy="28" r={r} className={`hwg-arc ${label === 'NPU' ? 'npu' : ''}`}
-        strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 28 28)" />}
-    </svg>
-    <b>{v == null ? '–' : Math.round(v)}<small>{v == null ? '' : '%'}</small></b>
-    <span>{label}</span>
-  </div>
-}
+type PanelSpec = { key: string; name: string; fg: string; bg: string; max?: number; digits?: number }
+const PANELS: PanelSpec[] = [
+  { key: 'fps', name: 'FPS', fg: '#0ff', bg: '#002' },
+  { key: 'ms', name: 'MS', fg: '#0f0', bg: '#020', digits: 1 },
+  { key: 'npu', name: 'NPU %', fg: '#ff8a50', bg: '#210', max: 100 },
+  { key: 'gpu', name: 'GPU %', fg: '#f0f', bg: '#201', max: 100 },
+  { key: 'cpu', name: 'CPU %', fg: '#ff0', bg: '#220', max: 100 },
+  { key: 'mem', name: 'MEM %', fg: '#8cf', bg: '#012', max: 100 },
+]
 
-function Spark({ values }: { values: number[] }) {
-  if (values.length < 2) return null
-  const w = 200, h = 30
-  const d = values.map((v, i) => `${i ? 'L' : 'M'}${(i / (values.length - 1) * w).toFixed(1)} ${(h - Math.min(v, 100) / 100 * (h - 4) - 2).toFixed(1)}`).join(' ')
-  return <svg className="hwg-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="NPU usage over the last minute"><path d={d} /></svg>
+/** One stats.js-style panel: 80 × 48 logical pixels, redrawn from its history. */
+export function Panel({ spec, values }: { spec: PanelSpec; values: (number | null)[] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const nums = values.filter((v): v is number => typeof v === 'number')
+  const last = values.length ? values[values.length - 1] : null
+  const lo = nums.length ? Math.min(...nums) : 0
+  const hi = nums.length ? Math.max(...nums) : 0
+  const d = spec.digits ?? 0
+  const label = `${last == null ? '–' : last.toFixed(d)} ${spec.name}${nums.length ? ` (${lo.toFixed(d)}-${hi.toFixed(d)})` : ''}`
+  useEffect(() => {
+    const c = ref.current
+    const g = c?.getContext('2d')
+    if (!c || !g) return
+    const R = Math.max(1, Math.round(window.devicePixelRatio || 1))
+    c.width = 80 * R; c.height = 48 * R
+    const gx = 3 * R, gy = 15 * R, gw = 74 * R, gh = 30 * R
+    g.fillStyle = spec.bg; g.fillRect(0, 0, c.width, c.height)
+    g.font = `bold ${9 * R}px Helvetica, Arial, sans-serif`; g.textBaseline = 'top'
+    g.fillStyle = spec.fg; g.fillText(label, 3 * R, 2 * R)
+    g.fillRect(gx, gy, gw, gh)
+    g.fillStyle = spec.bg; g.globalAlpha = 0.9; g.fillRect(gx, gy, gw, gh)
+    const top = spec.max ?? Math.max(hi * 1.2, 1)
+    const start = gx + gw - values.length * R
+    values.forEach((v, i) => {
+      if (typeof v !== 'number') return
+      const h = Math.min(1, v / top) * gh
+      g.globalAlpha = 1; g.fillStyle = spec.fg
+      g.fillRect(start + i * R, gy + gh - h, R, h)
+    })
+    g.globalAlpha = 1
+  }, [label, values, spec, hi])
+  return <canvas ref={ref} className="hwg-panel" role="img" aria-label={label} />
 }
 
 export default function HardwareGauge() {
   const [m, setM] = useState<Metrics | null>(null)
+  const [hist, setHist] = useState<Record<string, (number | null)[]>>({})
   const [open, setOpen] = useState(readOpen)
   useEffect(() => {
     let alive = true
-    const load = () => fetch('/api/metrics').then(r => r.ok ? r.json() as Promise<Metrics> : null)
-      .then(data => { if (alive) setM(data) }).catch(() => undefined)
+    const load = () => fetch('/api/metrics').then(r => r.ok ? r.json() as Promise<Metrics> : null).then(data => {
+      if (!alive || !data) return
+      setM(data)
+      const hw = data.hardware?.latest ?? {}
+      const recent = data.inference_ms?.recent ?? []
+      const ms = data.live && recent.length ? recent.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, recent.length) : null
+      const sample: Record<string, number | null> = {
+        fps: data.live?.fps ?? null, ms, npu: hw.npu ?? null, gpu: hw.gpu ?? null, cpu: hw.cpu ?? null, mem: hw.mem ?? null,
+      }
+      setHist(h => Object.fromEntries(PANELS.map(p => [p.key, [...(h[p.key] ?? []), sample[p.key]].slice(-KEEP)])))
+    }).catch(() => undefined)
     load()
     const id = window.setInterval(load, 1000)
     return () => { alive = false; window.clearInterval(id) }
@@ -54,27 +92,17 @@ export default function HardwareGauge() {
   useEffect(() => { try { localStorage.setItem(KEY, open ? '1' : '0') } catch { /* optional */ } }, [open])
   const hw = m?.hardware
   if (!hw) return null
-  const latest = hw.latest ?? {}
-  const recentMs = m?.inference_ms?.recent ?? []
-  const poseMs = m?.live && recentMs.length ? recentMs.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, recentMs.length) : null
-  const npu = (hw.npu_recent ?? []).filter((v): v is number => typeof v === 'number').slice(-60)
-  return <aside className={`hwg ${open ? 'open' : ''}`} aria-label="Live chip usage">
+  const npu = hw.latest?.npu
+  return <aside className={`hwg ${open ? 'open' : ''}`} aria-label="Live performance">
     <button type="button" className="hwg-head" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <span className={`hwg-dot ${hw.connected ? 'on' : ''}`} aria-hidden="true" />
       Snapdragon live
-      {!open && typeof latest.npu === 'number' && <span className="hwg-mini">NPU {Math.round(latest.npu)}%</span>}
+      {!open && typeof npu === 'number' && <span className="hwg-mini">NPU {Math.round(npu)}%</span>}
     </button>
     {open && <div className="hwg-body">
-      {hw.connected ? <>
-        <div className="hwg-rings">
-          <Ring label="NPU" value={latest.npu} />
-          <Ring label="GPU" value={latest.gpu} />
-          <Ring label="CPU" value={latest.cpu} />
-          <Ring label="Memory" value={latest.mem} />
-        </div>
-        <Spark values={npu} />
-        <p className="hwg-foot">{poseMs != null ? <>Pose on NPU <b>{poseMs.toFixed(1)} ms</b> per frame</> : 'NPU over the last minute'}</p>
-      </> : <p className="hwg-foot">Stats server offline</p>}
+      <div className="hwg-panels">{PANELS.map(p => <Panel key={p.key} spec={p} values={hist[p.key] ?? []} />)}</div>
+      {!hw.connected && <p className="hwg-foot">Stats server offline: chip panels paused</p>}
+      {!m?.live && <p className="hwg-foot">FPS and pose time fill in while a test runs</p>}
     </div>}
   </aside>
 }

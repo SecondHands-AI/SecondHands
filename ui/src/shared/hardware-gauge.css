@@ -1,29 +1,16 @@
-/* The tracker keeps its paper look in every theme (see tracker.css), so the gauge does too. */
-.hwg { --hwg-bg: #fffefa; --hwg-ink: #183e39; --hwg-muted: #586b64; --hwg-line: #dce2d8; --hwg-track: #edf0e9; --hwg-arc: #275e50; --hwg-npu: #d9653b;
-  position: fixed; z-index: 40; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px));
-  background: var(--hwg-bg); color: var(--hwg-ink); border: 1px solid var(--hwg-line); border-radius: 14px;
-  box-shadow: 0 8px 28px rgb(20 40 35 / 16%); font: 13px/1.4 "DM Sans", system-ui, sans-serif; width: max-content; max-width: calc(100vw - 28px); }
-.hwg .hwg-head { display: flex; justify-content: flex-start; min-height: 0; border-radius: 14px; box-shadow: none; align-items: center; gap: 8px; width: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 700;
-  padding: 9px 13px; cursor: pointer; letter-spacing: .02em; }
-.hwg-mini { margin-left: auto; padding-left: 10px; font-weight: 600; color: var(--hwg-npu); font-variant-numeric: tabular-nums; }
-.hwg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hwg-muted); }
-.hwg-dot.on { background: var(--hwg-npu); animation: hwg-pulse 1.6s ease-in-out infinite; }
+/* Dark, compact window in the style of the team stats panels (stats.js). */
+.hwg { position: fixed; z-index: 40; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  background: #0b0f14; color: #e6edf3; border: 1px solid #2a3340; border-radius: 10px; box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+  font: 12px/1.4 Helvetica, Arial, sans-serif; width: max-content; max-width: calc(100vw - 28px); }
+.hwg .hwg-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 0; border: 0; border-radius: 10px;
+  background: none; box-shadow: none; color: inherit; font: inherit; font-weight: 700; padding: 7px 10px; cursor: pointer; letter-spacing: .04em; }
+.hwg-mini { margin-left: auto; padding-left: 10px; color: #ff8a50; font-variant-numeric: tabular-nums; }
+.hwg-dot { width: 8px; height: 8px; border-radius: 50%; background: #5b6673; }
+.hwg-dot.on { background: #ff8a50; animation: hwg-pulse 1.6s ease-in-out infinite; }
 @keyframes hwg-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .hwg-dot.on { animation: none; } }
-.hwg-body { display: grid; gap: 6px; padding: 0 13px 11px; }
-.hwg-rings { display: flex; gap: 10px; }
-.hwg-ring { position: relative; display: grid; justify-items: center; width: 60px; }
-.hwg-ring svg { width: 56px; height: 56px; }
-.hwg-ring circle { fill: none; stroke-width: 6; }
-.hwg-track { stroke: var(--hwg-track); }
-.hwg-arc { stroke: var(--hwg-arc); stroke-linecap: round; transition: stroke-dasharray .6s ease; }
-.hwg-arc.npu { stroke: var(--hwg-npu); }
-.hwg-ring b { position: absolute; top: 17px; font-size: 15px; font-variant-numeric: tabular-nums; }
-.hwg-ring b small { font-size: 10px; font-weight: 600; }
-.hwg-ring span { font-size: 11px; color: var(--hwg-muted); text-transform: uppercase; letter-spacing: .06em; }
-.hwg-ring:first-child span { color: var(--hwg-npu); font-weight: 700; }
-.hwg-spark { width: 100%; height: 30px; }
-.hwg-spark path { fill: none; stroke: var(--hwg-npu); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.hwg-foot { margin: 0; color: var(--hwg-muted); font-size: 12px; }
-.hwg-foot b { color: var(--hwg-ink); font-variant-numeric: tabular-nums; }
-@media (max-width: 420px) { .hwg-rings { gap: 4px; } .hwg-ring { width: 52px; } .hwg-ring svg { width: 50px; height: 50px; } .hwg-ring b { top: 15px; } }
+.hwg-body { display: grid; gap: 6px; padding: 0 8px 8px; }
+.hwg-panels { display: grid; grid-template-columns: repeat(3, 160px); gap: 4px; }
+.hwg-panel { display: block; width: 160px; height: 96px; image-rendering: pixelated; }
+.hwg-foot { margin: 0; color: #9aa7b4; font-size: 11px; }
+@media (max-width: 560px) { .hwg-panels { grid-template-columns: repeat(3, 100px); } .hwg-panel { width: 100px; height: 60px; } }
