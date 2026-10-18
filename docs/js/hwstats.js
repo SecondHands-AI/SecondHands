@@ -20,9 +20,9 @@
   const NOT_CONNECTED = 'Stats server not connected. Run the just task: just stats-server\n\nFor the Snapdragon laptop, run it there and forward port 8790 over SSH.'
   const metrics = [
     ['cpu', 'CPU', '#0ff', '#002'],
-    ['mem', 'MEM', '#0f0', '#020'],
     ['gpu', 'GPU', '#f08', '#201'],
     ['npu', 'NPU', '#fa0', '#210'],
+    ['mem', 'MEM', '#0f0', '#020'],
   ]
   const STORE = 'hwstats'
   const MIN_SCALE = 1
