@@ -63,6 +63,10 @@ recognize-pose command path *args:
 recognize-pose-camera *args:
     uv run --locked --extra vision --extra pose python -m secondhands.perception camera --camera-index 0 --max-frames 300 {{args}}
 
+# Replay a keypoint JSONL (from recognize-pose video ...) or a video through the analysis engine.
+replay-keypoints path *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.analysis replay {{quote(path)}} {{args}}
+
 # Install the local dashboard API and recognition dependencies.
 setup-dashboard:
     uv sync --locked --extra pytorch --extra vision --extra dashboard
