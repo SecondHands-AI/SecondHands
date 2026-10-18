@@ -17,7 +17,11 @@ interface Pose {
   arms: [[P, P], [P, P]] | 'crossed' | 'hang'
 }
 export interface Frame { ms: number; pose: Pose; x?: number; facing?: 1 | -1 }
-interface Figure { view: 'side' | 'front'; frames: Frame[]; label: string; props?: Prop[] }
+interface Figure {
+  view: 'side' | 'front'; frames: Frame[]; label: string; props?: Prop[]
+  /** A second, front-facing panel in step with the first (sit-to-stand: the folded arms read best from the front). */
+  companion?: Frame[]
+}
 type Prop = 'chair' | 'cone' | 'lines' | 'marker'
 
 const GROUND = 183
@@ -61,11 +65,20 @@ function balanceFrames(make: (side: 'right' | 'left') => Pose, rest: Pose, sides
   ])
 }
 
+// Front view of the chair stand: seated, the thighs point at the camera, so the hips sit low.
+const SEATED_F: Pose = { neck: [0, 95], hip: [0, 143], legs: [[[-11, 146], [-11, GROUND]], [[11, 146], [11, GROUND]]], arms: 'crossed' }
+const RISING_F: Pose = { neck: [0, 84], hip: [0, 130], legs: [[[-10, 152], [-10, GROUND]], [[10, 152], [10, GROUND]]], arms: 'crossed' }
+const STAND_F: Pose = { ...FRONT, legs: [[[-8, 143], [-8, GROUND]], [[8, 143], [8, GROUND]]], arms: 'crossed' }
+
 const SIT_TO_STAND: Figure = {
   view: 'side', props: ['chair'], label: 'Demonstration: arms crossed, stand all the way up, then sit all the way down.',
   frames: [
     { ms: 600, pose: SEATED }, { ms: 450, pose: RISING }, { ms: 450, pose: STAND }, { ms: 400, pose: STAND },
     { ms: 500, pose: RISING }, { ms: 450, pose: SEATED },
+  ],
+  companion: [
+    { ms: 600, pose: SEATED_F }, { ms: 450, pose: RISING_F }, { ms: 450, pose: STAND_F }, { ms: 400, pose: STAND_F },
+    { ms: 500, pose: RISING_F }, { ms: 450, pose: SEATED_F },
   ],
 }
 
@@ -143,8 +156,14 @@ function hangingArms(neck: P, hip: P): [[P, P], [P, P]] {
   return [arm, arm]
 }
 
-function armsOf(pose: Pose): [[P, P], [P, P]] {
-  if (pose.arms === 'crossed') return crossedArms(pose.neck, pose.hip)
+/** Front view: each hand on the opposite shoulder, the forearms an X across the chest. */
+function crossedArmsFront(neck: P): [[P, P], [P, P]] {
+  const [x, y] = neck
+  return [[[x - 15, y + 30], [x + 11, y + 9]], [[x + 15, y + 30], [x - 11, y + 9]]]
+}
+
+function armsOf(pose: Pose, front = false): [[P, P], [P, P]] {
+  if (pose.arms === 'crossed') return front ? crossedArmsFront(pose.neck) : crossedArms(pose.neck, pose.hip)
   if (pose.arms === 'hang') return hangingArms(pose.neck, pose.hip)
   return pose.arms
 }
@@ -152,7 +171,7 @@ function armsOf(pose: Pose): [[P, P], [P, P]] {
 export interface Sample { pose: Omit<Pose, 'arms'> & { arms: [[P, P], [P, P]] }; x: number; facing: 1 | -1 }
 
 /** The figure at time `t` in its loop; segments ease in and out. */
-export function sampleAt(frames: Frame[], t: number, baseX: number): Sample {
+export function sampleAt(frames: Frame[], t: number, baseX: number, front = false): Sample {
   const total = frames.reduce((sum, f) => sum + f.ms, 0)
   let time = ((t % total) + total) % total
   let index = 0
@@ -161,7 +180,7 @@ export function sampleAt(frames: Frame[], t: number, baseX: number): Sample {
   const from = frames[(index - 1 + frames.length) % frames.length]!
   const raw = to.ms ? Math.min(time / to.ms, 1) : 1
   const e = raw * raw * (3 - 2 * raw)
-  const fromArms = armsOf(from.pose), toArms = armsOf(to.pose)
+  const fromArms = armsOf(from.pose, front), toArms = armsOf(to.pose, front)
   const fromX = from.x ?? baseX, toX = to.x ?? baseX
   // A loop that jumps back to the start (the walk) does not glide across the floor.
   const x = Math.abs(toX - fromX) > 60 ? toX : lerp(fromX, toX, e)
@@ -200,44 +219,71 @@ function useLoopTime(): number {
 
 const path = (...points: P[]) => points.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')
 
-/** `at` fixes the time in the loop (for stills); otherwise the figure animates. */
-export default function DemoFigure({ protocol, phase, at }: { protocol: string; phase?: string; at?: number }) {
-  const figure = figureFor(protocol, phase)
-  const t = useLoopTime()
-  const baseX = figure.view === 'front' ? 100 : 112
-  const total = figure.frames.reduce((sum, f) => sum + f.ms, 0)
-  // With reduced motion, hold the most telling moment: standing, or the lift held.
-  const { pose, x, facing } = sampleAt(figure.frames, at ?? (reducedMotion() ? total * 0.55 : t), baseX)
-  const front = figure.view === 'front'
+interface PanelProps { view: 'side' | 'front'; frames: Frame[]; props: Prop[]; t: number; chairX: number; caption?: string }
+
+/** One 200 x 200 panel: the props, then the figure at time `t`. */
+function Panel({ view, frames, props, t, chairX, caption }: PanelProps) {
+  const front = view === 'front'
+  const baseX = front ? 100 : 112
+  const { pose, x, facing } = sampleAt(frames, t, baseX, front)
   const hipJoint = (i: number): P => front ? [pose.hip[0] + (i ? 8 : -8), pose.hip[1]] : pose.hip
   const shoulder = (i: number): P => front ? [pose.neck[0] + (i ? 14 : -14), pose.neck[1] + 5] : [pose.neck[0], pose.neck[1] + 5]
   const up: P = [pose.neck[0] - pose.hip[0], pose.neck[1] - pose.hip[1]]
   const len = Math.hypot(up[0], up[1]) || 1
   const head: P = [pose.neck[0] + up[0] / len * 15, pose.neck[1] + up[1] / len * 15]
   const toe = (ankle: P, i: number): P => front ? [ankle[0] + (i ? 6 : -6), ankle[1]] : [ankle[0] + 10, ankle[1]]
-  // Side view: the far limbs (index 1) are drawn first and lighter.
-  const order = front ? [0, 1] : [1, 0]
-  const limb = (i: number) => <g key={i} opacity={!front && i === 1 ? 0.4 : 1}>
-    <path d={path(hipJoint(i), pose.legs[i]![0], pose.legs[i]![1], toe(pose.legs[i]![1], i))} />
-    <path d={path(shoulder(i), pose.arms[i]![0], pose.arms[i]![1])} />
-  </g>
-  const sideX = x
-  return <svg className="demo-figure" viewBox="0 0 200 200" role="img" aria-label={figure.label}>
+  const leg = (i: number) => <path d={path(hipJoint(i), pose.legs[i]![0], pose.legs[i]![1], toe(pose.legs[i]![1], i))} />
+  const arm = (i: number) => <path d={path(shoulder(i), pose.arms[i]![0], pose.arms[i]![1])} />
+  const chair = props.includes('chair')
+  return <g>
     <line className="demo-ground" x1="8" x2="192" y1={GROUND + 1} y2={GROUND + 1} />
-    {figure.props?.includes('chair') && <g className="demo-prop" transform={`translate(${protocol === 'tug' ? 70 : baseX} 0)`}>
+    {chair && !front && <g className="demo-prop" transform={`translate(${chairX} 0)`}>
       <path d={path([-54, 147], [-10, 147])} /><path d={path([-50, 147], [-50, GROUND])} /><path d={path([-14, 147], [-14, GROUND])} />
       <path d={path([-52, 147], [-52, 92])} />
     </g>}
-    {figure.props?.includes('cone') && <path className="demo-prop" d={path([166, GROUND], [172, 160], [178, GROUND])} />}
-    {figure.props?.includes('lines') && <g className="demo-prop"><path d={path([40, 150], [40, GROUND])} /><path d={path([160, 150], [160, GROUND])} /></g>}
-    {figure.props?.includes('marker') && <path className="demo-prop dashed" d={path([60, 121], [140, 121])} />}
-    <g className="demo-body" transform={front ? `translate(${baseX} 0)` : `translate(${sideX} 0) scale(${facing} 1)`}>
-      {limb(order[0]!)}
-      <path d={path(pose.hip, pose.neck)} />
-      {front && <path d={path(shoulder(0), shoulder(1))} />}
-      {front && <path d={path(hipJoint(0), hipJoint(1))} />}
-      <circle cx={head[0]} cy={head[1]} r="10" />
-      {limb(order[1]!)}
-    </g>
+    {chair && front && <g className="demo-prop">
+      <path d={path([76, 92], [76, GROUND])} /><path d={path([124, 92], [124, GROUND])} /><path d={path([76, 104], [124, 104])} />
+      <path d={path([72, 150], [128, 150])} />
+    </g>}
+    {props.includes('cone') && <path className="demo-prop" d={path([166, GROUND], [172, 160], [178, GROUND])} />}
+    {props.includes('lines') && <g className="demo-prop"><path d={path([40, 150], [40, GROUND])} /><path d={path([160, 150], [160, GROUND])} /></g>}
+    {props.includes('marker') && <path className="demo-prop dashed" d={path([60, 121], [140, 121])} />}
+    {front
+      ? <g className="demo-body" transform={`translate(${baseX} 0)`}>
+        {leg(0)}{leg(1)}
+        <path d={path(hipJoint(0), hipJoint(1))} />
+        <path d={path(pose.hip, pose.neck)} />
+        <path d={path(shoulder(0), shoulder(1))} />
+        <circle cx={head[0]} cy={head[1]} r="10" />
+        {arm(0)}{arm(1)}
+      </g>
+      // Side view: the far limbs (index 1) first and lighter, the near limbs over the body.
+      : <g className="demo-body" transform={`translate(${x} 0) scale(${facing} 1)`}>
+        <g opacity={0.4}>{leg(1)}{arm(1)}</g>
+        <path d={path(pose.hip, pose.neck)} />
+        <circle cx={head[0]} cy={head[1]} r="10" />
+        {leg(0)}{arm(0)}
+      </g>}
+    {caption && <text className="demo-caption" x="100" y="198" textAnchor="middle">{caption}</text>}
+  </g>
+}
+
+/** `at` fixes the time in the loop (for stills); otherwise the figure animates. */
+export default function DemoFigure({ protocol, phase, at }: { protocol: string; phase?: string; at?: number }) {
+  const figure = figureFor(protocol, phase)
+  const t = useLoopTime()
+  const total = figure.frames.reduce((sum, f) => sum + f.ms, 0)
+  // With reduced motion, hold the most telling moment: standing, or the lift held.
+  const time = at ?? (reducedMotion() ? total * 0.55 : t)
+  const props = figure.props ?? []
+  const chairX = protocol === 'tug' ? 70 : 112
+  if (figure.companion) {
+    return <svg className="demo-figure pair" viewBox="0 0 400 212" role="img" aria-label={figure.label}>
+      <Panel view={figure.view} frames={figure.frames} props={props} t={time} chairX={chairX} caption="Side" />
+      <g transform="translate(200 0)"><Panel view="front" frames={figure.companion} props={props} t={time} chairX={chairX} caption="Front" /></g>
+    </svg>
+  }
+  return <svg className="demo-figure" viewBox="0 0 200 200" role="img" aria-label={figure.label}>
+    <Panel view={figure.view} frames={figure.frames} props={props} t={time} chairX={chairX} />
   </svg>
 }
