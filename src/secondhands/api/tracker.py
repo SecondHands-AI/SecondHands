@@ -76,6 +76,7 @@ from secondhands.storage.db import SessionStore, validate_role_label
 POSE_BACKEND_ENV = "SECONDHANDS_POSE_BACKEND"
 POSE_MODEL_ENV = "SECONDHANDS_POSE_MODEL"
 VIDEO_SOURCE_ENV = "SECONDHANDS_VIDEO_SOURCE"
+DEMO_DIR_ENV = "SECONDHANDS_DEMO_DIR"
 DEFAULT_POSE_BACKEND = "executorch-xnnpack"
 POSE_INTERVAL_MS = 66  # about 15 Hz
 PREVIEW_INTERVAL_MS = 200  # about 5 Hz when the UI asks for frames
@@ -138,6 +139,97 @@ class VideoFileSource:
         self._capture.release()
 
 
+class KeypointFileSource:
+    """Demo input: a keypoint JSONL trace replayed on its own clock instead of a camera.
+
+    Each line is a `Keypoints` record with `captured_ms` (what `recognize-pose video`
+    writes, or a synthetic trace). The pose model is skipped; `frame()` hands the
+    recorded keypoints straight to the analysis. The last pose is held after the end.
+    """
+
+    runtime = "synthetic-replay"
+    model = "synthetic trace"
+
+    def __init__(self, path: Path):
+        import json
+
+        from secondhands.perception.base import Keypoints
+
+        self.records = []
+        for line in path.read_text().splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            keypoints = Keypoints.from_dict(record) if record.get("keypoints") else None
+            self.records.append((float(record.get("captured_ms", 0.0)), keypoints))
+        if not self.records:
+            raise RuntimeError(f"Empty keypoint trace: {path}")
+        self._t0 = self.records[0][0]
+        self._start = monotonic_ns() / 1e9
+        self._index = 0
+
+    def read(self):
+        """Return the keypoints due now, waiting for the next record if early."""
+        from time import sleep
+
+        if self._index < len(self.records):
+            due = self._start + (self.records[self._index][0] - self._t0) / 1000
+            now = monotonic_ns() / 1e9
+            if now < due:
+                sleep(due - now)
+            elapsed_ms = (monotonic_ns() / 1e9 - self._start) * 1000 + self._t0
+            while (
+                self._index + 1 < len(self.records)
+                and self.records[self._index + 1][0] <= elapsed_ms
+            ):
+                self._index += 1
+            keypoints = self.records[self._index][1]
+            self._index += 1
+            return keypoints
+        return self.records[-1][1]
+
+    def __exit__(self, *args):
+        return None
+
+
+def draw_skeleton(keypoints, size=(640, 480)):
+    """A plain stick figure for the preview when the input has no camera image."""
+    import cv2
+    import numpy as np
+
+    width, height = keypoints.image_size if keypoints is not None else size
+    canvas = np.full((height, width, 3), 24, dtype=np.uint8)
+    if keypoints is None:
+        return canvas
+    points = [(int(x * width), int(y * height), c) for x, y, c in keypoints.joints]
+    bones = [
+        (5, 6),
+        (5, 7),
+        (7, 9),
+        (6, 8),
+        (8, 10),
+        (5, 11),
+        (6, 12),
+        (11, 12),
+        (11, 13),
+        (13, 15),
+        (12, 14),
+        (14, 16),
+        (0, 5),
+        (0, 6),
+    ]
+    for a, b in bones:
+        if points[a][2] > 0.3 and points[b][2] > 0.3:
+            cv2.line(canvas, points[a][:2], points[b][:2], (90, 200, 230), 3)
+    for x, y, c in points:
+        if c > 0.3:
+            cv2.circle(canvas, (x, y), 5, (240, 150, 60), -1)
+    cv2.putText(
+        canvas, "SYNTHETIC DEMO TRACE", (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2
+    )
+    return canvas
+
+
 def pose_model_path() -> Path:
     from secondhands.perception.executorch_xnnpack import DEFAULT_MODEL_PATH
 
@@ -154,16 +246,35 @@ class PoseCameraBackend:
 
     def __init__(self, preview: bool = False):
         self.preview = preview
+        self.protocol_id: str | None = None
+        self.synthetic = False
         self.camera = None
         self.pose = None
         self.runtime = "unavailable"
         self.model = "unavailable"
         self._last_preview_ms = -PREVIEW_INTERVAL_MS
 
+    def _demo_file(self) -> Path | None:
+        """`$SECONDHANDS_DEMO_DIR/<protocol>.{jsonl,mov,mp4}` when demo mode is on."""
+        folder = os.environ.get(DEMO_DIR_ENV)
+        if not folder or not self.protocol_id:
+            return None
+        for suffix in (".jsonl", ".mov", ".mp4"):
+            candidate = Path(folder) / f"{self.protocol_id}{suffix}"
+            if candidate.is_file():
+                return candidate
+        return None
+
     def open(self, index: int) -> float:
         from secondhands.capture.camera import Camera
         from secondhands.perception.base import load_backend
 
+        demo = self._demo_file()
+        if demo is not None and demo.suffix == ".jsonl":
+            self.camera = KeypointFileSource(demo)
+            self.synthetic = True
+            self.runtime, self.model = KeypointFileSource.runtime, KeypointFileSource.model
+            return 0.0
         name = os.environ.get(POSE_BACKEND_ENV) or DEFAULT_POSE_BACKEND
         options: dict[str, Any] = {}
         if name == "executorch-xnnpack":
@@ -180,7 +291,7 @@ class PoseCameraBackend:
         load_ms = (perf_counter_ns() - start) / 1e6
         self.runtime, self.model = self.pose.runtime, self.pose.model
         try:
-            source = os.environ.get(VIDEO_SOURCE_ENV)
+            source = str(demo) if demo is not None else os.environ.get(VIDEO_SOURCE_ENV)
             self.camera = VideoFileSource(Path(source)) if source else Camera(index).__enter__()
         except BaseException:
             self.pose.close()
@@ -189,12 +300,23 @@ class PoseCameraBackend:
         return load_ms
 
     def frame(self):
-        rgb = self.camera.read()
-        captured_ms = monotonic_ns() // 1_000_000
-        keypoints = self.pose.infer(rgb)
-        height, width = rgb.shape[:2]
+        if self.synthetic:
+            keypoints = self.camera.read()
+            captured_ms = monotonic_ns() // 1_000_000
+            rgb = draw_skeleton(keypoints) if self.preview else None
+            size = keypoints.image_size if keypoints is not None else (640, 480)
+            width, height = size
+        else:
+            rgb = self.camera.read()
+            captured_ms = monotonic_ns() // 1_000_000
+            keypoints = self.pose.infer(rgb)
+            height, width = rgb.shape[:2]
         preview = None
-        if self.preview and captured_ms - self._last_preview_ms >= PREVIEW_INTERVAL_MS:
+        if (
+            self.preview
+            and rgb is not None
+            and captured_ms - self._last_preview_ms >= PREVIEW_INTERVAL_MS
+        ):
             import cv2
 
             self._last_preview_ms = captured_ms
@@ -753,6 +875,8 @@ def register_tracker(
                         await camera_owner.acquire()
                         owns_camera = True
                         backend = backend_factory(preview=bool(message.get("preview", False)))
+                        if hasattr(backend, "protocol_id"):
+                            backend.protocol_id = protocol_id
                         try:
                             load_ms = await loop.run_in_executor(executor, backend.open, index)
                         except Exception as exc:

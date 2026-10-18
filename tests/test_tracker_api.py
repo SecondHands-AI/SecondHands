@@ -815,3 +815,23 @@ def test_load_phase_classifier_is_off_without_a_model(tmp_path, monkeypatch):
     monkeypatch.setenv("SECONDHANDS_PHASE_PTE", str(tmp_path / "phase_qnn.pte"))
     with pytest.raises(FileNotFoundError, match="SECONDHANDS_PHASE_PTE"):
         tracker.load_phase_classifier()
+
+
+def test_demo_dir_replays_a_keypoint_trace_without_a_pose_model(tmp_path, monkeypatch):
+    """SECONDHANDS_DEMO_DIR/<protocol>.jsonl feeds recorded keypoints straight through."""
+    import json
+
+    from secondhands.api.tracker import PoseCameraBackend
+    from secondhands.perception.base import COCO_JOINTS, Keypoints
+
+    pose = Keypoints(tuple((0.5, 0.5, 0.9) for _ in COCO_JOINTS), (640, 480), 1.0, "s", "s", 0.9)
+    lines = [json.dumps({"captured_ms": i * 33, **pose.to_dict()}) for i in range(3)]
+    (tmp_path / "balance-sbs.jsonl").write_text("\n".join(lines) + "\n")
+    monkeypatch.setenv("SECONDHANDS_DEMO_DIR", str(tmp_path))
+    backend = PoseCameraBackend(preview=True)
+    backend.protocol_id = "balance-sbs"
+    assert backend.open(0) == 0.0
+    keypoints, _, size, preview = backend.frame()
+    assert keypoints is not None and size == (640, 480) and preview
+    assert backend.runtime == "synthetic-replay"
+    backend.close()
