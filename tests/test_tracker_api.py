@@ -905,3 +905,76 @@ def test_hands_free_stop_gesture_asks_the_ui_to_stop(tmp_path):
             ws.send_json({"type": "stop"})
             tail = collect_until(ws, lambda m: m["type"] == "stopped")
             assert any(m["type"] == "session_summary" for m in tail)
+
+
+def test_record_trace_writes_replayable_joints_only(tmp_path):
+    from secondhands.api.tracker import KeypointFileSource
+
+    with pose_client(tmp_path, sts_signal(reps=2)) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            start(ws, record_trace=True)
+            collect_until(ws, lambda m: m["type"] == "stand" and m["rep"] == 2)
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+        summary = next(m for m in tail if m["type"] == "session_summary")
+        trace = tmp_path / "traces" / summary["trace_file"]
+        assert summary["trace_file"] == f"{summary['session_id']}.jsonl" and trace.exists()
+        lines = [json.loads(line) for line in trace.read_text().splitlines()]
+        assert len(lines) > 30
+        assert set(lines[0]) >= {"captured_ms", "keypoints", "image_size"}
+        assert not any("preview" in line or "image" in line for line in lines)  # no pixels
+        assert KeypointFileSource(trace).records  # the demo replayer reads it back
+        detail = client.get(f"/api/sessions/{summary['session_id']}").json()
+        assert detail["trace_file"] == summary["trace_file"]
+
+
+def test_sessions_without_a_trace_write_no_file(tmp_path):
+    with pose_client(tmp_path, sts_signal(reps=1)) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            start(ws)
+            collect_until(ws, lambda m: m["type"] == "stand")
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+    assert next(m for m in tail if m["type"] == "session_summary")["trace_file"] is None
+    assert not (tmp_path / "traces").exists()
+
+
+def test_reference_time_is_stored_and_compared_in_the_export(tmp_path):
+    with pose_client(tmp_path, sts_signal()) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            start(ws)
+            collect_until(ws, lambda m: m["type"] == "stand" and m["rep"] == 5)
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+        session_id = tail[-1]["session_id"]
+        url = f"/api/sessions/{session_id}/reference"
+        assert client.post(url, json={"seconds": 9.75}).json() == {"ok": True, "reference_ms": 9750}
+        record = client.get(f"/api/sessions/{session_id}/export").json()
+        assert record["reference_time_ms"] == 9750
+        assert record["difference_from_reference_ms"] == record["total_time_ms"] - 9750
+        assert client.get("/api/sessions").json()[0]["reference_ms"] == 9750
+        for bad in ("fast", -1, 0, 5000, True):
+            assert client.post(url, json={"seconds": bad}).status_code == 422
+        assert (
+            client.post("/api/sessions/missing/reference", json={"seconds": 5}).status_code == 404
+        )
+        assert client.post(url, json={"seconds": None}).json()["reference_ms"] is None
+
+
+def test_an_older_database_gains_the_new_columns(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as connection:
+        connection.executescript(
+            "CREATE TABLE sessions (id TEXT PRIMARY KEY, participant_id INTEGER NOT NULL, "
+            "protocol TEXT NOT NULL, exercise TEXT NOT NULL, started_at TEXT NOT NULL, "
+            "ended_at TEXT NOT NULL, reps INTEGER NOT NULL, duration_ms INTEGER, quality TEXT, "
+            "runtime TEXT, model TEXT, median_inference_ms REAL, thresholds TEXT NOT NULL, "
+            "summary TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');"
+        )
+    store = SessionStore(path)
+    assert store.list_sessions() == []
+    with sqlite3.connect(path) as connection:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
+    assert {"reference_ms", "trace_file"} <= columns

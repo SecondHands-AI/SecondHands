@@ -63,6 +63,25 @@ def load_frames(jsonl: Path) -> Frames:
     return [keypoints for _, keypoints in iter_jsonl(jsonl)]
 
 
+def load_trace(jsonl: Path) -> tuple[Frames, float]:
+    """A live tracker trace (`record_trace`): frames after any hands-free countdown, and
+    the frame rate measured from `captured_ms` (live rates are far below a recording's)."""
+    times: list[float] = []
+    frames: Frames = []
+    for line in jsonl.read_text().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        if record.get("arming"):
+            continue  # waiting for the raised hand or counting down: not part of the test
+        times.append(float(record.get("captured_ms", 0.0)))
+        frames.append(Keypoints.from_dict(record) if record.get("keypoints") else None)
+    gaps = np.diff(np.asarray(times)) if len(times) > 1 else np.asarray([])
+    gaps = gaps[gaps > 0]
+    fps = 1000.0 / float(np.median(gaps)) if gaps.size else FPS
+    return frames, fps
+
+
 def phase_labels(frames: Frames, fps: float, protocol: str = "5xsts") -> list[str]:
     """The rules' phase per frame from their events, with the range fixed from a first pass."""
     first = SessionAnalyzer(protocol, "s-label", smoothing_ms=120.0)
@@ -243,6 +262,12 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--videos", type=Path, default=Path("videos"))
     parser.add_argument("--keypoints", type=Path, default=Path("artifacts/keypoints"))
+    parser.add_argument(
+        "--traces",
+        type=Path,
+        default=None,
+        help="Folder of live tracker traces (data/traces); each *.jsonl is one recording",
+    )
     parser.add_argument("--out", type=Path, default=Path("artifacts/phase-dataset"))
     parser.add_argument("--stride", type=int, default=DEFAULT_STRIDE)
     parser.add_argument("--fps", type=float, default=FPS)
@@ -252,10 +277,16 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     rng = np.random.default_rng(args.seed)
 
-    videos = sorted(args.videos.glob("*.mov"))
-    if not videos:
-        parser.error(f"No .mov recordings under {args.videos}")
+    videos = sorted(args.videos.glob("*.mov")) if args.videos.is_dir() else []
+    traces = sorted(args.traces.glob("*.jsonl")) if args.traces else []
+    if not videos and not traces:
+        parser.error(f"No .mov recordings under {args.videos} and no traces given")
     recordings: dict[str, Frames] = {}
+    rates: dict[str, float] = {}
+    for trace in traces:
+        name = f"trace-{trace.stem[:8]}"
+        recordings[name], rates[name] = load_trace(trace)
+        print(f"{name}: {len(recordings[name])} frames at {rates[name]:.1f} fps", file=sys.stderr)
     for index, video in enumerate(videos, start=1):
         name = f"recording-{index}"
         jsonl = args.keypoints / f"{name}.jsonl"
@@ -274,10 +305,11 @@ def main(argv=None) -> int:
         print(f"{name}: {len(y)} windows {dict(Counter(CLASSES[i] for i in y))}", file=sys.stderr)
 
     for name, frames in recordings.items():
-        add(name, *sequence_windows(frames, args.fps, args.stride))
+        fps = rates.get(name, args.fps)
+        add(name, *sequence_windows(frames, fps, args.stride))
         aug_x, aug_y = [], []
         for _ in range(args.augmentations):
-            x, y = sequence_windows(augment(frames, rng), args.fps, args.stride)
+            x, y = sequence_windows(augment(frames, rng), fps, args.stride)
             aug_x += x
             aug_y += y
         add(f"{name}-augmented", aug_x, aug_y)

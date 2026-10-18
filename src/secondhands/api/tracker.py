@@ -23,6 +23,10 @@ Control messages:
   and the attempt begins at that frame. Pose messages flow throughout. In a hands-free
   session, both hands held above the head for 1.5 s sends `gesture {action: "stop"}`;
   the UI then sends `stop`.
+- `start` also takes `record_trace: true`: every frame's keypoints (joints only, never
+  video) are written as JSONL to `traces/<session id>.jsonl` beside the database, in the
+  format `KeypointFileSource` replays and the phase-classifier dataset builder reads.
+  The summary and stored session carry `trace_file`.
 - `cue` marks the operator's spoken "Go" for the timed up and go at the last frame
   time; the TUG clock starts there (without it, at the first movement, flagged).
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
@@ -531,6 +535,7 @@ class TrackerSession:
         model: str = "unknown",
         classifier=None,
         hands_free: bool = False,
+        trace_dir: Path | None = None,
     ):
         if protocol_id not in PROTOCOLS:
             raise ValueError(f"Unknown protocol; choose one of {', '.join(sorted(PROTOCOLS))}")
@@ -547,6 +552,12 @@ class TrackerSession:
         self.last_pose_ms: float | None = None
         self.analyzer = self._new_analyzer()
         self.gesture = StartGesture() if hands_free else None
+        self.trace_file: str | None = None
+        self._trace = None
+        if trace_dir is not None:
+            trace_dir.mkdir(parents=True, exist_ok=True)
+            self.trace_file = f"{self.id}.jsonl"
+            self._trace = (trace_dir / self.trace_file).open("w", encoding="utf-8")
         self.stop_gesture = StopGesture() if hands_free else None
         self.classifier = (
             LivePhaseClassifier(classifier)
@@ -608,12 +619,37 @@ class TrackerSession:
     def stop(self) -> None:
         self.running = False
         self.version += 1
+        self.close_trace()
+
+    def close_trace(self) -> None:
+        if self._trace is not None:
+            with suppress(Exception):
+                self._trace.close()
+            self._trace = None
+
+    def _write_trace(self, keypoints: Keypoints | None, captured_ms) -> None:
+        """One JSONL line per frame: joints only, never pixels."""
+        if self._trace is None:
+            return
+        record: dict[str, Any] = {"captured_ms": captured_ms, "version": self.version}
+        if keypoints is not None:
+            record.update(keypoints.to_dict())
+        else:
+            record["keypoints"] = None
+        if self.gesture is not None and self.gesture.state != "go":
+            record["arming"] = self.gesture.state
+        try:
+            self._trace.write(json.dumps(record) + "\n")
+        except Exception:  # A full disk must not stop the test.
+            self.close_trace()
+            self.trace_file = None
 
     def accept(self, token, keypoints: Keypoints | None, captured_ms, image_size, preview):
         """Messages for one frame, or `None` when the frame belongs to an older attempt."""
         if not self.running or token != self.token:
             return None
         self.frame_id += 1
+        self._write_trace(keypoints, captured_ms)
         stop = self.stop_gesture.step(keypoints, captured_ms) if self.stop_gesture else None
         if stop is not None:
             # The UI answers with `stop`, which stores the session as the button does.
@@ -720,6 +756,7 @@ class TrackerSession:
                 "thresholds": self.thresholds,
                 "course": self.course,
                 "version": self.version,
+                "trace_file": self.trace_file,
             }
         )
         if self.classifier is not None:
@@ -794,6 +831,17 @@ def register_tracker(
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         return {"ok": True}
+
+    @app.post("/api/sessions/{session_id}/reference")
+    async def post_reference(session_id: str, body: dict):
+        """A stopwatch time in seconds for validation; `null` clears it."""
+        try:
+            reference_ms = store.set_reference(session_id, body.get("seconds"))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Unknown session") from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        return {"ok": True, "reference_ms": reference_ms}
 
     @app.websocket("/api/tracker")
     async def tracker_socket(ws: WebSocket):
@@ -879,6 +927,7 @@ def register_tracker(
                     started_at=current.started_at,
                     runtime=current.runtime,
                     model=current.model,
+                    trace_file=current.trace_file,
                 )
                 summary["stored"] = True
             if backend:
@@ -958,6 +1007,9 @@ def register_tracker(
                             model=getattr(backend, "model", "unknown"),
                             classifier=classifier,
                             hands_free=bool(message.get("hands_free", False)),
+                            trace_dir=store.traces_dir
+                            if bool(message.get("record_trace", False))
+                            else None,
                         )
                         await send(
                             {

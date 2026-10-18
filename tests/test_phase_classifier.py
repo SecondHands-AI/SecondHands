@@ -163,3 +163,24 @@ def test_qnn_classifier_reports_missing_files(tmp_path, monkeypatch):
     monkeypatch.setenv("SECONDHANDS_QNN_STREAM_EXE", str(tmp_path / "missing.exe"))
     with pytest.raises(FileNotFoundError, match="SECONDHANDS_QNN_STREAM_EXE"):
         QnnPhaseClassifier()
+
+
+def test_dataset_builder_reads_live_traces_at_their_own_rate(tmp_path):
+    import json
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parents[1] / "experiments" / "phase_classifier")
+    )
+    import make_dataset
+
+    joints = {"keypoints": [[0.5, 0.5, 0.9]] * 17, "image_size": [640, 480]}
+    lines = [{"captured_ms": i * 100, "arming": "waiting", **joints} for i in range(5)]
+    lines += [{"captured_ms": 500 + i * 100, **joints} for i in range(20)]
+    lines.append({"captured_ms": 2600, "keypoints": None})
+    trace = tmp_path / "session.jsonl"
+    trace.write_text("\n".join(json.dumps(line) for line in lines))
+    frames, fps = make_dataset.load_trace(trace)
+    assert len(frames) == 21 and frames[-1] is None  # countdown frames dropped
+    assert round(fps) == 10
