@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DemoFigure from './DemoFigure'
 import { attemptComplete, instructionFor, isTimedProtocol, progressFor, targetReps } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { StartOptions } from './types'
@@ -53,6 +54,7 @@ export default function HomeView({ controls, options }: Props) {
       <p className="eyebrow-home">{state.arming === 'waiting' ? 'Waiting for your signal' : state.arming === 'countdown' ? 'Get ready' : running ? 'We can see you' : 'Ready when you are'}</p>
       <h1 className="say" aria-live="assertive">{instruction.text}</h1>
       <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
+      {!complete && <DemoFigure protocol={state.session?.protocol ?? options.protocol} phase={state.phase} />}
       {timed
         ? <div className="timebar" role="img" aria-label={complete ? 'Finished' : 'Time so far'}><i style={{ width: `${Math.round(progressFor(state) * 100)}%` }} /></div>
         : <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>

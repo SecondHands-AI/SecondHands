@@ -207,3 +207,10 @@
   .tracker .control-bar .big { width: 100%; padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .tracker * { transition: none !important; animation: none !important; } }
+
+/* Demonstration figure on the Home view (DemoFigure.tsx): line art in the accent colour. */
+.tracker .demo-figure { width: min(220px, 60vw); height: auto; max-width: 100%; color: var(--green, var(--accent)); justify-self: center; margin: 0 auto; display: block; }
+.tracker .demo-figure path, .tracker .demo-figure circle { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tracker .demo-figure .demo-prop path, .tracker .demo-figure path.demo-prop { stroke: var(--muted); stroke-width: 3; opacity: .7; }
+.tracker .demo-figure .demo-prop.dashed, .tracker .demo-figure path.dashed { stroke-dasharray: 6 6; }
+.tracker .demo-figure .demo-ground { stroke: var(--line); stroke-width: 2; }
