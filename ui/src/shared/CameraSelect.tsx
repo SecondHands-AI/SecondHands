@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { REPLAY } from '../replay'
 
 export interface CameraInfo { index: number; name: string; label: string }
 
@@ -14,6 +15,7 @@ interface Props {
 const FALLBACK: CameraInfo[] = [0, 1, 2].map(index => ({ index, name: '', label: `Camera ${index}` }))
 
 async function fetchCameras(): Promise<CameraInfo[]> {
+  if (REPLAY) return [{ index: 0, name: '', label: 'Replay (no camera)' }]
   const response = await fetch('/api/cameras')
   if (!response.ok) throw new Error(String(response.status))
   return await response.json() as CameraInfo[]

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { attemptComplete, initialTrackerState, reduceTracker, type TrackerState } from './messages'
 import type { Course, StartOptions, TrackerMessage } from './types'
+import { REPLAY, replaySocketFactory } from '../replay'
 
 type SocketLike = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'onerror' | 'send' | 'close' | 'readyState'>
 
@@ -24,7 +25,7 @@ export interface TrackerControls {
  * One WebSocket to `/api/tracker`, kept open across sessions so that `mark_baseline`
  * and `note` can follow a `stop`. State comes only from the reducer over the messages.
  */
-export function useTrackerSession(factory: () => SocketLike = defaultSocketFactory): TrackerControls {
+export function useTrackerSession(factory: () => SocketLike = REPLAY ? replaySocketFactory : defaultSocketFactory): TrackerControls {
   const [state, dispatch] = useReducer(reduceTracker, initialTrackerState)
   const socket = useRef<SocketLike | null>(null)
   const pendingStart = useRef<StartOptions | null>(null)

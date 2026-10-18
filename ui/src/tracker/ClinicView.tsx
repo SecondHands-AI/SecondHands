@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CameraSelect from '../shared/CameraSelect'
+import { REPLAY } from '../replay'
 import ClassifierPanel from './ClassifierPanel'
 import Overlay from './Overlay'
 import RepTable from './RepTable'
@@ -53,6 +54,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const appTotalS = typeof summaryTotal === 'number' ? summaryTotal : liveTotalMs == null ? null : liveTotalMs / 1000
   const saveReference = () => {
     const seconds = Number(referenceText)
+    if (REPLAY) { setReferenceSaved('Reference times are not stored in the replay.'); return }
     if (!state.lastStoredId || !Number.isFinite(seconds) || seconds <= 0) { setReferenceSaved('Enter the stopwatch time in seconds.'); return }
     fetch(`/api/sessions/${state.lastStoredId}/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seconds }) })
       .then(response => {
