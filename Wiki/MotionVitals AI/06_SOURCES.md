@@ -27,6 +27,11 @@ Reviewed 17 October 2026. Public primary sources only for substantive clinical, 
 | S21 | [Official ViTPose repository](https://github.com/ViTAE-Transformer/ViTPose) | Candidate PyTorch pose architecture; selected checkpoint/license/export/clinical performance unresolved |
 | S22 | [User-identified Compute Track event](https://hackersquad.io/events/executorch-hackathon-compute-track), [builder guide](https://hackersquad.io/events/executorch-hackathon-compute-track/resources) | Confirms event identity. Guide explicitly gives UTC start/end; no submission deadline published at review |
 | S23 | [Compute Track submission and judging](https://hackersquad.io/events/executorch-hackathon-compute-track/resources?tab=submission), [rules](https://hackersquad.io/events/executorch-hackathon-compute-track/resources?tab=rules) | Repository/project information, saved demo and explicit submission; detailed rubric/rules not published at review |
+| S24 | [Cruz-Jentoft et al., Age and Ageing 2019, EWGSOP2](https://doi.org/10.1093/ageing/afy169), [PMC text](https://pmc.ncbi.nlm.nih.gov/articles/PMC6322506/), [Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC6322506/table/afy169TB3/) | Chair stand >15 s for low strength; gait speed ≤0.8 m/s as severe-sarcopenia indicator; SPPB ≤8 for poor performance; TUG ≥20 s. Not a cachexia or camera-system cutoff |
+| S25 | [CDC STEADI Timed Up and Go sheet](https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-TUG-508.pdf) | ≥12 s fall-risk screen in older adults. Different use from the EWGSOP2 20 s cut-off |
+| S26 | [Perera et al., J Am Geriatr Soc 2006](https://pubmed.ncbi.nlm.nih.gov/16696738/) | Small meaningful change near 0.05 m/s gait speed and 0.5 SPPB points; substantial change near 0.10 m/s and 1 SPPB point. Older-adult estimates, not cachexia |
+| S27 | [NIA SPPB page](https://www.nia.nih.gov/research/labs/leps/short-physical-performance-battery-sppb), [NIH resource page](https://research.nih.gov/research/resource/short-physical-performance-battery-sppb) | Points to the standardized SPPB protocol. The protocol booklet was not copied into this repository |
+| S28 | [Mohile et al., JCO Oncology Practice 2018, ASCO geriatric oncology summary](https://pmc.ncbi.nlm.nih.gov/articles/PMC6041128/), [2023 update](https://ascopubs.org/doi/10.1200/JCO.23.00933) | 2018 summary: consider SPPB, TUG, or gait speed. The 2023 update was not re-abstracted |
 
 ## User materials and precedence
 
@@ -41,7 +46,7 @@ Reviewed 17 October 2026. Public primary sources only for substantive clinical, 
 ## Evidence gaps and follow-up
 
 1. Exact full organizer rubric, submission deadline and demo length; recording review pending.
-2. Actual Snapdragon OS/runtime/backend and Astra 2 compatibility, model/checkpoint license and performance.
+2. Actual Snapdragon OS/runtime/backend and Orbbec Femto Bolt compatibility, model/checkpoint license and performance.
 3. Locked 5xSTS instructions and start/stop convention chosen with a clinical lead.
 4. Target-population relevance, analytical error limits, reliability and meaningful change.
 5. Independent measure-specific competitor validation and procurement/security diligence.

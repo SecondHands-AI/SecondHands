@@ -108,7 +108,9 @@ The HTML embeds the supplied result data and uses relative paths to the ten phot
 
 ## Questions
 
-### SH-Q-007 — Remote model access
+<a id="sh-q-007--remote-model-access"></a>
+
+### SH-Q-014 — Remote model access
 
 **Resolved on 2026-10-17 for access and catalog discovery.** The user granted folder permissions and restored authentication. The remote project and inventory can now be read. The inventory establishes 22 catalog entries, including 21 released models and one proposed, untrained classifier; it does not establish 22 runnable image models.
 

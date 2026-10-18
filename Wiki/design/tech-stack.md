@@ -61,7 +61,6 @@ The pipeline is one process on the laptop when ExecuTorch runs on the CPU. When 
 | Laptop webcam or any UVC webcam | Nothing extra | OpenCV `VideoCapture` already exists in [the capture module](../../src/secondhands/capture/camera.py); it is Mac-tested only | **Baseline.** Pose estimation needs only RGB |
 | Intel RealSense D4xx, RGB only | Already owned | Intel staff report the color sensor works as a standard Windows webcam without the SDK ([community answer](https://communities.intel.com/thread/123297)); confirm on the laptop | Use as the webcam if it is already on the desk |
 | RealSense depth | Already owned | librealsense's Windows build is x86/x64 only ([installation doc](https://github.com/realsenseai/librealsense/blob/master/doc/installation_windows.md)); no Windows ARM64 package or wheel was found | Try the x64 SDK under emulation only if a feature needs depth; otherwise skip |
-| Orbbec Astra | Already owned | The Orbbec SDK v2 README lists Windows x86/x64 only and does not list the original Astra or Astra Pro; Astra+ and Astra Pro Plus are "not supported" in v2 ([README](https://github.com/orbbec/OrbbecSDK_v2/blob/main/README.md)). Older Astra firmware uses the OpenNI protocol and the legacy Astra or OpenNI SDK | Not for day one. Record the exact model; see [SH-Q-006](#sh-q-006--which-camera-serves-the-demonstration) |
 | Orbbec Femto Bolt | Already selected for SecondHands | [Hardware page](../hardware/femto-bolt.md): Windows x64 SDK, no ARM64 package, untested | Same status as RealSense depth |
 | Phone camera over Wi-Fi | Nothing extra | Listed as [SH-T-038](../plan.md#optional-experiments), untested | Backup if the laptop camera is poor |
 
@@ -224,11 +223,10 @@ Remaining follow-up, tracked as [SH-T-048](../plan.md#dependencies-and-order): u
 
 ### SH-Q-006 — Which camera serves the demonstration?
 
-**Open technical investigation with a decision at the end.** The user has an Orbbec Astra and an Intel RealSense available; the SecondHands proposal selected a Femto Bolt, and the laptop has a built-in camera. No external camera has been tested on the Dell. The [sensing table](#sensing) records that none of the depth SDKs publishes a Windows ARM64 package.
+**Open technical investigation with a decision at the end.** The user has an Orbbec Femto Bolt and an Intel RealSense available; the SecondHands proposal selected the Femto Bolt, and the laptop has a built-in camera. No external camera has been tested on the Dell. The [sensing table](#sensing) records that none of the depth SDKs publishes a Windows ARM64 package.
 
 - **Built-in or UVC webcam, RGB only:** zero setup, works with the existing capture module. Example: the laptop camera at 720p feeding YOLO-pose. Loses absolute distances such as sit-and-reach in centimetres.
 - **RealSense as a UVC webcam:** likely to appear as a normal Windows camera for RGB; depth needs the x64 SDK under emulation. Example: use its color stream today, and test `pyrealsense2` x64 only if a depth feature is scheduled.
-- **Orbbec Astra:** record the exact model first. Original Astra models use the OpenNI protocol and legacy SDKs with no Windows ARM64 support; Astra Mini Pro variants can be upgraded to UVC firmware for SDK v2 on x64. Example: skip for the event unless the Astra's RGB stream appears as a UVC camera.
 - **Femto Bolt:** follow [the existing procedure](../hardware/femto-bolt.md); same x64-only limitation.
 
 Decide by one test per camera on the Dell: does Windows list it as a camera, does OpenCV in x64 Python read frames, and what frame rate results. Record outcomes in the hardware pages and close this Question with the chosen camera and the measured frame rate. [SH-Q-002](../hardware/femto-bolt.md#sh-q-002--which-capture-path-works-on-the-dell) covers the Femto Bolt part of the same investigation.

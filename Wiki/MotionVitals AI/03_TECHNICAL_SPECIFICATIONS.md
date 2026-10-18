@@ -2,7 +2,7 @@
 
 17 October 2026 · Proposed implementation, not an implemented or tested system.
 
-**Related capture design:** The user's subsequent [5xSTS video and reference-snapshot request](../design/5xsts-camera-assessment.md) is maintained in System design. That page owns the consented recording workflow, crossed-arm seated and standing controls, phase-specific comparisons, and synchronized clinician views. It builds on the locked reference ranges and reviewable events below; the fifth-stand convention remains proposed pending [clinical protocol approval](../design/5xsts-camera-assessment.md#sh-q-008--which-5xsts-protocol-and-adaptations-apply).
+**Related capture design:** The user's subsequent [5xSTS video and reference-snapshot request](../design/5xsts-camera-assessment.md) is maintained in System design. That page owns the consented recording workflow, crossed-arm seated and standing controls, phase-specific comparisons, and synchronized clinician views. It builds on the locked reference ranges and reviewable events below and follows the [demonstration timing decision](../motionvitals-decision.md#adopted-without-a-vote), with [clinical sign-off and adaptations](../design/5xsts-camera-assessment.md#sh-q-015--which-5xsts-protocol-and-adaptations-apply) still open.
 
 ## Scope and build sequence
 
@@ -10,7 +10,7 @@ Primary workflow: supervised 5xSTS → local model-driven event detection → de
 
 **Must have:** meaningful `.pte` execution on Snapdragon X Elite; camera or clearly labeled prerecorded input; standardized instructions; count and completion time; incomplete/invalid outcomes; QC; local results; versioned structured export; synthetic longitudinal context; reproducible run instructions.
 
-**Stretch:** Astra 2 depth integration; verified NPU delegation; per-rise/descent features; reference overlays; power measurement; additional assessments. Do not delay a functioning CPU path for acceleration.
+**Stretch:** Orbbec Femto Bolt depth integration; verified NPU delegation; per-rise/descent features; reference overlays; power measurement; additional assessments. Do not delay a functioning CPU path for acceleration.
 
 **Current team-scope refinement:** `TEAM_PROJECT_SPEC.md` takes precedence for the hackathon build. A live model-output overlay, detected-event strip, backend/latency evidence, offline run and all-attempt evaluation are required. The optional reference overlay above means comparison with reference annotations, not the required live movement overlay. Additional assessments are outside the current scope. CPU fallback is a product decision; track eligibility remains unverified and may change acceleration priority.
 
@@ -21,7 +21,7 @@ Build order: (1) runtime/device feasibility; (2) frozen model and annotated clip
 | Component | User-specified or proposed | Required verification |
 |---|---|---|
 | Snapdragon X Elite | User-supplied target | Exact laptop, OS/build, ISA, available memory, runtime build |
-| Astra 2 | User-supplied RGB/depth sensor | SDK/firmware pair, driver loading, sustained frames, timestamps and RGB/depth registration |
+| Orbbec Femto Bolt | User-supplied RGB/depth sensor | SDK/firmware pair, driver loading, sustained frames, timestamps and RGB/depth registration |
 | Webcam | Fallback input | Capture API and actual frame cadence on target |
 | Prerecorded consented video | Capture fallback | Decode locally and use source presentation timestamps |
 | Chair and camera mount | Required physical setup | Stable, protocol-specified chair; repeatable placement and full-body visibility |
@@ -152,6 +152,6 @@ Benchmark after warm-up and report warm-up separately. Log model/backend, thread
 
 One person may hold multiple roles. Assign named owners before implementation.
 
-Fallback order: Astra 2 → standard webcam → consented prerecorded video, preserving genuine local inference. NPU → verified CPU. Depth features → RGB count/time. Complex dashboard → local result and export. A prerecorded demo video is proof only of what it actually records; label it as recorded, and distinguish it from processing a prerecorded input through the live runtime. If `.pte` execution fails, do not claim the minimum demo succeeded.
+Fallback order: Orbbec Femto Bolt → standard webcam → consented prerecorded video, preserving genuine local inference. NPU → verified CPU. Depth features → RGB count/time. Complex dashboard → local result and export. A prerecorded demo video is proof only of what it actually records; label it as recorded, and distinguish it from processing a prerecorded input through the live runtime. If `.pte` execution fails, do not claim the minimum demo succeeded.
 
 Known limitations: model licensing/selection and hardware compatibility unresolved; thresholds uncalibrated; no clinical validation; no MotionVitals benchmark; no raw-video-free reference validation workflow established; no production security or audit system implemented.

@@ -38,7 +38,7 @@
   ],
   "fileChecks": {
     "textFiles": 24,
-    "localLinks": 100,
+    "localLinks": 109,
     "credentialAndPrivatePathPatterns": "none detected",
     "markdownLinks": "passed",
     "json": "passed"
