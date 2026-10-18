@@ -45,7 +45,23 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const liveMedian = median(state.inferenceMs)
   const [noteText, setNoteText] = useState('')
   const [noteSaved, setNoteSaved] = useState('')
-  useEffect(() => { setNoteText(''); setNoteSaved('') }, [state.lastStoredId])
+  const [referenceText, setReferenceText] = useState('')
+  const [referenceSaved, setReferenceSaved] = useState('')
+  useEffect(() => { setNoteText(''); setNoteSaved(''); setReferenceText(''); setReferenceSaved('') }, [state.lastStoredId])
+  const summaryTotal = state.summary?.score?.total_s
+  const liveTotalMs = totalTimeMs(state)
+  const appTotalS = typeof summaryTotal === 'number' ? summaryTotal : liveTotalMs == null ? null : liveTotalMs / 1000
+  const saveReference = () => {
+    const seconds = Number(referenceText)
+    if (!state.lastStoredId || !Number.isFinite(seconds) || seconds <= 0) { setReferenceSaved('Enter the stopwatch time in seconds.'); return }
+    fetch(`/api/sessions/${state.lastStoredId}/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seconds }) })
+      .then(response => {
+        if (!response.ok) { setReferenceSaved('Reference not saved.'); return }
+        const diff = appTotalS == null ? '' : ` App ${appTotalS.toFixed(2)} s, difference ${(appTotalS - seconds >= 0 ? '+' : '')}${(appTotalS - seconds).toFixed(2)} s.`
+        setReferenceSaved(`Saved ${seconds.toFixed(2)} s.${diff}`)
+      })
+      .catch(() => setReferenceSaved('Reference not saved; is the service running?'))
+  }
   const saveNote = () => {
     if (!state.lastStoredId) return
     note(noteText)
@@ -73,6 +89,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
           onChange={index => setOptions({ ...options, camera_index: index })} /></label>
         <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
           onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>
+        <label className="check-inline" title="Saves the 17 body points of every frame to a trace file beside the database. Never video."><input type="checkbox" checked={Boolean(options.record_trace)} disabled={busy}
+          onChange={e => setOptions({ ...options, record_trace: e.target.checked })} /> Save movement trace (joints only, no video)</label>
       </div>
       <div className="row">
         <div className="actions">
@@ -145,6 +163,16 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
             onApply={next => running ? setThresholds(thresholds ?? {}, next) : setOptions({ ...options, course: next })} />}
           <ThresholdEditor thresholds={thresholds} running={running}
             onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
+        </div>
+        <div className="card">
+          <h3>Reference time</h3>
+          <p className="muted">Time the test with a stopwatch, then enter it here. Each entry becomes a validation point in the export.</p>
+          <div className="row">
+            <label>Stopwatch time (s)<input type="number" inputMode="decimal" min={0} step={0.01} value={referenceText} disabled={!state.lastStoredId || running}
+              onChange={e => setReferenceText(e.target.value)} placeholder="e.g. 9.75" /></label>
+            <button type="button" disabled={!state.lastStoredId || running || !referenceText} onClick={saveReference}>Save reference</button>
+          </div>
+          <span className="muted">{referenceSaved || (state.lastStoredId ? `For session ${state.lastStoredId}` : 'Stop a session to add its reference time.')}</span>
         </div>
         <div className="card">
           <h3>Clinician note</h3>
