@@ -1,0 +1,41 @@
+{
+  "id": "5xsts",
+  "name": "Five-times sit-to-stand",
+  "version": "draft-1",
+  "draft": true,
+  "target_reps": 5,
+  "timing": "Cue to fifth stand",
+  "instructions": [
+    "Sit in the middle of the chair with your feet flat on the floor and your arms crossed over your chest.",
+    "Capture the seated reference, then stand up fully and capture the standing reference, then sit back down.",
+    "When you hear the cue, stand up fully and sit back down five times as quickly as you safely can.",
+    "Keep your arms crossed the whole time. The timer stops when you reach the fifth full stand.",
+    "Stop at any time if you feel dizzy or unsteady. A stopped attempt is recorded as interrupted."
+  ],
+  "thresholds": {
+    "min_joint_confidence": 0.5,
+    "stand_enter": 0.8,
+    "stand_exit": 0.65,
+    "seat_enter": 0.2,
+    "seat_exit": 0.35,
+    "confirm_ms": 200,
+    "leg_drop_stand_fraction": 0.5,
+    "reference_min_hip_separation": 0.08,
+    "reference_min_leg_drop_separation": 0.15,
+    "reference_stability_window_ms": 700,
+    "reference_max_jitter": 0.02,
+    "seated_max_leg_drop": 0.75,
+    "standing_min_leg_drop": 0.6,
+    "max_gap_ms": 500,
+    "invalidating_gap_ms": 2000,
+    "slow_rise_ms": 2500,
+    "max_attempt_ms": 120000,
+    "stale_frame_ms": 1500
+  },
+  "notes": [
+    "Draft engineering values for the demonstration; clinicians have not signed off (SH-Q-015).",
+    "Relative hip height is 0 at the accepted seated reference and 1 at the accepted standing reference.",
+    "Leg drop is the knee-to-hip vertical gap in torso lengths; it confirms stands and rejects references.",
+    "Angles are projected 2D angles from one RGB camera; no force, effort, or diagnosis is inferred."
+  ]
+}

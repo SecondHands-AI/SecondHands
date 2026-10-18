@@ -8,6 +8,19 @@ Task status and execution evidence links are tracked in [the task plan](plan.md)
 
 Compare candidate decision models on SecondHands movements before access to the supplied Compute PC. Use the same small test set on the Apple Silicon Mac to establish a comparative baseline. The results will inform [SH-Q-001 — Model and runtime selection](project.md#sh-q-001--model-and-runtime-selection); Mac results will not establish Snapdragon X Elite performance or compatibility.
 
+## Snapdragon SSH smoke observation — 2026-10-18
+
+At the user's request, a Windows development machine connected to the supplied laptop through SSH. The user entered the password directly in a visible terminal. The successful run began at 05:59:23 UTC and SSH exited with code 0. [The laptop page](hardware/snapdragon-x-elite.md#ssh-hardware-observation--2026-10-18) owns the observed processor, process architecture, and Windows build details.
+
+| Check | Observed result |
+| --- | --- |
+| SSH command execution | Passed with interactive password authentication. The earlier public-key attempt was rejected. |
+| Basic CPU calculation | `1..10000 \| Measure-Object -Sum` returned **50,005,000**, matching the expected sum. The single PowerShell pipeline took **35.863 ms**. |
+| Python discovery | No usable `python.exe` or `py.exe` was found on the SSH session's PATH, and neither of the two documented shared Python executable paths existed. The optional PyTorch check was skipped. This does not establish that Python is absent elsewhere on the laptop. |
+| Hardware management queries | The first attempt stopped with `Microsoft.Management.Infrastructure.CimException`. The retry used registry and environment reads; its optional CIM memory query also failed. The cause remains undiagnosed. |
+
+This is a basic CPU correctness and remote-access check. Its timing includes PowerShell overhead and is not an inference or Snapdragon performance benchmark. No SecondHands application, model, ExecuTorch runtime, NPU, camera, dashboard forwarding, or restart recovery was tested. No packages were installed and no shared services were changed. The raw result and temporary scripts remain in ignored local artifacts; credentials and private connection details are not published. [Source SH-S-039](index.md#source-records) records provenance. Remaining configuration and Mac access checks stay open in [Workstream B](plan.md#workstream-b--laptop-and-environments).
+
 ## Models and observations
 
 This is the earlier three-model comparison proposal. The [model reference index](references/models/index.md#recommended-starting-order) owns the newer five-candidate starting recommendation, the retained research leads, and the later [skeletal tracking leads](references/models/index.md#skeletal-tracking-leads). Recording those references does not by itself revise this proposed benchmark or claim completed experiments.

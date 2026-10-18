@@ -2,28 +2,82 @@
 
 import asyncio
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from .backend import CameraBackend
 from .session import DashboardSession
 
-ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+DEFAULT_PORT = 8765
+UI_PORT = 5173
+DEFAULT_STORE = Path("data/secondhands.sqlite")
+DEFAULT_MEDIA = Path("data/media")
 
 
-def create_app(backend_factory=CameraBackend):
+def api_port():
+    value = os.environ.get("SECONDHANDS_API_PORT", "")
+    try:
+        port = int(value) if value else DEFAULT_PORT
+    except ValueError:
+        port = DEFAULT_PORT
+    return port if 1 <= port <= 65535 else DEFAULT_PORT
+
+
+def allowed_origins(port=None):
+    """Loopback origins for the Vite dev server and the configured API port, plus any extras."""
+    ports = {UI_PORT, port or api_port()}
+    origins = {f"http://{host}:{p}" for host in ("localhost", "127.0.0.1") for p in ports}
+    extra = os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "")
+    origins.update(o.strip() for o in extra.split(",") if o.strip())
+    return origins
+
+
+ALLOWED_ORIGINS = allowed_origins()
+
+
+def create_app(
+    backend_factory=CameraBackend,
+    tracker_backend_factory=None,
+    store_path=None,
+    media_dir=None,
+    port=None,
+):
+    """Build the service. Tests pass fake backends and a temporary store path."""
+    from secondhands.storage.db import Store
+
+    from .sessions import build_router
+    from .tracker import default_tracker_backend, tracker_socket
+
+    origins = allowed_origins(port)
+    store = Store(store_path or DEFAULT_STORE)
+    media_root = Path(media_dir or DEFAULT_MEDIA)
+    tracker_factory = tracker_backend_factory or default_tracker_backend
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     camera_owner = asyncio.Lock()
+    app.include_router(build_router(store, media_root, origins))
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "scope": "local exploration; simulated actions only"}
+        return {"status": "ok", "scope": "local 5xSTS assessment and recognition exploration"}
+
+    @app.websocket("/api/tracker")
+    async def tracker(ws: WebSocket):
+        await tracker_socket(
+            ws,
+            origins=origins,
+            camera_owner=camera_owner,
+            backend_factory=tracker_factory,
+            store=store,
+            media_root=media_root,
+        )
 
     @app.websocket("/api/session")
     async def session_socket(ws: WebSocket):
-        if ws.headers.get("origin") not in ALLOWED_ORIGINS:
+        if ws.headers.get("origin") not in origins:
             await ws.close(code=1008)
             return
         await ws.accept()

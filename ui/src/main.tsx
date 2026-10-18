@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import RecognitionDashboard from './dashboard/RecognitionDashboard'
 import './style.css'
+import App from './assessment/App'
 
 createRoot(document.getElementById('app')!).render(
-  <StrictMode><RecognitionDashboard /></StrictMode>,
+  <StrictMode><App /></StrictMode>,
 )

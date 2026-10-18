@@ -1,6 +1,6 @@
 # Develop on the Mac and run on the Snapdragon PC
 
-Use this runbook to work on SecondHands from the Mac and run the same source on the Windows ARM64 Snapdragon PC. The user requested this workflow explanation as a runbook on 2026-10-16. The Mac setup is verified; the PC setup and T3 connection remain untested because the device is first available at the hackathon.
+Use this runbook to work on SecondHands from the Mac and run the same source on the Windows ARM64 Snapdragon PC. The user requested this workflow explanation as a runbook on 2026-10-16. The Mac setup is verified. A [2026-10-18 SSH smoke check](../experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18) from a Windows development machine passed; the SecondHands PC setup, Mac SSH connection, and T3 connection remain unverified.
 
 The application has a Python MediaPipe face/hand baseline and a connected React exploration dashboard. Backend/trigger tests, frontend transport tests, public-image inference, and the stopped browser UI have been checked on the Mac. A physical camera, participant recognition accuracy, and Windows execution remain untested. [Project direction](../project.md#development-setup) owns package responsibilities, [observed dashboard checks](../experiments-before-saturday.md#dashboard-implementation-observations) own verification results, and [the task plan](../plan.md) owns work status.
 
@@ -288,7 +288,7 @@ ssh -L 5173:127.0.0.1:5173 -L 8765:127.0.0.1:8765 <windows-account>@qcworkshop27
 
 The first three commands should return the device as online, a ping round trip, and the hostname with the checkout's latest commit; adjust the checkout path if the steward chose another. The last command opens the forwarded session for the dashboard. From home, the Mac must be signed in to the same tailnet; if `tailscale ping` fails but `tailscale status` lists the laptop as offline, the laptop slept or Tailscale stopped, and someone on site has to wake it. The hosted development session used for this documentation runs outside the tailnet and cannot perform this test; only a tailnet member's computer can.
 
-**Record the result.** After the first successful connection, record in [the plan](../plan.md#snapdragon-deployment) which Mac connected, whether password or key authentication was used, whether `ssh` reconnects after the laptop restarts, and the dashboard-forwarding result. No connection has been verified in this repository yet; the procedure above is derived from the vendors' documentation and the reported hostname.
+**Record the result.** After the first successful Mac connection, record in [the plan](../plan.md#snapdragon-deployment) which Mac connected, whether password or key authentication was used, whether `ssh` reconnects after the laptop restarts, and the dashboard-forwarding result. The [2026-10-18 observation](../experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18) verifies password-authenticated SSH command execution from a Windows development machine. Mac access, reconnection after restart, and dashboard forwarding remain unverified; that partial result does not complete SH-T-036.
 
 ## Run PC commands through T3
 

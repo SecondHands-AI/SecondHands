@@ -2,7 +2,7 @@
 
 **Updated 2026-10-18.** This is the single task tracker. The project is the on-device movement assessment tracker confirmed by the user on 2026-10-17; the assistive-control work that came first is kept at the end as the previous idea and as a reusable extension. Checked tasks have evidence; unchecked tasks are open work or marked proposals. Every engineering task below has a self-contained specification in [the implementation briefs](design/implementation-briefs.md) so a teammate or a coding agent can pick it up from a fresh checkout.
 
-**Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the React/Bun dashboard, the MediaPipe recognition, and the trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale. Not yet verified: any SecondHands code on the laptop, a camera choice, a protocol from the clinicians, the analysis engine, the tracker service and views, the NPU. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
+**Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the earlier React/Bun dashboard, MediaPipe recognition, and trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale; [SSH and a basic CPU check from a Windows development machine](experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18) passed. The [connected 5xSTS application](design/5xsts-camera-assessment.md#connected-application-observation) now passes local engine/service/UI tests and a browser replay through capture setup, five stands, saved review, export, and deletion on the Windows development machine. A short development-webcam smoke check passed. Not yet verified: participant count/timing accuracy, the application on the target laptop, a clinical camera choice and signed-off protocol, other assessment protocols, or NPU execution. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
 
 ## How to pick up work
 
@@ -12,7 +12,7 @@
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-087, question SH-Q-020, source SH-S-039. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-088, question SH-Q-020, source SH-S-041. Check again before using them.
 
 ## Dependencies and order
 
@@ -55,11 +55,11 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 
 **Owner: Vishwa (steward); camera tests with Cam and Jacqueline ([issue #2](https://github.com/davidmoshal/SecondHands/issues/2)).** Briefs [B6](design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop) and [B7](design/implementation-briefs.md#b7--camera-selection). GitHub: [issue #20](https://github.com/SecondHands-AI/SecondHands/issues/20).
 
-- [ ] **SH-T-036 — Verify Mac-to-laptop access over Tailscale.** A Mac SSH login, reconnection after restart, dashboard port forwarding, per [the runbook](runbooks/mac-and-snapdragon-development.md#access-the-snapdragon-laptop-over-tailscale). [Issue #9](https://github.com/davidmoshal/SecondHands/issues/9).
+- [ ] **SH-T-036 — Verify Mac-to-laptop access over Tailscale.** A Mac SSH login, reconnection after restart, dashboard port forwarding, per [the runbook](runbooks/mac-and-snapdragon-development.md#access-the-snapdragon-laptop-over-tailscale). Partial evidence: [Windows-to-laptop password SSH passed](experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18); the Mac, restart, and forwarding checks remain open. [Issue #9](https://github.com/davidmoshal/SecondHands/issues/9).
 - [ ] **SH-T-051 — Stand up Tier 0 on the laptop.** x64 Python 3.12 from the lockfiles, `just smoke-yolo-pose-executorch`, then a 60-second live run; record fps, latency, memory; commit `scripts/laptop-setup.ps1`.
 - [ ] **SH-T-049 — Select the demonstration camera.** One measured test per camera; resolve [SH-Q-006](design/tech-stack.md#sh-q-006--which-camera-serves-the-demonstration). Supersedes SH-T-041 for the tracker.
 - [ ] **SH-T-059 — Make the API port configurable.** `SECONDHANDS_API_PORT` and the Vite proxy; the depth-bridge viewer also uses 8765. Record the port table in [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop).
-- [ ] **SH-T-001 — Record the laptop configuration and event details.** RAM, Windows build, installed QAIRT and ExecuTorch versions, bundle location, remaining organizer questions on [the laptop page](hardware/snapdragon-x-elite.md).
+- [ ] **SH-T-001 — Record the laptop configuration and event details.** [SSH hardware observations](hardware/snapdragon-x-elite.md#ssh-hardware-observation--2026-10-18) now record the processor, visible logical processors, shell architecture, and Windows build. RAM, exact laptop model, installed QAIRT and ExecuTorch versions, bundle location, and remaining organizer questions are still open on [the laptop page](hardware/snapdragon-x-elite.md).
 - [ ] **SH-T-009 — Run the supplied DeepLabV3 bundle.** Keep the profiler evidence; it is the reference for the NPU runner in C2.
 
 ## Workstream C · Perception and the NPU
@@ -89,6 +89,8 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 ## Workstream F · Frontend
 
 **Owner: David.** Brief [F1](design/implementation-briefs.md#f1--home-and-clinic-views). GitHub: [issue #24](https://github.com/SecondHands-AI/SecondHands/issues/24).
+
+- [x] **SH-T-087 — Build the connected 5xSTS application from the system flow and UI reference.** Completed the core local application on 2026-10-18: Python capture/replay, reference checks, deterministic five-stand engine, SQLite records, React patient/clinician views, review/export/deletion, and a tested local launcher. [Verification and limits](design/5xsts-camera-assessment.md#verification-and-remaining-limits): 106 Python tests passed with two optional-runtime skips, 15 UI tests passed, lint/type/build checks passed, and a browser replay covered completion, review persistence, unsaved edits, export, interruption, deletion, and phone layout. This task does not close the NPU, clinical sign-off, other test protocols, or held-out validation tasks.
 
 - [ ] **SH-T-054 — Home and Clinic views.** Per the [Companion prototype](https://secondhands-ai.github.io/SecondHands/companion.html): Home with one instruction at a time and no numbers, Clinic with overlays, measurements, flags, threshold editor, baseline comparison, notes; mode switch; runtime badge; preferences; transport and mapping tests.
 - [x] **SH-T-076 — Generate 5xSTS patient/doctor concepts and build HTML prototypes.** Created the [GPT Image 2.5 concepts and interactive views](../docs/5xsts/index.html), consented local camera capture, synchronized sample review, and manual review/export. [Observed checks](../output/5xsts-review/verification.json) and [implementation limits](design/5xsts-camera-assessment.md#html-prototype-observation) distinguish fake-media browser verification from pending pose integration and clinical validation. This does not complete SH-T-054's tracker-service integration.

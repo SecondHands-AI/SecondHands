@@ -176,6 +176,8 @@ Apply [the evidence bar](../motionvitals-decision.md#adopted-without-a-vote): te
 
 ## Evidence and limits
 
+The subsequent 2026-10-18 [connected application observation](5xsts-camera-assessment.md#connected-application-observation) records the implemented subset: camera/replay adapters, reference-relative hip height and leg geometry, deterministic five-stand timing, quality gaps, saved records, and linked React review. Rules remain authoritative. The complete feature set and weighted auxiliary-model decision layer described on this page are still proposed; this build does not validate the window classifier, Vision-Jev flags, NPU execution, or clinical interpretations.
+
 Verified before this page was written: the YOLO11n-pose ExecuTorch export matches PyTorch on the CPU ([observation](../experiments-before-saturday.md#yolo-pose-executorch-export-observation)); MediaPipe Pose Full, PoseNet, Vision-Jev, and JEVision ran on the laptop CPU in the seated-image benchmark with the latencies quoted above ([benchmark](../model-benchmark/README.md)); the clinician and patient HTML prototypes capture and review with synthetic analysis ([prototype observation](5xsts-camera-assessment.md#html-prototype-observation)). Not verified: any SecondHands code on the laptop, any NPU delegation, the window classifier, Vision-Jev's answers on exercise frames, the feature set on real recordings, and every clinical interpretation. The latencies are single-image CPU calls, not sustained-session measurements.
 
 ## Questions

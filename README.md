@@ -4,6 +4,16 @@
 
 Development: see [Python and UI setup](Wiki/project.md#development-setup) for installation, commands, and package responsibilities.
 
+### Run the 5xSTS application
+
+The connected local application now includes guided patient capture, personal references, automatic stand counting, saved assessments, and clinician review. From an installed Windows checkout, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start-app.ps1
+```
+
+Open `http://127.0.0.1:8766`. **Try an example** runs generated poses through the service without a camera. **Use my camera** uses the installed local pose model; retaining review images is optional. See [setup, implemented behavior, and verification limits](Wiki/design/5xsts-camera-assessment.md#connected-application-observation). Clinical approval, target-device validation, and NPU execution remain open.
+
 ### Example applications
 
 The confirmed hackathon direction is the [camera-based fitness tracker](Wiki/design/tech-stack.md). The same local pose pipeline can watch other movement tasks. One example is a [field sobriety observation](Wiki/requirements/field-sobriety.md): the camera describes the walk-and-turn and the one-leg stand. That page is an example. It does not determine impairment, and it does not replace the fitness-tracker demonstration.

@@ -1,6 +1,6 @@
 # Dell Snapdragon deployment laptop
 
-**Status:** Deployment laptop identified by the user on 2026-10-17. The processor description below is user-reported. Saved evidence from a separate local setup establishes [Femto Bolt bridge and person-position tests](../setup/ms-09-femto-bolt-bridge.md); SecondHands itself has not been tested on this machine.
+**Status:** Deployment laptop identified by the user on 2026-10-17. An [SSH smoke check on 2026-10-18](../experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18) confirmed the processor name and basic CPU execution. Saved evidence from a separate local setup establishes [Femto Bolt bridge and person-position tests](../setup/ms-09-femto-bolt-bridge.md); the SecondHands application itself has not been tested on this machine.
 
 ## Known hardware
 
@@ -18,6 +18,12 @@ The user supplied this processor description:
 | Observed operating system | Windows 11 Pro, version 10.0.26200, ARM64, from the [local setup evidence](../setup/ms-09-femto-bolt-bridge.md#why-a-bridge-was-needed) |
 
 The reported CPU speed is an identification detail, not a measured inference rate or a guarantee of sustained clock speed. Do not infer RAM, exact Dell model, available accelerators, or installed runtime versions from this string.
+
+## SSH hardware observation — 2026-10-18
+
+The successful [SSH smoke check](../experiments-before-saturday.md#snapdragon-ssh-smoke-observation--2026-10-18) read `Snapdragon(R) X Elite - X1E80100 - Qualcomm(R) Oryon(TM) CPU` from the processor registry entry. The process saw **12 logical processors** and reported an **ARM64** PowerShell environment. Windows reported version `10.0.26200.0`, build `26200`, and display version `25H2`.
+
+The registry's `ProductName` returned `Windows 10 Pro`, while the earlier setup evidence records Windows 11 Pro. Preserve the raw distinction rather than using that registry label to revise the OS identification. CIM queries failed, so this check did not establish RAM capacity, the exact Dell model, or accelerator inventory. Python discovery was limited to the SSH PATH and the two proposed shared environments; it did not inspect every installed environment.
 
 ## Details still to record
 
