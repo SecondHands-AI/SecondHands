@@ -20,6 +20,8 @@ For judging, use the [five-slide demo-first pitch](MotionVitals_Demo_Pitch.md). 
 
 Additional assets: adjustable `roi_model.py` / `roi_inputs.json`, `synthetic_trial_profile.json`, and [delivery/verification notes](07_DELIVERY_NOTES.md).
 
+A later proposal, [clinical performance tests](clinical-performance-library.md), lists a library of established tests, published reference values, and a hackathon pitch that still builds 5xSTS first. It does not replace this package or the team specification.
+
 The convertible presentation is `MotionVitals_Hackathon_Pitch.md`: ten slides with speaker notes and source references. PowerPoint generation was attempted, but the bundled runtime could not start because system-file access remained blocked after escalation. This is the alternative expressly permitted in the brief. No `.pptx` has been generated or visually verified.
 
 ## Prioritized technical requirements
