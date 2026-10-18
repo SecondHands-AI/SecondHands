@@ -106,6 +106,17 @@ function Live() {
       </div>
       <p className="ops-muted">Quality: pass {c.quality_pass ?? 0} · review {c.quality_review ?? 0} · invalid {c.quality_invalid ?? 0}</p>
     </section>
+    {m.hardware && <section className="ops-card">
+      <div className="ops-row"><h3>Chip usage</h3><span className={`ops-pill ${m.hardware.connected ? 'live' : ''}`}>{m.hardware.connected ? 'streaming' : 'stats server offline'}</span></div>
+      <div className="ops-stats">
+        <Stat label="NPU" value={fmt(m.hardware.latest?.npu, 0, '%')} sub={m.hardware.npu_peak != null ? `peak ${fmt(m.hardware.npu_peak, 0, '%')} in 2 min` : undefined} />
+        <Stat label="GPU" value={fmt(m.hardware.latest?.gpu, 0, '%')} />
+        <Stat label="CPU" value={fmt(m.hardware.latest?.cpu, 0, '%')} tone={(m.hardware.latest?.cpu ?? 0) > 85 ? 'warn' : undefined} />
+        <Stat label="Memory" value={fmt(m.hardware.latest?.mem, 0, '%')} />
+      </div>
+      <Sparkline values={(m.hardware.npu_recent ?? []).filter((v: unknown) => typeof v === 'number')} />
+      <p className="ops-muted">NPU over the last two minutes, from the team stats server on the laptop.</p>
+    </section>}
     <section className="ops-card">
       <h3>Laptop</h3>
       {m.resources ? <div className="ops-stats">

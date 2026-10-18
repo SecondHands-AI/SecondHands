@@ -282,3 +282,66 @@ def _resources() -> dict[str, Any] | None:
         }
     except Exception:
         return None
+
+
+class HardwareFeed:
+    """Listens to the team's hardware stats server and keeps the last two minutes.
+
+    The stats server (`scripts/stats-server`, run separately on the laptop) streams one
+    JSON line a second over a WebSocket: `{"t", "cpu", "mem", "gpu", "npu"}` in percent.
+    Set `SECONDHANDS_HWSTATS_URL` (for example `ws://127.0.0.1:8790/stats`) to enable it;
+    the feed reconnects quietly when the server is not running.
+    """
+
+    def __init__(self, url: str | None, keep: int = 120):
+        self.url = url
+        self._samples: deque[dict[str, Any]] = deque(maxlen=keep)
+        self._task = None
+        self.connected = False
+
+    def ensure_started(self) -> None:
+        if not self.url or self._task is not None:
+            return
+        import asyncio
+
+        try:
+            self._task = asyncio.get_running_loop().create_task(self._run())
+        except RuntimeError:
+            self._task = None
+
+    async def _run(self) -> None:
+        import asyncio
+
+        import websockets
+
+        while True:
+            try:
+                async with websockets.connect(self.url, open_timeout=3) as ws:
+                    self.connected = True
+                    async for message in ws:
+                        try:
+                            sample = json.loads(message)
+                        except ValueError:
+                            continue
+                        self._samples.append(
+                            {k: sample.get(k) for k in ("t", "cpu", "mem", "gpu", "npu")}
+                        )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                pass
+            self.connected = False
+            await asyncio.sleep(10)
+
+    def snapshot(self) -> dict[str, Any] | None:
+        if not self.url:
+            return None
+        samples = list(self._samples)
+        latest = samples[-1] if samples else None
+        return {
+            "connected": self.connected,
+            "latest": latest,
+            "npu_recent": [s.get("npu") for s in samples],
+            "gpu_recent": [s.get("gpu") for s in samples],
+            "npu_peak": max((s.get("npu") or 0 for s in samples), default=None),
+        }

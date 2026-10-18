@@ -140,3 +140,22 @@ def test_event_log_filters_and_metrics_snapshot_are_bounded(tmp_path):
     assert log.query(text="event 3")[0]["message"] == "event 3"
     snapshot = Metrics().snapshot(busy=False)
     assert snapshot["live"] is None and snapshot["inference_ms"]["p50"] is None
+
+
+def test_hardware_feed_is_off_without_a_url_and_reports_samples():
+    from secondhands.api.observability import HardwareFeed
+
+    assert HardwareFeed(None).snapshot() is None
+    feed = HardwareFeed("ws://127.0.0.1:1/stats")
+    feed._samples.extend(
+        [
+            {"t": 1, "cpu": 20, "mem": 40, "gpu": 1, "npu": 5},
+            {"t": 2, "cpu": 25, "mem": 40, "gpu": 2, "npu": 60},
+        ]
+    )
+    snapshot = feed.snapshot()
+    assert (
+        snapshot["latest"]["npu"] == 60
+        and snapshot["npu_peak"] == 60
+        and snapshot["connected"] is False
+    )
