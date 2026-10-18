@@ -18,6 +18,16 @@ type Metrics = {
 }
 
 const KEY = 'mv-hw-gauge-open'
+const POS_KEY = 'mv-hw-gauge-pos'
+const SIZE_KEY = 'mv-hw-gauge-size'
+type Pos = { x: number; y: number }
+
+function readJson<T>(key: string, fallback: T): T {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) as T : fallback } catch { return fallback }
+}
+function save(key: string, value: unknown) {
+  try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)) } catch { /* optional */ }
+}
 const KEEP = 74
 
 export function readOpen(): boolean {
@@ -35,7 +45,7 @@ const PANELS: PanelSpec[] = [
 ]
 
 /** One stats.js-style panel: 80 × 48 logical pixels, redrawn from its history. */
-export function Panel({ spec, values }: { spec: PanelSpec; values: (number | null)[] }) {
+export function Panel({ spec, values, scale = 2 }: { spec: PanelSpec; values: (number | null)[]; scale?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const nums = values.filter((v): v is number => typeof v === 'number')
   const last = values.length ? values[values.length - 1] : null
@@ -65,13 +75,49 @@ export function Panel({ spec, values }: { spec: PanelSpec; values: (number | nul
     })
     g.globalAlpha = 1
   }, [label, values, spec, hi])
-  return <canvas ref={ref} className="hwg-panel" role="img" aria-label={label} />
+  return <canvas ref={ref} className="hwg-panel" role="img" aria-label={label} style={{ width: 80 * scale, height: 48 * scale }} />
 }
 
 export default function HardwareGauge() {
   const [m, setM] = useState<Metrics | null>(null)
   const [hist, setHist] = useState<Record<string, (number | null)[]>>({})
   const [open, setOpen] = useState(readOpen)
+  const [size, setSize] = useState(() => Math.min(4, Math.max(1, Number(readJson(SIZE_KEY, 2)) || 2)))
+  const [pos, setPos] = useState<Pos | null>(() => readJson<Pos | null>(POS_KEY, null))
+  const box = useRef<HTMLElement>(null)
+  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null)
+  const clampPos = (x: number, y: number): Pos => {
+    const r = box.current?.getBoundingClientRect()
+    const w = r?.width ?? 200, h = r?.height ?? 40
+    return { x: Math.min(Math.max(0, x), window.innerWidth - w), y: Math.min(Math.max(0, y), window.innerHeight - h) }
+  }
+  const onDown = (e: React.PointerEvent) => {
+    const r = box.current?.getBoundingClientRect()
+    if (!r) return
+    drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false }
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  }
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const r = box.current?.getBoundingClientRect()
+    if (!d.moved && r && Math.hypot(e.clientX - d.dx - r.left, e.clientY - d.dy - r.top) < 4) return
+    d.moved = true
+    setPos(clampPos(e.clientX - d.dx, e.clientY - d.dy))
+  }
+  const onUp = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (d.moved) setPos(p => { if (p) save(POS_KEY, p); return p })
+    else setOpen(o => !o)
+  }
+  useEffect(() => { save(SIZE_KEY, String(size)) }, [size])
+  useEffect(() => {
+    const keepInView = () => setPos(p => p && clampPos(p.x, p.y))
+    window.addEventListener('resize', keepInView)
+    return () => window.removeEventListener('resize', keepInView)
+  }, [])
   useEffect(() => {
     let alive = true
     const load = () => fetch('/api/metrics').then(r => r.ok ? r.json() as Promise<Metrics> : null).then(data => {
@@ -93,14 +139,23 @@ export default function HardwareGauge() {
   const hw = m?.hardware
   if (!hw) return null
   const npu = hw.latest?.npu
-  return <aside className={`hwg ${open ? 'open' : ''}`} aria-label="Live performance">
-    <button type="button" className="hwg-head" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-      <span className={`hwg-dot ${hw.connected ? 'on' : ''}`} aria-hidden="true" />
-      Snapdragon live
-      {!open && typeof npu === 'number' && <span className="hwg-mini">NPU {Math.round(npu)}%</span>}
-    </button>
+  const placed = pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined
+  return <aside ref={box} className={`hwg ${open ? 'open' : ''}`} aria-label="Live performance" style={placed}>
+    <div className="hwg-bar">
+      <button type="button" className="hwg-head" aria-expanded={open} title="Drag to move, tap to show or hide"
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null }}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(o => !o) } }}>
+        <span className={`hwg-dot ${hw.connected ? 'on' : ''}`} aria-hidden="true" />
+        Snapdragon live
+        {!open && typeof npu === 'number' && <span className="hwg-mini">NPU {Math.round(npu)}%</span>}
+      </button>
+      {open && <span className="hwg-size">
+        <button type="button" aria-label="Smaller" disabled={size <= 1} onClick={() => setSize(v => Math.max(1, v - 1))}>−</button>
+        <button type="button" aria-label="Larger" disabled={size >= 4} onClick={() => setSize(v => Math.min(4, v + 1))}>+</button>
+      </span>}
+    </div>
     {open && <div className="hwg-body">
-      <div className="hwg-panels">{PANELS.map(p => <Panel key={p.key} spec={p} values={hist[p.key] ?? []} />)}</div>
+      <div className="hwg-panels">{PANELS.map(p => <Panel key={p.key} spec={p} values={hist[p.key] ?? []} scale={size} />)}</div>
       {!hw.connected && <p className="hwg-foot">Stats server offline: chip panels paused</p>}
       {!m?.live && <p className="hwg-foot">FPS and pose time fill in while a test runs</p>}
     </div>}
