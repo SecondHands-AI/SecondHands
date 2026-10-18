@@ -159,3 +159,20 @@ def test_hardware_feed_is_off_without_a_url_and_reports_samples():
         and snapshot["npu_peak"] == 60
         and snapshot["connected"] is False
     )
+
+
+def test_deleting_junk_sessions_removes_rows_and_parks_traces(tmp_path):
+    with pose_client(tmp_path, sts_signal()) as client:
+        keep = run_session(client)
+        junk = run_session(client, record_trace=True)
+        trace = next((tmp_path / "traces").glob("*.jsonl")).name
+        client.post(f"/api/sessions/{junk}/baseline")
+        result = client.post("/api/sessions/delete", json={"ids": [junk, "missing"]}).json()
+        assert result == {"deleted": [junk]}
+        assert [row["id"] for row in client.get("/api/sessions").json()] == [keep]
+        assert client.get(f"/api/sessions/{junk}").status_code == 404
+        assert (tmp_path / "traces" / "deleted" / trace).exists()
+        assert client.get("/api/analysis").json()["sessions"] == 1
+        kinds = [e["kind"] for e in client.get("/api/logs").json()["events"]]
+        assert "session_deleted" in kinds
+        assert client.post("/api/sessions/delete", json={"ids": []}).status_code == 422

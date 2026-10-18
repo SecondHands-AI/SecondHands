@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { SKELETON } from './messages'
 import type { PoseMessage } from './types'
 
-interface Props { pose: PoseMessage | null; preview: string | null; hipTrace: [number, number][]; running: boolean }
+interface Props {
+  pose: PoseMessage | null; preview: string | null; hipTrace: [number, number][]; running: boolean
+  /** Home view: mirrored like a mirror, no numbers, no toggles, a plain-words status tag. */
+  compact?: boolean
+}
 
 const MIN_CONFIDENCE = 0.5
 
@@ -12,8 +16,8 @@ const MIN_CONFIDENCE = 0.5
  * own camera through `getUserMedia` (same physical camera, so the keypoints line up only
  * when both see the same view), else a plain background with the skeleton alone.
  */
-export default function Overlay({ pose, preview, hipTrace, running }: Props) {
-  const [show, setShow] = useState({ skeleton: true, angles: true, box: false, trace: false })
+export default function Overlay({ pose, preview, hipTrace, running, compact = false }: Props) {
+  const [show, setShow] = useState({ skeleton: true, angles: !compact, box: false, trace: false })
   const [browserCamera, setBrowserCamera] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -84,24 +88,27 @@ export default function Overlay({ pose, preview, hipTrace, running }: Props) {
   }, [pose, width, height, show, hipTrace])
 
   const toggle = (key: keyof typeof show) => setShow(current => ({ ...current, [key]: !current[key] }))
-  return <div className="overlay">
+  const seen = Boolean(pose?.keypoints && pose.keypoints.filter(k => k[2] >= MIN_CONFIDENCE).length >= 8)
+  return <div className={`overlay${compact ? ' compact' : ''}`}>
     <div className="cam" style={{ aspectRatio: `${width} / ${height}` }} role="img" aria-label="Live camera frame with keypoint overlay">
       {browserCamera && <video ref={video} autoPlay muted playsInline />}
       {!browserCamera && preview && <img src={preview} alt="" />}
       <canvas ref={canvas} />
       <span className="frame-corner c1" aria-hidden="true" /><span className="frame-corner c2" aria-hidden="true" />
       <span className="frame-corner c3" aria-hidden="true" /><span className="frame-corner c4" aria-hidden="true" />
-      <div className="tag">
-        <span className="pill">{running ? 'LIVE' : 'STANDBY'}{pose?.lock ? ` · ${pose.lock}` : ''}</span>
-        {pose && <span className="pill plain">{pose.keypoints ? `${pose.keypoints.filter(k => k[2] >= MIN_CONFIDENCE).length}/17 · ${pose.person_confidence.toFixed(2)}` : 'no person'}</span>}
-      </div>
+      {compact
+        ? <div className="tag"><span className={`pill ${seen ? '' : 'warm'}`}>{!running ? 'Camera ready' : seen ? "You're in view" : 'Step into view: head to feet'}</span></div>
+        : <div className="tag">
+          <span className="pill">{running ? 'LIVE' : 'STANDBY'}{pose?.lock ? ` · ${pose.lock}` : ''}</span>
+          {pose && <span className="pill plain">{pose.keypoints ? `${pose.keypoints.filter(k => k[2] >= MIN_CONFIDENCE).length}/17 · ${pose.person_confidence.toFixed(2)}` : 'no person'}</span>}
+        </div>}
     </div>
-    <p className="toggles muted">Overlay:
+    {!compact && <p className="toggles muted">Overlay:
       <label><input type="checkbox" checked={show.skeleton} onChange={() => toggle('skeleton')} /> skeleton</label>
       <label><input type="checkbox" checked={show.angles} onChange={() => toggle('angles')} /> angles</label>
       <label><input type="checkbox" checked={show.box} onChange={() => toggle('box')} /> person box</label>
       <label><input type="checkbox" checked={show.trace} onChange={() => toggle('trace')} /> hip trace</label>
       <label><input type="checkbox" checked={browserCamera} onChange={e => setBrowserCamera(e.target.checked)} /> browser camera frame</label>
-    </p>
+    </p>}
   </div>
 }

@@ -236,6 +236,28 @@ class SessionStore:
             raise KeyError(session_id)
         return reference_ms
 
+    def delete_sessions(self, session_ids: list[str]) -> list[dict[str, Any]]:
+        """Delete sessions (their events and any baseline pointing at them).
+
+        Returns the deleted rows' id and trace file so the caller can move the trace
+        aside; unknown ids are skipped.
+        """
+        ids = [str(i) for i in session_ids if isinstance(i, str) and i]
+        if not ids:
+            return []
+        marks = ",".join("?" * len(ids))
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT id, trace_file FROM sessions WHERE id IN ({marks})", ids
+            ).fetchall()
+            found = [row["id"] for row in rows]
+            if found:
+                marks = ",".join("?" * len(found))
+                connection.execute(f"DELETE FROM rep_events WHERE session_id IN ({marks})", found)
+                connection.execute(f"DELETE FROM baselines WHERE session_id IN ({marks})", found)
+                connection.execute(f"DELETE FROM sessions WHERE id IN ({marks})", found)
+        return [_row(row) for row in rows]
+
     def set_note(self, session_id: str, note: str) -> bool:
         if not isinstance(note, str) or len(note) > 4000:
             raise ValueError("Note must be a string of at most 4000 characters")

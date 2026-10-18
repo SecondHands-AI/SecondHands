@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import DemoFigure from './DemoFigure'
+import Overlay from './Overlay'
 import { attemptComplete, instructionFor, isTimedProtocol, progressFor, targetReps } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { StartOptions } from './types'
@@ -26,14 +27,17 @@ export default function HomeView({ controls, options }: Props) {
   const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
   // On by default: a person testing alone cannot press Start and already be in position.
   const [handsFree, setHandsFree] = useState(() => readPreference('sh-tracker-hands-free', true))
+  // On by default: seeing yourself with the skeleton drawn on is the best feedback that the camera sees you.
+  const [showCamera, setShowCamera] = useState(() => readPreference('sh-tracker-show-camera', true))
   useEffect(() => {
     try {
       localStorage.setItem('sh-tracker-big-text', String(bigText))
       localStorage.setItem('sh-tracker-read-aloud', String(readAloud))
       localStorage.setItem('sh-tracker-contrast', String(contrast))
       localStorage.setItem('sh-tracker-hands-free', String(handsFree))
+      localStorage.setItem('sh-tracker-show-camera', String(showCamera))
     } catch { /* preferences are a convenience only */ }
-  }, [bigText, readAloud, contrast, handsFree])
+  }, [bigText, readAloud, contrast, handsFree, showCamera])
   useEffect(() => {
     if (!readAloud || typeof window === 'undefined' || !('speechSynthesis' in window)) return
     try {
@@ -59,11 +63,14 @@ export default function HomeView({ controls, options }: Props) {
       <p className="eyebrow-home">{state.arming === 'waiting' ? 'Waiting for your signal' : state.arming === 'countdown' ? 'Get ready' : running ? 'We can see you' : 'Ready when you are'}</p>
       <h1 className="say" aria-live="assertive">{instruction.text}</h1>
       <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
-      {!complete && (state.arming === 'waiting'
-        ? <DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} />
-        : <DemoFigure protocol={protocolId} phase={state.phase} />)}
+      {!complete && running && showCamera
+        ? <div className="home-cam"><Overlay compact pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
+          {state.arming !== 'waiting' && <DemoFigure protocol={protocolId} phase={state.phase} className="inset" />}</div>
+        : !complete && (state.arming === 'waiting'
+          ? <DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} />
+          : <DemoFigure protocol={protocolId} phase={state.phase} />)}
       {gestureHints && !complete && <div className="gesture-hints">
-        {!running && <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} className="mini" at={1500} /><span><b>To start</b> raise one hand</span></div>}
+        {(!running || state.arming === 'waiting') && <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} className="mini" at={1500} /><span><b>To start</b> raise one hand</span></div>}
         <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'stop', seated: seatedStart }} className="mini" at={1700} /><span><b>To stop</b> raise both hands</span></div>
       </div>}
       {timed
@@ -75,7 +82,7 @@ export default function HomeView({ controls, options }: Props) {
       {state.error && <p className="flag bad" role="alert">{state.error}</p>}
       {!running && controls.inUse && <p className="flag" role="status">Someone else is using the laptop camera right now. Start becomes available as soon as their session ends.</p>}
       {!running && <div className="home-actions">
-        <button type="button" className="big primary" disabled={controls.inUse} onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
+        <button type="button" className="big primary" disabled={controls.inUse} onClick={() => start({ ...options, hands_free: handsFree, preview: showCamera || options.preview })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
       </div>}
     </div>
     <div className="control-bar card">
@@ -90,6 +97,7 @@ export default function HomeView({ controls, options }: Props) {
       <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
       <button type="button" aria-pressed={contrast} onClick={() => setContrast(!contrast)}>More contrast</button>
       <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>
+      <button type="button" aria-pressed={showCamera} disabled={running} onClick={() => setShowCamera(!showCamera)}>Show camera</button>
     </div>
     <p className="sub small">Your clinician sees the details in the Clinic view. You only see what to do next.</p>
   </section>

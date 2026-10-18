@@ -929,6 +929,25 @@ def register_tracker(
         except KeyError:
             raise HTTPException(status_code=404, detail="Unknown session") from None
 
+    @app.post("/api/sessions/delete")
+    async def delete_sessions(body: dict):
+        """Delete junk sessions: `{"ids": [...]}`. Their keypoint traces move to
+        `traces/deleted/` rather than being destroyed, so a mistake can be undone."""
+        ids = body.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 500:
+            raise HTTPException(status_code=422, detail="Give 1 to 500 session ids in `ids`")
+        deleted = store.delete_sessions(ids)
+        for row in deleted:
+            if row.get("trace_file"):
+                source = store.traces_dir / row["trace_file"]
+                if source.exists():
+                    target = store.traces_dir / "deleted"
+                    target.mkdir(parents=True, exist_ok=True)
+                    with suppress(OSError):
+                        source.replace(target / row["trace_file"])
+            events.add("warning", "session_deleted", "Session deleted", session_id=row["id"])
+        return {"deleted": [row["id"] for row in deleted]}
+
     @app.post("/api/sessions/{session_id}/note")
     async def post_note(session_id: str, body: dict):
         try:

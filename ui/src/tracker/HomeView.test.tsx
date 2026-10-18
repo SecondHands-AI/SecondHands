@@ -93,3 +93,14 @@ test('while another session holds the camera, Start is disabled and says why', (
   expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
   expect(screen.getByRole('status')).toHaveTextContent('Someone else is using the laptop camera')
 })
+
+test('while running, the Home view shows the camera with a plain-words status', () => {
+  const pose: TrackerMessage = {
+    type: 'pose', session_id: 's-1', version: 1, frame_id: 1, captured_ms: 0, inference_ms: 1.6, runtime: 'fake', model: 'fake',
+    keypoints: Array.from({ length: 17 }, () => [0.5, 0.5, 0.9]), image_size: [640, 480], angles: {}, phase: 'seated', rep: 0, person_confidence: 0.9,
+  }
+  const state = [started, pose].reduce(reduceTracker, initialTrackerState)
+  render(<HomeView controls={controls(state)} options={options} />)
+  expect(screen.getByRole('img', { name: 'Live camera frame with keypoint overlay' })).toBeInTheDocument()
+  expect(screen.getByText("You're in view")).toBeInTheDocument()
+})
