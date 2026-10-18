@@ -108,5 +108,7 @@
 .tracker .gesture-hints { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center; }
 .tracker .gesture-hint { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
 .tracker .gesture-hint b { color: var(--fg, var(--ink)); font-weight: 600; margin-right: 4px; }
-.tracker .demo-figure.mini { width: 56px; height: 56px; margin: 0; }
+.tracker .demo-figure.mini { width: 84px; height: 84px; margin: 0; }
+.tracker .demo-figure.mini path, .tracker .demo-figure.mini circle { stroke-width: 9; }
+.tracker .demo-figure.mini .demo-prop path { stroke-width: 5; }
 .tracker .demo-figure.mini .demo-ground { display: none; }
