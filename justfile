@@ -24,6 +24,10 @@ smoke-executorch:
 smoke-yolo-pose-executorch:
     uv run --locked --script experiments/yolo_pose_executorch.py yolo11n-pose.pt 640
 
+# Convert the official RTMPose-s ONNX to pure PyTorch, save a .pt2 for the NPU, and check an XNNPACK .pte on the CPU.
+smoke-rtmpose-onnx-executorch:
+    uv run --locked --script experiments/rtmpose_onnx_executorch.py --variant s
+
 # Install the locked UI dependencies.
 setup-ui:
     bun install --cwd ui --frozen-lockfile
@@ -63,18 +67,50 @@ recognize-image image:
 recognize-camera:
     uv run --locked --extra vision python -m secondhands.recognition camera --camera-index 0 --max-frames 300 --preview
 
+# Export YOLO11n-pose to artifacts/yolo-pose/ for the perception module (same script as the smoke check).
+download-pose-model: smoke-yolo-pose-executorch
+
+# Run pose perception on an image or video file (command: image or video); one JSON line per frame.
+recognize-pose command path *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.perception {{command}} {{quote(path)}} {{args}}
+
+# Run pose perception on a bounded camera run; one JSON line per frame.
+recognize-pose-camera *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.perception camera --camera-index 0 --max-frames 300 {{args}}
+
+# Replay a keypoint JSONL (from recognize-pose video ...) or a video through the analysis engine.
+replay-keypoints path *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.analysis replay {{quote(path)}} {{args}}
+
+# Build the phase-classifier dataset from rule labels on the recordings under videos/ (artifacts/phase-dataset/).
+phase-dataset *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/make_dataset.py {{args}}
+
+# Train the phase MLP, print held-out accuracy per recording, save artifacts/phase-classifier/phase_mlp.pt.
+phase-train *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/train.py {{args}}
+
+# Export the phase MLP to an XNNPACK .pte and check it against PyTorch on the CPU.
+phase-export-xnnpack *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/export_xnnpack.py {{args}}
+
 # Install the local dashboard API and recognition dependencies.
+# Install the local dashboard API, tracker, and recognition dependencies.
 setup-dashboard:
-    uv sync --locked --extra pytorch --extra vision --extra dashboard
+    uv sync --locked --extra pytorch --extra vision --extra dashboard --extra pose
     bun install --cwd ui --frozen-lockfile
 
-# Run the local camera API; use dev-ui in a second terminal.
+# Run the local camera API with the tracker; use dev-ui in a second terminal.
+# SECONDHANDS_API_PORT (default 8765), SECONDHANDS_POSE_MODEL (the .pte path), and
+# SECONDHANDS_DB_PATH (default data/secondhands.sqlite) are read from the environment.
+# For the NPU: SECONDHANDS_POSE_BACKEND=executorch-qnn-rtmpose with SECONDHANDS_QNN_SDK,
+# SECONDHANDS_QNN_STREAM_EXE, and SECONDHANDS_RTMPOSE_PTE (see the Mac and Snapdragon runbook).
 dev-api:
-    uv run --locked --extra vision --extra dashboard python -m secondhands.api
+    uv run --locked --extra vision --extra dashboard --extra pose python -m secondhands.api
 
 # Check Python behavior and the React dashboard, transport, types, and build.
 test-dashboard:
-    uv run --locked --extra vision --extra dashboard pytest -q
+    uv run --locked --extra vision --extra dashboard --extra pose pytest -q
     bun run --cwd ui test
     bun run --cwd ui build
 

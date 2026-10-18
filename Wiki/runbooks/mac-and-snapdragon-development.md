@@ -191,6 +191,22 @@ The final command checks that the Python package imports and reports the executi
 
 Install the UI dependencies on the PC only if building or running the UI there. With just installed, use `just setup-ui` and `just dev-ui`. The justfile selects PowerShell on Windows; this setting and the recipes remain untested on the PC. Do not copy the Mac's `node_modules` or `.venv`.
 
+## Set up Tier 0 on the Snapdragon laptop
+
+[`scripts/laptop-setup.ps1`](../../scripts/laptop-setup.ps1) reproduces the Tier 0 steps of [brief B6](../design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop) in one run. It records the machine facts (Windows build, OS and process architecture, CPU, RAM, free disk), installs the tools that are missing under `C:\sh\tools` (uv, an x64 CPython 3.12 managed by uv, the x64 build of `just`, and the x64 build of Bun), clones or updates `C:\sh\SecondHands`, then runs `uv sync --locked --extra vision --extra dashboard`, an interpreter check, `just test-vision`, `just smoke-executorch`, `just smoke-yolo-pose-executorch`, and `bun install --cwd ui --frozen-lockfile`. Every command's output, a transcript, and a summary JSON with the timings land under `C:\sh\runs\<initials>\`. The script never opens the camera. Tier 0 uses x64 Python under emulation because ExecuTorch and OpenCV publish no Windows ARM64 wheels ([package availability](../design/tech-stack.md#runtime-on-the-snapdragon-laptop)).
+
+Run it on the laptop from any checkout, for example a scratch clone, in a local PowerShell or over SSH from [the Tailscale session](#access-the-snapdragon-laptop-over-tailscale). Git must already be installed.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\laptop-setup.ps1 -Root C:\sh -Initials <initials>
+```
+
+Flags: `-DryRun` prints the plan and the machine facts without installing or downloading anything; `-SkipYolo` skips the YOLO export check and its 500 MB environment; `-SkipUi` skips Bun; `-NoPersist` leaves the user's PATH and `UV_PYTHON` unchanged; `-Branch` checks out a branch under test. Without `-NoPersist`, the script adds the tool folders to the user PATH and sets the user environment variable `UV_PYTHON=cpython-3.12-windows-x86_64-none`, so that every later `uv` command in a new terminal, including the `just` recipes and the per-script experiment environments, uses the x64 interpreter. Both changes are visible and reversible in Windows' environment-variable settings. The Python environment is the checkout's `.venv`, uv's default, rather than the `C:\sh\envs\x64` folder proposed in [the team workflow](team-workflow.md#sharing-the-one-snapdragon-laptop); the steward confirms the final layout.
+
+Status: executed on the laptop step by step over SSH on 2026-10-17; numbers and findings are in [the Snapdragon observation](../experiments-before-saturday.md#tier-0-on-the-snapdragon-laptop-observation). The script's own end-to-end run on the laptop is still to do. On 2026-10-17 it also passed every step on the steward's x64 Windows workstation ([observation](../experiments-before-saturday.md#tier-0-setup-rehearsal-on-windows-x64-observation)). The 60-second live run with `just recognize-pose` in brief B6 waits for brief C1.
+
+**Laptop quirks and fixes.** Over SSH, uv's venv launcher cannot start (Windows error 448 on uv's junction directory); create the venv with `<x64 python>\python.exe -m venv .venv` before `uv sync`, which the script does automatically when `SSH_CONNECTION` is set or `-StdlibVenv` is given, and run the two smoke scripts from standard-library venvs under `C:\sh\envs\` built from `uv export --frozen --script <script> --format requirements-txt`. The ExecuTorch Windows wheel ships no `flatc`; the script installs flatbuffers 24.3.25 under `C:\sh\tools\flatc` and sets `FLATC_EXECUTABLE`. winget does not run over SSH; Bun and `just` come from release zips. Stop servers you started over SSH by their port.
+
 ## Send changes between machines
 
 1. On the Mac, edit and test the intended change. Review `git status`, stage the intended files, and commit them.
@@ -288,7 +304,7 @@ ssh -L 5173:127.0.0.1:5173 -L 8765:127.0.0.1:8765 <windows-account>@qcworkshop27
 
 The first three commands should return the device as online, a ping round trip, and the hostname with the checkout's latest commit; adjust the checkout path if the steward chose another. The last command opens the forwarded session for the dashboard. From home, the Mac must be signed in to the same tailnet; if `tailscale ping` fails but `tailscale status` lists the laptop as offline, the laptop slept or Tailscale stopped, and someone on site has to wake it. The hosted development session used for this documentation runs outside the tailnet and cannot perform this test; only a tailnet member's computer can.
 
-**Record the result.** After the first successful connection, record in [the plan](../plan.md#snapdragon-deployment) which Mac connected, whether password or key authentication was used, whether `ssh` reconnects after the laptop restarts, and the dashboard-forwarding result. No connection has been verified in this repository yet; the procedure above is derived from the vendors' documentation and the reported hostname.
+**Verified on 2026-10-17.** The steward's Mac connected over Tailscale with key-based SSH, forwarded 5173 and 8765 to the laptop's dashboard, and the laptop answered `tailscale ping` in 10 to 95 ms. Findings worth knowing before you connect: the laptop account used is an administrator and the SSH server's administrators rule is active, so a key must go into `C:\ProgramData\ssh\administrators_authorized_keys` from an elevated PowerShell, and a key in the account's own `.ssh\authorized_keys` is ignored; the key file can be moved to the laptop with Taildrop (`tailscale file cp <file> qcworkshop27:` from the Mac, it lands in Downloads); the Windows SSH server does not forward the Mac's SSH agent, so clone with credentials on the laptop or copy a `git bundle` over `scp`; an alias in `~/.ssh/config` with `LocalForward` lines makes the connection one word; a server started over SSH keeps running after the session closes, so stop what you start. Tools are installed per Windows account; a second SSH account on the laptop does not see them. Reconnection after a laptop restart is not yet observed. Keep account names and keys out of Git.
 
 ## Run PC commands through T3
 
@@ -303,6 +319,32 @@ The local application now has Python capture frames and run inference, with Reac
 The repository's lockfile was inspected on 2026-10-16. Its PyTorch 2.14.1 and torchvision 0.29.1 entries contain CPython 3.12 packages for macOS ARM64 and Windows x64, but no matching native Windows ARM64 wheels. A wheel is a prebuilt Python package. This is a finding about the current lockfile, not a claim that no alternative distribution exists.
 
 A later index check on 2026-10-17 found native Windows ARM64 PyTorch 2.14.1 CPU wheels on the PyTorch package index, but no Windows ARM64 wheel for ExecuTorch 1.5.1 or OpenCV; see [the package availability table](../design/tech-stack.md#runtime-on-the-snapdragon-laptop). The Mac PyTorch extra is therefore verified only on the Mac. A supported Windows inference runtime or an x64 Python environment under emulation remains an investigation; neither path has been verified for SecondHands. Do not treat the Mac installation as proof of Windows or Qualcomm NPU support. The [Compute Track summary](../hackathon-compute.md#compute-deployment-and-verification) owns the supplied ExecuTorch baseline procedure. [SH-Q-001](../project.md#sh-q-001--model-and-runtime-selection) remains open for model and runtime selection.
+
+## Run RTMPose on the NPU in the tracker
+
+The pose backend `executorch-qnn-rtmpose` runs RTMPose-s on the Snapdragon NPU (Hexagon HTP). The ExecuTorch Python runtime cannot load the Qualcomm delegate on Windows ARM64, so the backend starts the native stream process `secondhands_qnn_stream.exe` (built by `experiments/qnn/build-stream.ps1` from `qnn_stream.cpp` on the laptop branch) as a child, hands it the `rtmpose_qnn.pte` once, and exchanges one `(1, 3, 256, 192)` float32 tensor and the two SimCC output tensors per frame over the process's standard input and output. The backend code is `src/secondhands/perception/executorch_qnn_rtmpose.py`; the SimCC decoding is `src/secondhands/perception/rtmpose_decode.py`. RTMPose is a top-down model without a person detector, so the backend crops the frame itself: the `--roi` region when one is given, else the previous frame's joints padded by 1.25 like mmpose, else the middle 60 % of the frame; after 10 frames with a mean joint score below 0.3 it returns to the default crop.
+
+The process needs the Qualcomm AI Runtime SDK libraries on `PATH` and the DSP skeleton folder in `ADSP_LIBRARY_PATH`; the backend sets both from the SDK root. The process is started with the model's folder as its working directory, because the runner resolves files relative to it. Its standard error goes to `data/qnn_stream.log`.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `SECONDHANDS_POSE_BACKEND` | Backend name for the service: `executorch-qnn-rtmpose` | `executorch-xnnpack` |
+| `SECONDHANDS_QNN_SDK` | Qualcomm AI Runtime SDK root, the folder that contains `lib\aarch64-windows-msvc` and `lib\hexagon-v73\unsigned` | `artifacts/qnn/qairt/2.37.0.250724` |
+| `SECONDHANDS_QNN_STREAM_EXE` | The native stream process; `qnn_executorch_backend.dll` must be next to it or on `PATH` | `artifacts/qnn/build-stream/secondhands_qnn_stream.exe` |
+| `SECONDHANDS_RTMPOSE_PTE` | The RTMPose-s QNN `.pte` (input `(1, 3, 256, 192)`, outputs `(1, 17, 384)` and `(1, 17, 512)`) | `artifacts/qnn/rtmpose/rtmpose_qnn.pte` |
+
+`SECONDHANDS_POSE_MODEL`, when set, overrides the `.pte` path for this backend too. On the laptop, in PowerShell from the checkout, with the paths adjusted to where the SDK, the build, and the model live:
+
+```powershell
+$env:SECONDHANDS_POSE_BACKEND = "executorch-qnn-rtmpose"
+$env:SECONDHANDS_QNN_SDK = "artifacts\qnn\qairt\2.37.0.250724"
+$env:SECONDHANDS_QNN_STREAM_EXE = "artifacts\qnn\build-stream\secondhands_qnn_stream.exe"
+$env:SECONDHANDS_RTMPOSE_PTE = "artifacts\qnn\rtmpose\rtmpose_qnn.pte"
+just recognize-pose-camera --backend executorch-qnn-rtmpose --max-frames 100
+just dev-api
+```
+
+The first command prints one JSON line per frame with `"runtime": "executorch-qnn-htp"` and `"model": "rtmpose-s"`; `inference_ms` there is the round trip through the pipes, not the forward time alone. The second starts the service for `just dev-ui`; the Clinic view's runtime badge shows the same runtime name. The same variables work with `uv run --locked --extra vision pytest -q tests/test_qnn_rtmpose.py`, whose last test runs on the NPU only when the stream process and `.pte` exist and skips otherwise. This is a procedure to test on the laptop, not a recorded result: on 2026-10-18 the `.pte` ran through `qnn_executor_runner.exe` at 0.80 ms per inference with keypoints within 1.2 px of PyTorch, and the Python backend was verified on the Mac only against a fake stream process that speaks the same protocol.
 
 ## Check a change
 

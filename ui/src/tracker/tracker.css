@@ -1,0 +1,95 @@
+/* Tracker views. One app, two modes: Home (one column, huge type, one instruction) and
+   Clinic (frame left, numbers right, tables below). Scoped under .tracker so the
+   recognition dashboard keeps its own look. */
+.tracker {
+  --bg: #f4f1ea; --panel: #ffffff; --panel-2: #f8f6f1; --fg: #1f2a24; --muted: #5f6b64;
+  --line: #dcd7cc; --accent: #1f7a5c; --accent-soft: #dcefe6; --accent-ink: #ffffff;
+  --warm: #c2641f; --warm-soft: #f8e6d6; --bad: #a63a3a; --bad-soft: #f6dddd; --home-scale: 1;
+  min-height: 100vh; background: var(--bg); color: var(--fg);
+  font-family: "Atkinson Hyperlegible", "IBM Plex Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+}
+@media (prefers-color-scheme: dark) {
+  .tracker:not([data-theme="light"]) {
+    --bg: #141815; --panel: #1c211d; --panel-2: #232925; --fg: #ebeee9; --muted: #a3ada6; --line: #333b35;
+    --accent: #6fcaa7; --accent-soft: #1e3a30; --accent-ink: #0f1512; --warm: #e8a062; --warm-soft: #3b2a1b;
+    --bad: #ef8b8b; --bad-soft: #3d2222; color-scheme: dark;
+  }
+}
+.tracker .wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
+.tracker h1, .tracker h2, .tracker h3 { margin: 0; }
+.tracker h3 { font-size: 1rem; margin-bottom: 8px; }
+.tracker p { font-size: inherit; margin: 6px 0; }
+.tracker .muted { color: var(--muted); font-size: .85rem; }
+.tracker a { color: var(--accent); }
+.tracker button { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); padding: 9px 14px; font-size: .9rem; }
+.tracker button:hover:enabled { border-color: var(--accent); }
+.tracker button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.tracker button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.tracker input:not([type=checkbox]), .tracker select, .tracker textarea { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; width: 100%; }
+.tracker input[type=checkbox] { accent-color: var(--accent); }
+.tracker label { display: grid; gap: 4px; font-size: .82rem; color: var(--muted); }
+.tracker label.check-inline { display: flex; align-items: center; gap: 8px; align-self: end; }
+.tracker .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.tracker .brand { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.tracker .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.tracker .spacer { flex: 1; }
+.tracker .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel-2); }
+.tracker .seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+.tracker .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.tracker .pill { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: .74rem; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tracker .pill.warm { background: var(--warm-soft); color: var(--warm); }
+.tracker .pill.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.tracker .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tracker .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tracker .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.tracker .flag { padding: 10px 12px; border-radius: 10px; background: var(--warm-soft); color: var(--warm); }
+.tracker .flag.ok { background: var(--accent-soft); color: var(--accent); }
+.tracker .flag.bad { background: var(--bad-soft); color: var(--bad); }
+
+/* Home */
+.tracker .home { display: grid; gap: 22px; justify-items: center; text-align: center; padding: 28px 0; }
+.tracker .home.contrast { --muted: var(--fg); --line: var(--fg); }
+.tracker .eyebrow-home { color: var(--accent); letter-spacing: .12em; font-size: calc(.8rem * var(--home-scale)); font-weight: 700; text-transform: uppercase; }
+.tracker .say { font-size: calc(clamp(2.6rem, 9vw, 5rem) * var(--home-scale)); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.tracker .sub { font-size: calc(1.3rem * var(--home-scale)); color: var(--muted); max-width: 34ch; margin: 0; }
+.tracker .sub.small { font-size: calc(1rem * var(--home-scale)); }
+.tracker .dots { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 28px; }
+.tracker .dots i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent); background: transparent; display: inline-block; }
+.tracker .dots i.done { background: var(--accent); }
+.tracker .dots i.active { border-style: dashed; }
+.tracker .timebar { height: 18px; border-radius: 9px; border: 3px solid var(--accent); max-width: 420px; margin: 0 auto; overflow: hidden; }
+.tracker .timebar i { display: block; height: 100%; background: var(--accent); transition: width .3s linear; }
+.tracker .home-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.tracker .big { font-size: calc(1.4rem * var(--home-scale)); padding: 18px 36px; border-radius: 16px; min-width: 200px; }
+.tracker .prefs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* Clinic */
+.tracker .clinic { display: grid; gap: 14px; }
+.tracker .clinic-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.tracker .fields2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.tracker .cam { position: relative; border-radius: 12px; overflow: hidden; background: #e9e2d4; max-width: 100%; }
+.tracker .cam video, .tracker .cam img, .tracker .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tracker .cam .tag { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tracker .cam .tag .pill { background: rgba(255, 255, 255, .85); color: #1f2a24; }
+.tracker .toggles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.tracker .toggles label { display: inline-flex; gap: 4px; align-items: center; }
+.tracker .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+.tracker .stat b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tracker .stat b small { font-size: .9rem; color: var(--muted); }
+.tracker .stat span { color: var(--muted); font-size: .78rem; }
+.tracker .phases { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.tracker .phases span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+.tracker .phases span.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tracker .runtime { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.tracker table.reps { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.tracker .reps th, .tracker .reps td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tracker .reps th { color: var(--muted); font-weight: 600; }
+.tracker .reps .left { text-align: left; }
+.tracker .reps tr[data-quality="review"] td { color: var(--warm); }
+.tracker .reps tr[data-quality="invalid"] td { color: var(--bad); }
+.tracker .reps tr.highlight td { background: var(--accent-soft); }
+.tracker .reps td.actions { display: flex; gap: 8px; align-items: center; }
+.tracker textarea { resize: vertical; }
+@media (max-width: 900px) { .tracker .clinic-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .tracker table.reps { font-size: .78rem; } .tracker .reps th, .tracker .reps td { padding: 5px 4px; } }

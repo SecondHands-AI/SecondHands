@@ -1,0 +1,624 @@
+"""Tracker session: camera frames through a pose backend and the analysis engine.
+
+The WebSocket at `/api/tracker` takes control messages from the UI and streams the
+contract messages back (`pose`, `phase`, `stand`, `rep_event`, `shallow_attempt`,
+`session_summary`). One process owns the camera: a second `start` while a session runs
+is answered with `{"type": "error", "status": 409}`.
+
+Control messages:
+
+- `start {protocol, participant_label, camera_index, thresholds?, preview?}` opens the
+  camera and the pose backend and begins streaming. `thresholds` overrides fields of the
+  protocol's counter thresholds (`SitToStandThresholds`, `SquatThresholds`,
+  `StepTestThresholds`, or `BalanceThresholds`).
+- `set_thresholds {thresholds}` replaces the counter thresholds and invalidates the
+  running attempt: in-flight frames are discarded and counting restarts from zero.
+- `stop` closes the camera, stores the session, and sends the `session_summary`.
+- `mark_baseline` makes the last stored session the baseline for its participant and
+  protocol; `note {text}` stores a clinician note on it.
+
+Perception runs on one worker thread; analysis runs on the event loop. The pose
+backend is selected by `SECONDHANDS_POSE_BACKEND` (default `executorch-xnnpack`) and
+its model file by `SECONDHANDS_POSE_MODEL` (default
+`artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte`). The NPU backend
+`executorch-qnn-rtmpose` also reads `SECONDHANDS_RTMPOSE_PTE`, `SECONDHANDS_QNN_STREAM_EXE`,
+and `SECONDHANDS_QNN_SDK` (see `perception/executorch_qnn_rtmpose.py`). When
+`SECONDHANDS_VIDEO_SOURCE` names a video file, frames come from that file at its own
+frame rate instead of the camera (a rehearsal without a camera); the last frame is held
+once the file ends.
+"""
+
+import asyncio
+import base64
+import json
+import os
+from contextlib import suppress
+from dataclasses import asdict, replace
+from datetime import UTC, datetime
+from pathlib import Path
+from time import monotonic_ns, perf_counter_ns
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
+
+from secondhands.analysis.angles import features
+from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer, thresholds_field
+from secondhands.perception.base import Keypoints
+from secondhands.storage.db import SessionStore, validate_role_label
+
+POSE_BACKEND_ENV = "SECONDHANDS_POSE_BACKEND"
+POSE_MODEL_ENV = "SECONDHANDS_POSE_MODEL"
+VIDEO_SOURCE_ENV = "SECONDHANDS_VIDEO_SOURCE"
+DEFAULT_POSE_BACKEND = "executorch-xnnpack"
+POSE_INTERVAL_MS = 66  # about 15 Hz
+PREVIEW_INTERVAL_MS = 200  # about 5 Hz when the UI asks for frames
+PREVIEW_WIDTH = 480
+ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
+    origin.strip()
+    for origin in os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+}  # extra browser origins, e.g. the tailnet-only `tailscale serve` address
+
+
+class VideoFileSource:
+    """Frames from a video file on the file's own clock, like a live camera.
+
+    Reading waits until the next frame is due; when perception falls behind, the frames
+    the clock has passed are skipped, so timings match the recorded motion. The last
+    frame is held once the file ends.
+    """
+
+    def __init__(self, path: Path):
+        import cv2
+
+        if not path.is_file():
+            raise RuntimeError(f"Video source does not exist: {path}")
+        self._capture = cv2.VideoCapture(str(path))
+        if not self._capture.isOpened():
+            raise RuntimeError("Cannot open the video source")
+        self._fps = self._capture.get(cv2.CAP_PROP_FPS) or 30.0
+        self._start = monotonic_ns() / 1e9
+        self._index = 0
+        self._last = None
+
+    def read(self):
+        from time import sleep
+
+        import cv2
+
+        due = self._start + self._index / self._fps
+        now = monotonic_ns() / 1e9
+        if now < due:
+            sleep(due - now)
+            now = due
+        target = int((now - self._start) * self._fps)
+        while self._index < target:  # drop frames the clock has passed
+            self._capture.grab()
+            self._index += 1
+        ok, bgr = self._capture.read()
+        self._index += 1
+        if ok:
+            self._last = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        elif self._last is None:
+            raise RuntimeError("Cannot read a frame from the video source")
+        return self._last
+
+    def __exit__(self, *args):
+        self._capture.release()
+
+
+def pose_model_path() -> Path:
+    from secondhands.perception.executorch_xnnpack import DEFAULT_MODEL_PATH
+
+    return Path(os.environ.get(POSE_MODEL_ENV) or DEFAULT_MODEL_PATH)
+
+
+class PoseCameraBackend:
+    """The real camera plus the configured pose backend, all on the worker thread.
+
+    `frame()` returns `(keypoints or None, captured_ms, image_size, preview)`, where
+    `preview` is a base64 JPEG when `preview=True` and at most every
+    `PREVIEW_INTERVAL_MS`, else `None`.
+    """
+
+    def __init__(self, preview: bool = False):
+        self.preview = preview
+        self.camera = None
+        self.pose = None
+        self.runtime = "unavailable"
+        self.model = "unavailable"
+        self._last_preview_ms = -PREVIEW_INTERVAL_MS
+
+    def open(self, index: int) -> float:
+        from secondhands.capture.camera import Camera
+        from secondhands.perception.base import load_backend
+
+        name = os.environ.get(POSE_BACKEND_ENV) or DEFAULT_POSE_BACKEND
+        options: dict[str, Any] = {}
+        if name == "executorch-xnnpack":
+            options["model_path"] = pose_model_path()
+        elif name == "executorch-qnn-rtmpose":
+            # The RTMPose backend reads SECONDHANDS_RTMPOSE_PTE, SECONDHANDS_QNN_STREAM_EXE,
+            # and SECONDHANDS_QNN_SDK itself; SECONDHANDS_POSE_MODEL overrides the .pte.
+            if os.environ.get(POSE_MODEL_ENV):
+                options["pte_path"] = Path(os.environ[POSE_MODEL_ENV])
+        elif os.environ.get(POSE_MODEL_ENV):
+            options["bundle_path"] = Path(os.environ[POSE_MODEL_ENV])
+        start = perf_counter_ns()
+        self.pose = load_backend(name, **options)
+        load_ms = (perf_counter_ns() - start) / 1e6
+        self.runtime, self.model = self.pose.runtime, self.pose.model
+        try:
+            source = os.environ.get(VIDEO_SOURCE_ENV)
+            self.camera = VideoFileSource(Path(source)) if source else Camera(index).__enter__()
+        except BaseException:
+            self.pose.close()
+            self.pose = None
+            raise
+        return load_ms
+
+    def frame(self):
+        rgb = self.camera.read()
+        captured_ms = monotonic_ns() // 1_000_000
+        keypoints = self.pose.infer(rgb)
+        height, width = rgb.shape[:2]
+        preview = None
+        if self.preview and captured_ms - self._last_preview_ms >= PREVIEW_INTERVAL_MS:
+            import cv2
+
+            self._last_preview_ms = captured_ms
+            small = rgb
+            if width > PREVIEW_WIDTH:
+                small = cv2.resize(rgb, (PREVIEW_WIDTH, round(height * PREVIEW_WIDTH / width)))
+            ok, encoded = cv2.imencode(
+                ".jpg", cv2.cvtColor(small, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 70]
+            )
+            if ok:
+                preview = base64.b64encode(encoded).decode("ascii")
+        return keypoints, captured_ms, (width, height), preview
+
+    def close(self) -> None:
+        if self.camera is not None:
+            with suppress(Exception):
+                self.camera.__exit__(None, None, None)
+            self.camera = None
+        if self.pose is not None:
+            with suppress(Exception):
+                self.pose.close()
+            self.pose = None
+
+
+def thresholds_for(protocol: Protocol, overrides: dict[str, Any] | None) -> Protocol:
+    """A protocol with its counter thresholds replaced by validated overrides."""
+    if not overrides:
+        return protocol
+    if not isinstance(overrides, dict):
+        raise ValueError("Thresholds must be an object")
+    field = thresholds_field(protocol)
+    current = getattr(protocol, field)
+    allowed = asdict(current)
+    clean: dict[str, Any] = {}
+    for key, value in overrides.items():
+        if key not in allowed:
+            raise ValueError(f"Unknown threshold {key!r}")
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            raise ValueError(f"Threshold {key!r} must be a number")
+        clean[key] = type(allowed[key])(value)
+    return replace(protocol, **{field: replace(current, **clean)})
+
+
+def protocol_description(protocol: Protocol) -> dict[str, Any]:
+    field = thresholds_field(protocol)
+    return {
+        "id": protocol.name,
+        "exercise": protocol.exercise,
+        "counter": protocol.counter,
+        "variant": protocol.variant or None,
+        "target_reps": protocol.target_reps,
+        "window_s": protocol.window_s,
+        "threshold_s": protocol.threshold_s,
+        "thresholds": asdict(getattr(protocol, field)),
+    }
+
+
+def new_session_id() -> str:
+    now = datetime.now(UTC)
+    return f"s-{now.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}"
+
+
+class TrackerSession:
+    """One participant's attempt at one protocol. State lives on the event loop."""
+
+    def __init__(
+        self,
+        protocol_id: str,
+        participant_label: str,
+        *,
+        thresholds: dict[str, Any] | None = None,
+        baseline: dict[str, Any] | None = None,
+        runtime: str = "unknown",
+        model: str = "unknown",
+    ):
+        if protocol_id not in PROTOCOLS:
+            raise ValueError(f"Unknown protocol; choose one of {', '.join(sorted(PROTOCOLS))}")
+        self.id = new_session_id()
+        self.version = 1
+        self.running = True
+        self.participant_label = validate_role_label(participant_label)
+        self.base_protocol = PROTOCOLS[protocol_id]
+        self.protocol = thresholds_for(self.base_protocol, thresholds)
+        self.baseline = baseline
+        self.runtime, self.model = runtime, model
+        self.started_at = datetime.now(UTC).isoformat(timespec="seconds")
+        self.frame_id = 0
+        self.last_pose_ms: float | None = None
+        self.analyzer = self._new_analyzer()
+
+    def _new_analyzer(self) -> SessionAnalyzer:
+        return SessionAnalyzer(self.protocol, self.id, baseline=self.baseline)
+
+    @property
+    def token(self):
+        return self.id, self.version
+
+    @property
+    def thresholds(self) -> dict[str, Any]:
+        return protocol_description(self.protocol)["thresholds"]
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "session_id": self.id,
+            "version": self.version,
+            "protocol": self.protocol.name,
+            "exercise": self.protocol.exercise,
+            "variant": self.protocol.variant or None,
+            "participant_label": self.participant_label,
+            "target_reps": self.protocol.target_reps,
+            "window_s": self.protocol.window_s,
+            "target_s": self.protocol.threshold_s,
+            "thresholds": self.thresholds,
+            "runtime": self.runtime,
+            "model": self.model,
+            "baseline": self.baseline,
+        }
+
+    def set_thresholds(self, overrides: dict[str, Any]) -> dict[str, Any]:
+        """Replace the thresholds and restart the attempt; stale frames are discarded."""
+        self.protocol = thresholds_for(self.base_protocol, overrides)
+        self.version += 1
+        self.last_pose_ms = None
+        self.analyzer = self._new_analyzer()
+        return {"type": "thresholds", "attempt_reset": True, **self.status()}
+
+    def stop(self) -> None:
+        self.running = False
+        self.version += 1
+
+    def accept(self, token, keypoints: Keypoints | None, captured_ms, image_size, preview):
+        """Messages for one frame, or `None` when the frame belongs to an older attempt."""
+        if not self.running or token != self.token:
+            return None
+        self.frame_id += 1
+        events = self.analyzer.push(keypoints, captured_ms)
+        messages: list[dict[str, Any]] = []
+        if self.last_pose_ms is None or captured_ms - self.last_pose_ms >= POSE_INTERVAL_MS:
+            self.last_pose_ms = captured_ms
+            messages.append(self.pose_message(keypoints, captured_ms, image_size, preview))
+        for event in events:
+            messages.append({**event, "version": self.version})
+        return messages
+
+    def pose_message(self, keypoints, captured_ms, image_size, preview) -> dict[str, Any]:
+        sample = features(keypoints, self.analyzer.min_confidence)
+        angles = {
+            name: round(sample[name], 1) if sample[name] is not None else None
+            for name in ("left_knee", "right_knee", "trunk_lean")
+        }
+        angles["leg_drop"] = (
+            round(sample["leg_drop"], 3) if sample["leg_drop"] is not None else None
+        )
+        message: dict[str, Any] = {
+            "type": "pose",
+            "session_id": self.id,
+            "version": self.version,
+            "frame_id": self.frame_id,
+            "captured_ms": captured_ms,
+            "inference_ms": round(keypoints.inference_ms, 1) if keypoints else None,
+            "runtime": self.runtime,
+            "model": self.model,
+            "keypoints": None,
+            "image_size": list(image_size),
+            "angles": angles,
+            "phase": self.analyzer.counter.state,
+            "rep": len(self.analyzer.stands)
+            if self.analyzer.signal == "leg_drop"
+            else self.analyzer.counter.reps,
+            "person_confidence": 0.0,
+        }
+        if keypoints is not None:
+            message.update(
+                {
+                    "keypoints": [
+                        [round(x, 4), round(y, 4), round(c, 3)] for x, y, c in keypoints.joints
+                    ],
+                    "person_confidence": round(keypoints.person_confidence, 3),
+                    "box": [round(v, 4) for v in keypoints.box] if keypoints.box else None,
+                    "lock": keypoints.lock,
+                }
+            )
+        if preview:
+            message["preview"] = "data:image/jpeg;base64," + preview
+        return message
+
+    def summary(self) -> dict[str, Any]:
+        summary = self.analyzer.summary()
+        summary.update(
+            {
+                "participant_label": self.participant_label,
+                "runtime": self.runtime,
+                "model": self.model,
+                "thresholds": self.thresholds,
+                "version": self.version,
+            }
+        )
+        return summary
+
+
+def _resources_message() -> dict[str, Any] | None:
+    try:
+        import psutil
+    except ImportError:
+        return None
+    process = psutil.Process()
+    return {
+        "type": "resources",
+        "cpu_percent": psutil.cpu_percent(interval=None),
+        "process_cpu_percent": process.cpu_percent(interval=None),
+        "process_rss_mb": round(process.memory_info().rss / 1_048_576, 1),
+    }
+
+
+def register_tracker(
+    app: FastAPI,
+    *,
+    camera_owner: asyncio.Lock,
+    backend_factory=PoseCameraBackend,
+    store: SessionStore,
+    resources: bool = True,
+) -> None:
+    """Add the tracker WebSocket and the sessions endpoints to an existing app."""
+
+    @app.get("/api/protocols")
+    def protocols():
+        return [protocol_description(protocol) for protocol in PROTOCOLS.values()]
+
+    @app.get("/api/tracker/status")
+    def tracker_status():
+        return {"busy": camera_owner.locked()}
+
+    @app.get("/api/sessions")
+    def list_sessions():
+        return store.list_sessions()
+
+    @app.get("/api/sessions/{session_id}")
+    def get_session(session_id: str):
+        record = store.get_session(session_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Unknown session")
+        return record
+
+    @app.get("/api/sessions/{session_id}/export")
+    def export_session(session_id: str):
+        record = store.export_session(session_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Unknown session")
+        headers = {"Content-Disposition": f'attachment; filename="{session_id}.json"'}
+        return JSONResponse(record, headers=headers)
+
+    @app.post("/api/sessions/{session_id}/baseline")
+    def post_baseline(session_id: str):
+        try:
+            return store.mark_baseline(session_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Unknown session") from None
+
+    @app.post("/api/sessions/{session_id}/note")
+    async def post_note(session_id: str, body: dict):
+        try:
+            if not store.set_note(session_id, body.get("note", "")):
+                raise HTTPException(status_code=404, detail="Unknown session")
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        return {"ok": True}
+
+    @app.websocket("/api/tracker")
+    async def tracker_socket(ws: WebSocket):
+        if ws.headers.get("origin") not in ALLOWED_ORIGINS:
+            await ws.close(code=1008)
+            return
+        await ws.accept()
+        from concurrent.futures import ThreadPoolExecutor
+
+        executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="secondhands-tracker")
+        loop = asyncio.get_running_loop()
+        session: TrackerSession | None = None
+        backend = None
+        producer: asyncio.Task | None = None
+        monitor: asyncio.Task | None = None
+        owns_camera = False
+        last_stored: str | None = None
+        send_lock = asyncio.Lock()
+
+        async def send(payload):
+            async with send_lock:
+                await asyncio.wait_for(ws.send_json(payload), timeout=5)
+
+        async def error(message, *, fatal=False, status=400):
+            with suppress(Exception):
+                await send({"type": "error", "fatal": fatal, "status": status, "message": message})
+
+        async def stream(current: TrackerSession):
+            try:
+                while current.running:
+                    token = current.token
+                    result = await loop.run_in_executor(executor, backend.frame)
+                    messages = current.accept(token, *result)
+                    for message in messages or ():
+                        await send(message)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                current.stop()
+                await error(
+                    "Camera processing stopped. Check camera access and the pose model.",
+                    fatal=True,
+                    status=500,
+                )
+                with suppress(Exception):
+                    await ws.close(code=1011)
+
+        async def monitor_resources():
+            try:
+                while True:
+                    message = _resources_message()
+                    if message is None:
+                        return
+                    await send(message)
+                    await asyncio.sleep(1)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                return
+
+        async def finish(store_session: bool):
+            nonlocal backend, session, owns_camera, producer, monitor, last_stored
+            current = session
+            if current:
+                current.stop()
+            tasks = [task for task in (producer, monitor) if task]
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                # Cancelled children surface as results here, not as CancelledError.
+                await asyncio.gather(*tasks, return_exceptions=True)
+            producer = monitor = None
+            session = None
+            summary = None
+            if current and store_session:
+                summary = current.summary()
+                last_stored = store.save_session(
+                    summary,
+                    participant_label=current.participant_label,
+                    thresholds=current.thresholds,
+                    events=current.analyzer.events,
+                    started_at=current.started_at,
+                    runtime=current.runtime,
+                    model=current.model,
+                )
+                summary["stored"] = True
+            if backend:
+                await asyncio.shield(loop.run_in_executor(executor, backend.close))
+                backend = None
+            if owns_camera:
+                camera_owner.release()
+                owns_camera = False
+            return summary
+
+        try:
+            while True:
+                timeout = None if session else 300
+                raw = await asyncio.wait_for(ws.receive_text(), timeout=timeout)
+                if len(raw) > 8192:
+                    await ws.close(code=1009)
+                    break
+                try:
+                    message = json.loads(raw)
+                    if not isinstance(message, dict):
+                        raise ValueError("Expected a command object")
+                    command = message.get("type")
+                    if command == "start":
+                        if session or camera_owner.locked():
+                            await error("Camera busy: another session is running.", status=409)
+                            continue
+                        index = message.get("camera_index", 0)
+                        if type(index) is not int or not 0 <= index <= 10:
+                            raise ValueError("Camera index must be an integer from 0 to 10")
+                        protocol_id = str(message.get("protocol", "cs-30"))
+                        label = message.get("participant_label", "P-A")
+                        overrides = message.get("thresholds")
+                        if protocol_id not in PROTOCOLS:
+                            raise ValueError("Unknown protocol")
+                        validate_role_label(label)
+                        thresholds_for(PROTOCOLS[protocol_id], overrides)
+                        await camera_owner.acquire()
+                        owns_camera = True
+                        backend = backend_factory(preview=bool(message.get("preview", False)))
+                        try:
+                            load_ms = await loop.run_in_executor(executor, backend.open, index)
+                        except Exception as exc:
+                            await finish(False)
+                            await error(
+                                "Cannot start the tracker. Check the camera index, camera "
+                                f"access, and the pose model ({POSE_MODEL_ENV}): "
+                                f"{type(exc).__name__}",
+                                status=503,
+                            )
+                            continue
+                        session = TrackerSession(
+                            protocol_id,
+                            label,
+                            thresholds=overrides,
+                            baseline=store.baseline_for(label, protocol_id),
+                            runtime=getattr(backend, "runtime", "unknown"),
+                            model=getattr(backend, "model", "unknown"),
+                        )
+                        await send(
+                            {
+                                "type": "started",
+                                "model_load_ms": round(load_ms, 1),
+                                **session.status(),
+                            }
+                        )
+                        producer = asyncio.create_task(stream(session))
+                        if resources:
+                            monitor = asyncio.create_task(monitor_resources())
+                    elif command == "stop":
+                        summary = await finish(True)
+                        if summary:
+                            await send(summary)
+                        await send({"type": "stopped", "session_id": last_stored})
+                    elif command == "set_thresholds":
+                        if not session or not session.running:
+                            raise ValueError("Start a session first")
+                        await send(session.set_thresholds(message.get("thresholds") or {}))
+                    elif command == "mark_baseline":
+                        if not last_stored:
+                            raise ValueError("Stop a session before marking it as the baseline")
+                        baseline = store.mark_baseline(last_stored)
+                        await send({"type": "baseline", "session_id": last_stored, **baseline})
+                    elif command == "note":
+                        if not last_stored:
+                            raise ValueError("Stop a session before adding a note")
+                        store.set_note(last_stored, str(message.get("text", "")))
+                        await send({"type": "noted", "session_id": last_stored})
+                    elif command == "ping":
+                        await send({"type": "pong"})
+                    else:
+                        raise ValueError("Unknown command")
+                except (ValueError, TypeError, KeyError) as exc:
+                    await error(f"Command rejected: {exc}")
+        except (TimeoutError, WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            # A cancelled handler (test harness, server shutdown) must still store the
+            # session, close the camera, and release the owner lock, so the cleanup runs
+            # as its own task and is shielded from the cancellation.
+            cleanup = asyncio.ensure_future(finish(True))
+            try:
+                await asyncio.shield(cleanup)
+            except asyncio.CancelledError:
+                pass
+            with suppress(Exception):
+                await ws.close()
+            executor.shutdown(wait=False, cancel_futures=True)

@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { attemptComplete, instructionFor, isTimedProtocol, progressFor, targetReps } from './messages'
+import type { TrackerControls } from './useTrackerSession'
+import type { StartOptions } from './types'
+
+interface Props { controls: TrackerControls; options: StartOptions }
+
+function readPreference(key: string): boolean {
+  try { return localStorage.getItem(key) === 'true' } catch { return false }
+}
+
+/**
+ * The view for the person exercising: one instruction at a time, progress as dots, no
+ * numbers. Every instruction comes from `instructionFor`, the mapping table in
+ * `messages.ts`; the view never recomputes anything from keypoints.
+ */
+export default function HomeView({ controls, options }: Props) {
+  const { state, start, stop } = controls
+  const instruction = instructionFor(state, options.protocol)
+  const [bigText, setBigText] = useState(() => readPreference('sh-tracker-big-text'))
+  const [readAloud, setReadAloud] = useState(() => readPreference('sh-tracker-read-aloud'))
+  const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
+  useEffect(() => {
+    try {
+      localStorage.setItem('sh-tracker-big-text', String(bigText))
+      localStorage.setItem('sh-tracker-read-aloud', String(readAloud))
+      localStorage.setItem('sh-tracker-contrast', String(contrast))
+    } catch { /* preferences are a convenience only */ }
+  }, [bigText, readAloud, contrast])
+  useEffect(() => {
+    if (!readAloud || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    try {
+      window.speechSynthesis.cancel()
+      const utterance = new SpeechSynthesisUtterance(instruction.text)
+      utterance.rate = 0.9
+      window.speechSynthesis.speak(utterance)
+    } catch { /* speech is optional */ }
+  }, [instruction.text, readAloud])
+
+  const running = state.connection === 'running' || state.connection === 'connecting'
+  const target = targetReps(state)
+  const dots = target ?? Math.max(state.reps, 0)
+  const complete = attemptComplete(state)
+  const timed = isTimedProtocol(state)
+  return <section className={`home${contrast ? ' contrast' : ''}`} style={{ '--home-scale': bigText ? 1.25 : 1 } as React.CSSProperties}>
+    <p className="eyebrow-home">{running ? 'We can see you' : 'Ready when you are'}</p>
+    <h1 className="say" aria-live="assertive">{instruction.text}</h1>
+    <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
+    {timed
+      ? <div className="timebar" role="img" aria-label={complete ? 'Finished' : 'Time so far'}><i style={{ width: `${Math.round(progressFor(state) * 100)}%` }} /></div>
+      : <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>
+        {Array.from({ length: dots }, (_, i) => <i key={i} className={i < state.reps ? 'done' : ''} />)}
+        {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
+      </div>}
+    {state.error && <p className="flag bad" role="alert">{state.error}</p>}
+    <div className="home-actions">
+      {!running && <button type="button" className="big primary" onClick={() => start(options)}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>}
+      {running && <button type="button" className="big" onClick={stop}>I need a break</button>}
+      {running && <button type="button" className="big" onClick={stop}>Stop for today</button>}
+    </div>
+    <p className="sub small">If you feel dizzy or unsteady, sit down and press <b>I need a break</b>. Nothing is recorded or sent anywhere.</p>
+    <div className="prefs">
+      <button type="button" aria-pressed={bigText} onClick={() => setBigText(!bigText)}>Bigger text</button>
+      <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
+      <button type="button" aria-pressed={contrast} onClick={() => setContrast(!contrast)}>More contrast</button>
+    </div>
+    <p className="sub small">Your clinician sees the details in the Clinic view. You only see what to do next.</p>
+  </section>
+}

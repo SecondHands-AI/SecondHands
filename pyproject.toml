@@ -20,6 +20,10 @@ dashboard = [
     "uvicorn>=0.34,<1",
     "websockets>=14,<17",
 ]
+pose = [
+    "executorch==1.5.1",
+    "ultralytics>=8.4,<9",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]

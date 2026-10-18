@@ -2,20 +2,47 @@
 
 import asyncio
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from secondhands.storage.db import SessionStore
+
 from .backend import CameraBackend
 from .session import DashboardSession
+from .tracker import PoseCameraBackend, register_tracker
 
-ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
+    origin.strip()
+    for origin in os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+}  # extra browser origins, e.g. the tailnet-only `tailscale serve` address
 
 
-def create_app(backend_factory=CameraBackend):
+def create_app(
+    backend_factory=CameraBackend,
+    *,
+    tracker_backend_factory=PoseCameraBackend,
+    db_path=None,
+    store=None,
+    resources=True,
+):
+    """The dashboard socket and the tracker socket share one camera owner lock.
+
+    `db_path` defaults to `SECONDHANDS_DB_PATH` or `data/secondhands.sqlite`; tests pass
+    a temporary path and a fake `tracker_backend_factory`.
+    """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     camera_owner = asyncio.Lock()
+    register_tracker(
+        app,
+        camera_owner=camera_owner,
+        backend_factory=tracker_backend_factory,
+        store=store or SessionStore(db_path),
+        resources=resources,
+    )
 
     @app.get("/api/health")
     def health():

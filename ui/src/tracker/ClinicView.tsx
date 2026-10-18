@@ -1,0 +1,162 @@
+import { useEffect, useState } from 'react'
+import Overlay from './Overlay'
+import RepTable from './RepTable'
+import SessionList from './SessionList'
+import ThresholdEditor from './ThresholdEditor'
+import { allFlags, formatSeconds, isTimedProtocol, median, metricsFor, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
+import type { TrackerControls } from './useTrackerSession'
+import type { ProtocolInfo, StartOptions } from './types'
+
+interface Props {
+  controls: TrackerControls
+  options: StartOptions
+  setOptions: (options: StartOptions) => void
+  protocols: ProtocolInfo[]
+}
+
+const PHASES: Record<string, string[]> = {
+  chair_stand: ['seated', 'rising', 'standing', 'sitting'],
+  squat: ['standing', 'down', 'bottom', 'up'],
+  step_test: ['ready', 'stepping', 'resting', 'done'],
+  'balance-sbs': ['ready', 'holding', 'done'],
+  balance: ['ready_right', 'holding_right', 'ready_left', 'holding_left', 'done'],
+}
+
+/** The clinician's view: overlay, measurements, per-rep table, flags, thresholds, baseline, notes, sessions. */
+export default function ClinicView({ controls, options, setOptions, protocols }: Props) {
+  const { state, start, stop, setThresholds, markBaseline, note } = controls
+  const running = state.connection === 'running'
+  const busy = running || state.connection === 'connecting' || state.connection === 'stopping'
+  const protocol = protocols.find(p => p.id === options.protocol) ?? null
+  const thresholds = state.session?.thresholds ?? options.thresholds ?? protocol?.thresholds ?? null
+  const exercise = state.session?.exercise ?? protocol?.exercise ?? 'chair_stand'
+  const rows = repRows(state)
+  const quality = qualityStatus(state)
+  const flags = allFlags(state)
+  const target = targetReps(state) ?? protocol?.target_reps ?? null
+  const liveMedian = median(state.inferenceMs)
+  const [noteText, setNoteText] = useState('')
+  const [noteSaved, setNoteSaved] = useState('')
+  useEffect(() => { setNoteText(''); setNoteSaved('') }, [state.lastStoredId])
+  const saveNote = () => {
+    if (!state.lastStoredId) return
+    note(noteText)
+    fetch(`/api/sessions/${state.lastStoredId}/note`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note: noteText }) })
+      .then(response => setNoteSaved(response.ok ? 'Note saved.' : 'Note not saved.'))
+      .catch(() => setNoteSaved('Note sent over the session socket.'))
+  }
+  const baseline = state.summary?.baseline ?? state.baseline
+  const delta = state.summary?.baseline_delta
+  const score = state.summary?.score as Record<string, unknown> | undefined
+  const timed = isTimedProtocol(state) || protocol?.exercise === 'step_test' || protocol?.exercise === 'balance'
+  const metrics = timed ? metricsFor(state) : []
+  const phaseKey = exercise === 'balance' && (state.session?.variant ?? protocol?.variant) === 'side-by-side' ? 'balance-sbs' : exercise
+
+  return <section className="clinic">
+    <div className="card controls-card">
+      <div className="fields2">
+        <label>Participant (role label)<input value={options.participant_label} disabled={busy} maxLength={32}
+          onChange={e => setOptions({ ...options, participant_label: e.target.value })} /></label>
+        <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined })}>
+          {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : p.window_s && p.exercise === 'step_test' ? ` · ${p.window_s} s` : p.threshold_s && p.exercise === 'balance' ? ` · hold ${p.threshold_s} s` : ''}</option>)}
+        </select></label>
+        <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
+          onChange={e => setOptions({ ...options, camera_index: Number(e.target.value) })} /></label>
+        <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
+          onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>
+      </div>
+      <div className="row">
+        <div className="actions">
+          <button type="button" className="primary" disabled={busy} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
+          <button type="button" disabled={!running} onClick={stop}>Stop and save</button>
+          <button type="button" disabled={!state.lastStoredId || running} onClick={markBaseline}>Mark last session as baseline</button>
+        </div>
+        <RuntimeBadge state={state} liveMedian={liveMedian} />
+      </div>
+      {state.error && <p className="flag bad" role="alert">{state.error}</p>}
+    </div>
+
+    <div className="clinic-grid">
+      <div className="card">
+        <Overlay pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
+      </div>
+      <div className="card measurements">
+        <div className="row"><h3>{options.protocol} · {exercise.replace('_', ' ')}{state.session ? ` · ${state.session.participant_label}` : ''}</h3>
+          <span className={`pill ${quality === 'pass' ? '' : quality === 'pending' ? 'plain' : 'warm'}`}>quality: {quality}</span></div>
+        {timed
+          ? <div className="stats" aria-label="Measurements">
+            {metrics.map(metric => <div className="stat" key={metric.label}><b>{metric.value}</b><span>{metric.label}</span></div>)}
+            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+          </div>
+          : <div className="stats">
+            <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
+            <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
+            <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
+            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+            <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
+            <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
+          </div>}
+        <div className="phases" aria-label="Phase">
+          {(PHASES[phaseKey] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase.replace('_', ' ')}</span>)}
+        </div>
+        <p className={`flag ${flags.length ? '' : 'ok'}`}>
+          <b>{flags.length ? `Flags: ${flags.join(', ')}` : running ? 'No flags so far' : 'Waiting to start.'}</b>
+          {' '}{state.cue || (state.shallowAttempts ? `${state.shallowAttempts} shallow attempt(s) not counted.` : '')}
+        </p>
+        {state.summary && timed && <p className="muted">
+          Summary: {metrics.map(metric => `${metric.label} ${metric.value}`).join(', ')}, quality {state.summary.quality}.
+          {score && 'reference' in score ? ` Reference: ${String((score.reference as Record<string, unknown>).comparison ?? (score.reference as Record<string, unknown>).classification)}.` : ''}
+        </p>}
+        {state.summary && !timed && <p className="muted">
+          Summary: {state.summary.reps} reps, median cycle {formatSeconds(state.summary.median_rep_ms)}, form {state.summary.form_score ?? '—'},
+          {score && 'total_s' in score ? ` 5xSTS total ${String(score.total_s)} s${score.above_threshold ? ' (above threshold)' : ''},` : ''}
+          {score && 'window_s' in score ? ` CS-30 stands in window ${String(score.reps)},` : ''} quality {state.summary.quality}.
+        </p>}
+        <h3>Against baseline{baseline?.recorded ? ` · ${baseline.recorded}` : ''}</h3>
+        {baseline ? <div className="stats">
+          <div className="stat"><b>{baseline.reps ?? '—'} → {state.summary?.reps ?? state.reps}</b><span>reps{delta ? ` (${delta.reps >= 0 ? '+' : ''}${delta.reps})` : ''}</span></div>
+          <div className="stat"><b>{baseline.total_s ?? '—'} → {score && 'total_s' in score ? String(score.total_s) : '—'}</b><span>total s</span></div>
+          <div className="stat"><b>{baseline.form_score ?? '—'} → {state.summary?.form_score ?? '—'}</b><span>form score</span></div>
+        </div> : <p className="muted">No baseline for this participant and protocol yet. Stop a session, then mark it as the baseline.</p>}
+      </div>
+    </div>
+
+    <div className="card">
+      <h3>Per-rep detail</h3>
+      <RepTable rows={rows} />
+    </div>
+
+    <div className="clinic-grid">
+      <div className="card">
+        <h3>Thresholds · {options.protocol}</h3>
+        <ThresholdEditor thresholds={thresholds} running={running}
+          onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
+      </div>
+      <div className="card">
+        <h3>Clinician note</h3>
+        <textarea rows={4} value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Chair with arms, hands on lap, adapted reps…" disabled={!state.lastStoredId} />
+        <div className="row">
+          <button type="button" disabled={!state.lastStoredId} onClick={saveNote}>Save note to last session</button>
+          <span className="muted">{noteSaved || (state.lastStoredId ? `Session ${state.lastStoredId}` : 'Stop a session to attach a note.')}</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="card">
+      <SessionList refreshKey={state.lastStoredId ?? ''} highlight={state.lastStoredId} />
+    </div>
+  </section>
+}
+
+function RuntimeBadge({ state, liveMedian }: { state: TrackerControls['state']; liveMedian: number | null }) {
+  const runtime = state.session?.runtime ?? state.summary?.runtime ?? 'service idle'
+  const model = state.session?.model ?? state.summary?.model ?? ''
+  const medianMs = state.summary?.median_inference_ms ?? liveMedian
+  return <span className="runtime" aria-label="Runtime">
+    <span className="pill">{runtime}{model ? ` · ${model}` : ''}</span>
+    <span className="pill plain">{medianMs == null ? 'inference — ms' : `inference ${medianMs.toFixed(1)} ms median`}</span>
+    {state.resources && <span className="pill plain" title="Process CPU and resident memory">
+      cpu {Math.round(state.resources.process_cpu_percent)}% · {Math.round(state.resources.process_rss_mb)} MB
+    </span>}
+  </span>
+}

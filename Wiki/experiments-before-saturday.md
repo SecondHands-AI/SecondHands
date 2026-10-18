@@ -85,6 +85,40 @@ Ultralytics prediction through both runtimes found four people. Three matched by
 
 This verifies that the Ultralytics pose export to ExecuTorch works with the hackathon's ExecuTorch version and that the exported graph matches PyTorch numerically. It does not establish pose accuracy on team participants, exercise recognition, Mac or Windows execution, emulated x64 performance on the Snapdragon laptop, or Qualcomm NPU delegation. The FP32 XNNPACK artifact is a CPU baseline. Commands are in [the runbook](runbooks/mac-and-snapdragon-development.md#run-the-yolo-pose-executorch-export-check); [the tech stack](design/tech-stack.md#perception-pose-estimation) explains the model's role.
 
+## Tier 0 setup rehearsal on Windows x64 observation
+
+On 2026-10-17, the laptop steward's Intel x64 workstation (Windows 11 Enterprise 10.0.26200, Intel Xeon W-10855M with 12 logical processors, 64 GB RAM, Windows PowerShell 5.1) ran [`scripts/laptop-setup.ps1`](../scripts/laptop-setup.ps1) with `-NoPersist` into a disposable folder, as a rehearsal of [brief B6](design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop) before the Snapdragon laptop. Starting from Git alone, the script installed uv 0.13.1, a uv-managed x64 CPython 3.12.15, just 1.59.0, and Bun 1.4.3, cloned the branch, and completed `uv sync --locked --extra vision --extra dashboard` in 24 seconds (NumPy 2.5.4, OpenCV 4.14.0, MediaPipe 0.10.35, FastAPI 0.143.3). `just test-vision` passed with 38 passed and 1 skipped in 3.7 seconds, the first run of the Python tests through the justfile's PowerShell shell on Windows.
+
+`just smoke-executorch` passed in 117 seconds including its environment build: an `XnnpackBackend` delegate, 12 samples, maximum absolute error about `8.9e-8`, ExecuTorch 1.5.1 and PyTorch 2.14.1 on Windows AMD64. `just smoke-yolo-pose-executorch` passed in 154 seconds including a 47-second export: the same 11,694,668-byte `model.pte` as the Linux container, output shape `(1, 56, 8400)`, maximum absolute difference about `2.8e-3` and median relative difference about `1.7e-7` against PyTorch, four people found by both runtimes, three matched with 37 keypoints compared and a maximum difference of 27.1 pixels, with Ultralytics 8.4.181 and CPU-only PyTorch 2.14.1+cpu. Timings on this workstation: median raw ExecuTorch forward 140.2 ms over ten repeats; median Ultralytics prediction 56.2 ms for PyTorch and 135.4 ms for the exported model. `bun install --cwd ui --frozen-lockfile` completed in 11 seconds. The summary JSON and every command's output were kept in the run folder, outside Git.
+
+This verifies that both lock files resolve and run on Windows x64 under an x64 Python 3.12 and that the setup script works end to end on an x64 machine, which is the configuration the laptop emulates. It establishes nothing about the Snapdragon laptop itself: emulated performance, memory, the camera, and NPU delegation remain unmeasured there. The forward-pass times are a property of this workstation, not of the export, and are slower than the Linux container's 34 ms; the laptop measurement is the one the plan needs. Commands and flags are in [the runbook](runbooks/mac-and-snapdragon-development.md#set-up-tier-0-on-the-snapdragon-laptop); the status is under [SH-T-051](plan.md#workstream-b--laptop-and-environments).
+
+## Tier 0 on the Snapdragon laptop observation
+
+On the night of 2026-10-17 (Pacific), the steward's Mac ran the Tier 0 steps of [brief B6](design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop) on the hackathon laptop over Tailscale SSH, following [the access procedure](runbooks/mac-and-snapdragon-development.md#access-the-snapdragon-laptop-over-tailscale). Observed machine: Dell Latitude 7455, Snapdragon X Elite X1E80100 with 12 cores, 31.6 GB RAM, Windows 11 build 10.0.26200.9711 ARM64, 307 GB free. Git, uv 0.13.1, `just`, Node, and an x64 CPython 3.12.15 managed by uv were already installed under the steward's account; Bun 1.4.3 (x64 build) and `flatc` 24.3.25 were added under `C:\sh\tools`. No Qualcomm AI runtime was found under `C:\Qualcomm`. The checkout is `C:\sh\SecondHands` on `main` at the same commit as GitHub, cloned from a Git bundle copied over SSH because the Windows SSH server does not forward the Mac's agent and the laptop holds no GitHub credentials. `uv sync --locked --extra vision --extra dashboard` and `bun install --cwd ui --frozen-lockfile` completed from uv's cache in seconds.
+
+| Check on the laptop | Result |
+| --- | --- |
+| `just test-vision` | 38 passed, 1 skipped |
+| `just test-dashboard` | UI built (235.70 kB JS) |
+| `just download-mediapipe-models` | bundles ready |
+| `experiments/executorch_cpu_smoke.py` | passed, XNNPACK delegate, max absolute error 8.9e-8, 6,540-byte `.pte` |
+| `experiments/yolo_pose_executorch.py` | passed, 11,694,668-byte `.pte`, max abs diff 2.8e-3 vs PyTorch, 37 keypoints compared, max keypoint difference 27.1 px |
+| ExecuTorch raw forward, median of 10 | 84.4 ms |
+| Ultralytics predict, PyTorch / ExecuTorch, median | 115.1 ms / 94.9 ms |
+| `just dev-api`, `just dev-ui` | start on 8765 and 5173, reached from the Mac through `ssh -L` |
+
+For comparison, the same YOLO check gave 38.3 ms raw forward on the Mac (Apple arm64) and 34.1 ms in the Linux container. The laptop figure is the emulated x64 CPU path (Tier 0), with a cold process and no NPU, so it is a floor to beat, not the device's capability. No camera was opened, so frames per second and the 60-second live run of brief B6 remain open until brief C1 exists.
+
+Four quirks were found and worked around; the runbook records the fixes.
+
+1. **uv's venv launcher fails in SSH sessions.** uv creates the venv's `python.exe` as a trampoline whose `home` points at uv's minor-version junction directory (`cpython-3.12-windows-x86_64-none`). In a session spawned by the Windows SSH service, Windows refuses to cross that junction (error 448, "untrusted mount point"), and the trampoline reports "entity not found" even when `home` is edited to the real directory. A venv created with the interpreter's own `python -m venv .venv` works, and `uv sync` installs into it; `uv run` then works for the project. The `just` recipes that use `uv run --script` (both smoke checks) hit the same launcher, so the two scripts ran from standard-library venvs under `C:\sh\envs\` built from `uv export --script` requirements. Whether the launcher works in a local console on the laptop was not tested.
+2. **The ExecuTorch 1.5.1 Windows wheel ships no `flatc`.** XNNPACK lowering shells out to the flatbuffers compiler and fails with "file not found". ExecuTorch honours `FLATC_EXECUTABLE`; the Windows x64 `flatc` 24.3.25 from the flatbuffers release page, the version the Linux and macOS wheels bundle, is at `C:\sh\tools\flatc\flatc.exe` and the variable is set for the steward's account.
+3. **winget does not run in an SSH session**, so Bun came from its release zip rather than `winget install`.
+4. **Servers outlive the SSH session.** A `just dev-api` started over SSH kept listening on 8765 after the session closed and had to be stopped by its port. Stop what you start.
+
+The tools and the environment are installed per Windows account. A different SSH account on the laptop does not see uv, the x64 Python, or `just`; a report on 2026-10-17 that "Python was not found" came from such an account. Use the steward's account with your own SSH key rather than installing a second copy.
+
 ## Dashboard implementation observations
 
 On 2026-10-17, the user approved the reviewed design and requested implementation through a subagent. The implementation adds a loopback FastAPI WebSocket service and Vue exploration dashboard. Commands and interaction steps are in [the runbook](runbooks/mac-and-snapdragon-development.md#run-the-live-exploration-dashboard); [the design](design/recognition-and-triggers.md) owns the implemented behavior and remaining proposals.
