@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laptop hardware stats</title>
+<title>Hardware stats</title>
 <style>
   /* Standalone page: the four stats panels sit at the top left; the text explains how to connect. */
   :root { --bg: #f4f1ea; --panel: #ffffff; --fg: #1f2a24; --muted: #5f6b64; --line: #dcd7cc; --accent: #1f7a5c; --warm: #c2641f; }
@@ -20,30 +20,30 @@
 </head>
 <body>
 <main>
-  <h1>Laptop hardware stats</h1>
-  <p class="muted">CPU, memory, GPU and NPU utilization of the Snapdragon laptop in percent, one sample a second. Click the bar-chart icon at the top left to open the stats window: drag it anywhere to move it, <code>&minus;</code> and <code>+</code> change the panel size, and <code>&times;</code> shrinks it back to the icon. Design and limits: <a href="https://github.com/SecondHands-AI/SecondHands/blob/main/Wiki/design/hardware-stats.md">Laptop hardware stats in the browser</a>.</p>
+  <h1>Hardware stats</h1>
+  <p class="muted">CPU, memory, GPU and NPU utilization, in percent, of the machine running the stats server, one sample a second. Click the bar-chart icon at the top left to open the stats window: drag it anywhere to move it, <code>&minus;</code> and <code>+</code> change the panel size, and <code>&times;</code> shrinks it back to the icon. Design and limits: <a href="https://github.com/SecondHands-AI/SecondHands/blob/main/Wiki/design/hardware-stats.md">Hardware stats in the browser</a>.</p>
 
   <section>
     <h2>Status</h2>
-    <p id="status" class="off">Not connected. The scripts load from the laptop's stats server, so start the server and the tunnel below, then reload this page.</p>
+    <p id="status" class="off">Not connected. Start the stats server as below, then reload this page.</p>
     <pre id="last">No sample yet.</pre>
   </section>
 
   <section>
     <h2>Connect</h2>
-    <p>On the laptop, from an administrator account, in the stats repository <code>C:\sh\hwstats</code>:</p>
-    <pre>node server.mjs</pre>
-    <p>On your computer, forward the port, then reload this page:</p>
+    <p>For this computer, from the repository:</p>
+    <pre>just stats-server</pre>
+    <p>For the Snapdragon laptop, run <code>just stats-server</code> there from an administrator account, then forward the port from your computer and reload this page:</p>
     <pre>ssh -L 8790:127.0.0.1:8790 &lt;windows-account&gt;@qcworkshop27.tail2122cc.ts.net</pre>
-    <p class="muted">The server keeps running after the SSH session closes; stop it when you are done.</p>
+    <p class="muted">A server started over SSH keeps running after the session closes; stop it when you are done. On a Mac the NPU shows n/a.</p>
   </section>
 
   <section>
     <h2>Add the panels to another page</h2>
-    <p>Two script tags, loaded from the stats server so there is one copy of each script:</p>
-    <pre>&lt;script src="http://127.0.0.1:8790/stats.min.js"&gt;&lt;/script&gt;
-&lt;script src="http://127.0.0.1:8790/hwstats.js"&gt;&lt;/script&gt;</pre>
-    <p class="muted">If the server is not reachable, the scripts fail to load and the page works without the panels.</p>
+    <p>Two script tags at the end of the page, with paths relative to it:</p>
+    <pre>&lt;script src="js/stats.min.js"&gt;&lt;/script&gt;
+&lt;script src="js/hwstats.js"&gt;&lt;/script&gt;</pre>
+    <p class="muted">Without a server only the icon shows; clicking it says how to start one.</p>
   </section>
 </main>
 
@@ -52,18 +52,18 @@
   let lastSample = 0
   addEventListener('hwstats', (event) => {
     lastSample = Date.now()
-    status.textContent = 'Connected to the laptop.'
+    status.textContent = 'Connected to the stats server.'
     status.className = 'ok'
     document.getElementById('last').textContent = JSON.stringify(event.detail)
   })
   setInterval(() => {
     if (lastSample && Date.now() - lastSample > 5000) {
-      status.textContent = 'No sample for 5 seconds; the server or the tunnel stopped.'
+      status.textContent = 'No sample for 5 seconds; the stats server or the tunnel stopped.'
       status.className = 'off'
     }
   }, 1000)
 </script>
-<script src="http://127.0.0.1:8790/stats.min.js"></script>
-<script src="http://127.0.0.1:8790/hwstats.js"></script>
+<script src="js/stats.min.js"></script>
+<script src="js/hwstats.js"></script>
 </body>
 </html>

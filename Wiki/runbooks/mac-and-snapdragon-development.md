@@ -350,6 +350,24 @@ The first command prints one JSON line per frame with `"runtime": "executorch-qn
 
 For the chair-stand protocols (`5xsts`, `cs-30`) the tracker can run the System 1 phase classifier (a small MLP over one-second windows of pose features, `src/secondhands/analysis/phase_classifier.py`) beside the rules; it never changes counts or times, the Clinic view shows its label, confidence, agreement with the rules, runtime (NPU or CPU), and milliseconds, and the stored summary and export gain `classifier_agreement`, `classifier_median_ms`, and `classifier_model`. `just setup-dashboard` now ends with `just phase-export-xnnpack`, which writes `artifacts/phase-classifier/phase_mlp_xnnpack.pte` from the committed `models/phase_mlp/phase_mlp.pt`; the service loads that file by default when it exists and runs without the classifier otherwise. `SECONDHANDS_PHASE_CLASSIFIER` names another XNNPACK `.pte`, or `off` to disable it. On the laptop, `SECONDHANDS_PHASE_CLASSIFIER_BACKEND=qnn` runs it on the NPU instead, through a second `secondhands_qnn_stream.exe` process beside RTMPose's, with `SECONDHANDS_PHASE_PTE` naming the QNN `.pte` from `experiments/phase_classifier/export_phase_qnn.py` (default `artifacts/qnn/phase/phase_qnn.pte`, input 1 x 180 float32, output 1 x 5 logits) and the same `SECONDHANDS_QNN_SDK` and `SECONDHANDS_QNN_STREAM_EXE` as above; its standard error goes to `data/qnn_phase_stream.log`. A model that fails to load shows one non-fatal error and the session continues with the rules alone. In PowerShell: `$env:SECONDHANDS_PHASE_CLASSIFIER_BACKEND = "qnn"; $env:SECONDHANDS_PHASE_PTE = "artifacts\qnn\phase\phase_qnn.pte"; just dev-api`. The NPU path was verified on the Mac only against a fake stream runner.
 
+## Show hardware stats in the docs pages
+
+The viewer pages under `docs/` can show the CPU, memory, GPU and NPU utilization of the machine running the stats server; [the design page](../design/hardware-stats.md) explains the values and the window. On the machine to measure, from the repository root:
+
+```sh
+just stats-server
+```
+
+The task stops whatever listens on port 8790, installs the server's `ws` package into `scripts/stats-server/node_modules` the first time, and serves `ws://127.0.0.1:8790/stats` until Ctrl+C. Open a viewer page from this computer, for example through `just serve-docs` at `http://127.0.0.1:8000/live.html`, and click the bar-chart icon at the top left. On Windows the task needs an administrator account or a member of "Performance Monitor Users" to read the counters.
+
+To see the Snapdragon laptop's values on a Mac, run `just stats-server` in the laptop's checkout, then forward the port from the Mac and open the pages there:
+
+```sh
+ssh -L 8790:127.0.0.1:8790 <windows-account>@qcworkshop27.tail2122cc.ts.net
+```
+
+A server started over SSH keeps running after the session closes; stop it afterwards. While the tunnel holds port 8790 on the Mac, `just stats-server` on the Mac would stop it.
+
 ## Check a change
 
 For Python package changes, run the relevant behavior tests when present, plus:
