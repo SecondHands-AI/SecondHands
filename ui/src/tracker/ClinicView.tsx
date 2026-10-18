@@ -3,6 +3,7 @@ import Overlay from './Overlay'
 import RepTable from './RepTable'
 import SessionList from './SessionList'
 import ThresholdEditor from './ThresholdEditor'
+import WalkResultCard, { CourseEditor } from './WalkResult'
 import { allFlags, formatSeconds, median, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
@@ -17,16 +18,21 @@ interface Props {
 const PHASES: Record<string, string[]> = {
   chair_stand: ['seated', 'rising', 'standing', 'sitting'],
   squat: ['standing', 'down', 'bottom', 'up'],
+  gait: ['ready', 'walking', 'finished'],
+  tug: ['seated', 'rising', 'walking_out', 'turn', 'walking_back', 'sitting'],
 }
 
 /** The clinician's view: overlay, measurements, per-rep table, flags, thresholds, baseline, notes, sessions. */
 export default function ClinicView({ controls, options, setOptions, protocols }: Props) {
-  const { state, start, stop, setThresholds, markBaseline, note } = controls
+  const { state, start, stop, setThresholds, cue, markBaseline, note } = controls
   const running = state.connection === 'running'
   const busy = running || state.connection === 'connecting' || state.connection === 'stopping'
   const protocol = protocols.find(p => p.id === options.protocol) ?? null
   const thresholds = state.session?.thresholds ?? options.thresholds ?? protocol?.thresholds ?? null
   const exercise = state.session?.exercise ?? protocol?.exercise ?? 'chair_stand'
+  const walking = exercise === 'gait' || exercise === 'tug'
+  const baseCourse = state.session?.course ?? protocol?.course ?? null
+  const course = baseCourse ? { ...baseCourse, ...(state.session ? {} : options.course ?? {}) } : null
   const rows = repRows(state)
   const quality = qualityStatus(state)
   const flags = allFlags(state)
@@ -51,7 +57,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       <div className="fields2">
         <label>Participant (role label)<input value={options.participant_label} disabled={busy} maxLength={32}
           onChange={e => setOptions({ ...options, participant_label: e.target.value })} /></label>
-        <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined })}>
+        <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined, course: undefined })}>
           {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : ''}</option>)}
         </select></label>
         <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
@@ -63,6 +69,9 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <div className="actions">
           <button type="button" className="primary" disabled={busy} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
           <button type="button" disabled={!running} onClick={stop}>Stop and save</button>
+          {exercise === 'tug' && <button type="button" className="primary" disabled={!running || state.cueMs !== null || state.tugResult !== null} onClick={cue}>
+            {state.cueMs !== null ? 'Go given' : 'Go (start cue)'}
+          </button>}
           <button type="button" disabled={!state.lastStoredId || running} onClick={markBaseline}>Mark last session as baseline</button>
         </div>
         <RuntimeBadge state={state} liveMedian={liveMedian} />
@@ -77,14 +86,14 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       <div className="card measurements">
         <div className="row"><h3>{options.protocol} · {exercise.replace('_', ' ')}{state.session ? ` · ${state.session.participant_label}` : ''}</h3>
           <span className={`pill ${quality === 'pass' ? '' : quality === 'pending' ? 'plain' : 'warm'}`}>quality: {quality}</span></div>
-        <div className="stats">
+        {walking ? <WalkResultCard state={state} /> : <div className="stats">
           <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
           <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
           <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
           <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
           <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
           <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
-        </div>
+        </div>}
         <div className="phases" aria-label="Phase">
           {(PHASES[exercise] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase}</span>)}
         </div>
@@ -114,6 +123,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
     <div className="clinic-grid">
       <div className="card">
         <h3>Thresholds · {options.protocol}</h3>
+        {course && <CourseEditor course={course} running={running}
+          onApply={next => running ? setThresholds(thresholds ?? {}, next) : setOptions({ ...options, course: next })} />}
         <ThresholdEditor thresholds={thresholds} running={running}
           onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
       </div>

@@ -7,8 +7,13 @@ from typing import Any
 from secondhands.perception.base import Keypoints
 
 from .angles import ExponentialSmoother, MedianOfThree, RangeCalibrator, features
+from .gait import Course, GaitSpeedTimer, GaitThresholds, walk_features
 from .reps import SitToStandCounter, SitToStandThresholds, SquatCounter, SquatThresholds
 from .scorers import ChairStand30, FiveTimesSitToStand
+from .tug import TugThresholds, TugTimer
+
+WALK_COUNTERS = ("gait", "tug")
+THRESHOLD_FIELDS = {"sit_to_stand": "sit_to_stand", "squat": "squat", "gait": "gait", "tug": "tug"}
 
 
 @dataclass(frozen=True)
@@ -20,17 +25,31 @@ class Protocol:
     counter: str
     sit_to_stand: SitToStandThresholds = SitToStandThresholds()
     squat: SquatThresholds = SquatThresholds()
+    gait: GaitThresholds = GaitThresholds()
+    tug: TugThresholds = TugThresholds()
+    course: Course | None = None
     target_reps: int | None = None
     window_s: float | None = None
     threshold_s: float | None = None
     calibrate: bool = True
     min_range: float = 0.15
 
+    @property
+    def thresholds_field(self) -> str:
+        """The name of the thresholds dataclass field the counter uses."""
+        return THRESHOLD_FIELDS[self.counter]
+
 
 PROTOCOLS: dict[str, Protocol] = {
     "cs-30": Protocol("cs-30", "chair_stand", "sit_to_stand", window_s=30.0),
     "5xsts": Protocol("5xsts", "chair_stand", "sit_to_stand", target_reps=5, threshold_s=15.0),
     "squat": Protocol("squat", "squat", "squat"),
+    # Walking tests on an operator-marked course; the default lines are a side view with
+    # the person walking left to right. The dress run adjusts them (see `gait.Course`).
+    "gait-4m": Protocol(
+        "gait-4m", "gait", "gait", course=Course("x", 0.2, 0.8, 4.0), calibrate=False
+    ),
+    "tug": Protocol("tug", "tug", "tug", course=Course("x", 0.3, 0.8, 3.0)),
 }
 
 
@@ -68,9 +87,20 @@ class SessionAnalyzer:
                 session_id, self.protocol.sit_to_stand, self.protocol.exercise
             )
             self.signal = "leg_drop"
+        elif self.protocol.counter == "gait":
+            self.counter = GaitSpeedTimer(
+                session_id, self.protocol.gait, self.protocol.course, self.protocol.exercise
+            )
+            self.signal = "leg_drop"  # the person signal; the timer itself reads the ankles
+        elif self.protocol.counter == "tug":
+            self.counter = TugTimer(
+                session_id, self.protocol.tug, self.protocol.course, self.protocol.exercise
+            )
+            self.signal = "leg_drop"
         else:
             self.counter = SquatCounter(session_id, self.protocol.squat, self.protocol.exercise)
             self.signal = "knee"
+        self.walking = self.protocol.counter in WALK_COUNTERS
         self._median = {name: MedianOfThree() for name in (self.signal, "trunk_lean")}
         self._smooth = {
             name: ExponentialSmoother(smoothing_ms) for name in (self.signal, "trunk_lean")
@@ -96,6 +126,8 @@ class SessionAnalyzer:
         self.first_ms = t_ms if self.first_ms is None else self.first_ms
         self.last_ms = t_ms
         sample = features(keypoints, self.min_confidence)
+        if self.walking:
+            sample.update(walk_features(keypoints, self.min_confidence))
         if keypoints is not None:
             self.frames_with_person += 1
             self.inference_ms.append(keypoints.inference_ms)
@@ -143,9 +175,48 @@ class SessionAnalyzer:
     def stands(self) -> list[dict[str, Any]]:
         return [event for event in self.events if event["type"] == "stand"]
 
+    def cue(self, t_ms: float | None = None) -> dict[str, Any]:
+        """The operator's start cue (TUG "Go"), at `t_ms` or the last frame time."""
+        if not isinstance(self.counter, TugTimer):
+            raise ValueError("Only the timed up and go takes a start cue")
+        event = self.counter.cue(self.last_ms if t_ms is None else t_ms)
+        self.events.append(event)
+        return event
+
+    def _walk_summary(self) -> dict[str, Any]:
+        """The `session_summary` for the walking tests: the timer's result as `score`."""
+        score = self.counter.summary()
+        return {
+            "type": "session_summary",
+            "session_id": self.session_id,
+            "exercise": self.protocol.exercise,
+            "protocol": self.protocol.name,
+            "reps": self.counter.reps,
+            "cycles": self.counter.reps,
+            "median_rep_ms": None,
+            "form_score": None,
+            "flags": list(score["flags"]),
+            "quality": score["quality"],
+            "shallow_attempts": sum(1 for e in self.events if e["type"] == "shallow_attempt"),
+            "frames": self.frames,
+            "frames_with_person": self.frames_with_person,
+            "duration_ms": round(self.last_ms - self.first_ms) if self.frames else 0,
+            "median_inference_ms": round(median(self.inference_ms), 1)
+            if self.inference_ms
+            else None,
+            "score": score,
+            "source": "rules",
+        }
+
     def summary(self) -> dict[str, Any]:
         """The `session_summary`. For chair stands `reps` counts full stands, as the
-        clinical protocols do; `cycles` counts completed sit-stand-sit repetitions."""
+        clinical protocols do; `cycles` counts completed sit-stand-sit repetitions. The
+        walking tests put their timings under `score`."""
+        if self.walking:
+            summary = self._walk_summary()
+            if self.baseline:
+                summary["baseline"] = dict(self.baseline)
+            return summary
         reps = self.reps
         counted = len(self.stands) if self.signal == "leg_drop" else len(reps)
         depths = [rep["depth_score"] for rep in reps]

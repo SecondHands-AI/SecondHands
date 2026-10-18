@@ -6,19 +6,41 @@ input is what `python -m secondhands.perception video ...` writes; a video is ru
 through the pose backend first, which needs the `pose` extra and the exported model.
 `--classifier <phase .pte>` also runs the System 1 phase classifier beside the rules and
 adds `classifier_agreement` and `classifier_median_ms` to the summary; the rules stay
-authoritative and the counts do not change.
+authoritative and the counts do not change. The walking protocols (`gait-4m`, `tug`)
+take the course lines as `--course axis,start,finish,metres` and the TUG start cue as
+`--cue-ms` (the recording time of the spoken "Go").
 """
 
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from secondhands.perception.base import Keypoints
 
+from .gait import Course
 from .phase_classifier import AgreementTracker, PhaseClassifier
 from .phase_features import DEFAULT_STRIDE
-from .session import PROTOCOLS, SessionAnalyzer
+from .session import PROTOCOLS, Protocol, SessionAnalyzer
+
+
+def parse_course(text: str | None, protocol: Protocol) -> Protocol:
+    """`axis,start,finish,metres` onto the protocol's course; `None` keeps the default."""
+    if text is None:
+        return protocol
+    if protocol.course is None:
+        raise ValueError("This protocol has no course")
+    parts = text.split(",")
+    if len(parts) != 4:
+        raise ValueError("--course takes axis,start,finish,metres")
+    options = {
+        "axis": parts[0],
+        "start": float(parts[1]),
+        "finish": float(parts[2]),
+        "metres": float(parts[3]),
+    }
+    return replace(protocol, course=Course.from_options(options, protocol.course))
 
 
 def iter_jsonl(path: Path):
@@ -61,13 +83,17 @@ def main(argv=None):
     replay.add_argument("--summary-only", action="store_true")
     replay.add_argument("--classifier", type=Path, help="Phase classifier .pte to compare")
     replay.add_argument("--classifier-stride", type=int, default=DEFAULT_STRIDE)
+    replay.add_argument("--course", help="Walking protocols: axis,start,finish,metres")
+    replay.add_argument("--cue-ms", type=float, help="TUG: time of the spoken start cue")
     args = parser.parse_args(argv)
     try:
         if not args.path.is_file():
             raise ValueError("Input file does not exist")
         if args.every <= 0:
             raise ValueError("--every must be greater than zero")
-        analyzer = SessionAnalyzer(args.protocol, args.session_id, smoothing_ms=args.smoothing_ms)
+        protocol = parse_course(args.course, PROTOCOLS[args.protocol])
+        analyzer = SessionAnalyzer(protocol, args.session_id, smoothing_ms=args.smoothing_ms)
+        cued = args.cue_ms is None
         tracker = None
         if args.classifier is not None:
             classifier = PhaseClassifier(args.classifier)
@@ -80,6 +106,11 @@ def main(argv=None):
             else iter_video(args.path, args.every, args.backend, args.model)
         )
         for t_ms, keypoints in frames:
+            if not cued and t_ms >= args.cue_ms:
+                cued = True
+                event = analyzer.cue(t_ms)
+                if not args.summary_only:
+                    print(json.dumps(event, allow_nan=False), flush=True)
             for event in analyzer.push(keypoints, t_ms):
                 if not args.summary_only:
                     print(json.dumps(event, allow_nan=False), flush=True)

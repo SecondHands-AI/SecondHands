@@ -5,8 +5,8 @@
  * `session_summary` messages.
  */
 import type {
-  Baseline, PoseMessage, RepEventMessage, ResourcesMessage, SessionInfo, SessionSummary,
-  StandMessage, TrackerMessage,
+  Baseline, PhaseMessage, PoseMessage, RepEventMessage, ResourcesMessage, SessionInfo, SessionSummary,
+  StandMessage, TrackerMessage, TrialMessage, TugResultMessage,
 } from './types'
 
 export type Connection = 'idle' | 'connecting' | 'running' | 'stopping' | 'stopped'
@@ -29,19 +29,28 @@ export interface TrackerState {
   baseline: Baseline | null
   inferenceMs: number[]
   hipTrace: [number, number][]
+  /** Walking tests: the gait trials, the TUG result, and every phase change with its time. */
+  trials: TrialMessage[]
+  tugResult: TugResultMessage | null
+  phaseLog: PhaseMessage[]
+  cueMs: number | null
 }
 
 export const initialTrackerState: TrackerState = {
   connection: 'idle', error: '', session: null, pose: null, preview: null, phase: 'idle',
   reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null,
   resources: null, lastStoredId: null, baseline: null, inferenceMs: [], hipTrace: [],
+  trials: [], tugResult: null, phaseLog: [], cueMs: null,
 }
 
 const HIP_TRACE_LENGTH = 90
 const INFERENCE_WINDOW = 60
 
 function resetAttempt(state: TrackerState): TrackerState {
-  return { ...state, phase: 'idle', reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null, hipTrace: [] }
+  return {
+    ...state, phase: 'idle', reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null, hipTrace: [],
+    trials: [], tugResult: null, phaseLog: [], cueMs: null,
+  }
 }
 
 function hipMidpoint(pose: PoseMessage): [number, number] | null {
@@ -75,7 +84,17 @@ export function reduceTracker(state: TrackerState, message: TrackerMessage): Tra
       return { ...state, pose, preview: pose.preview ?? state.preview, phase: pose.phase, hipTrace, inferenceMs }
     }
     case 'phase':
-      return { ...state, phase: String(message.phase) }
+      return { ...state, phase: String(message.phase), phaseLog: [...state.phaseLog, message as unknown as PhaseMessage] }
+    case 'trial': {
+      const trial = message as unknown as TrialMessage
+      return { ...state, trials: [...state.trials, trial], reps: trial.trial, cue: trial.cues[0] ?? '' }
+    }
+    case 'tug_result': {
+      const result = message as unknown as TugResultMessage
+      return { ...state, tugResult: result, reps: 1, cue: result.cues[0] ?? '' }
+    }
+    case 'cue':
+      return message.accepted ? { ...state, cueMs: Number(message.t_ms) } : state
     case 'stand': {
       const stand = message as unknown as StandMessage
       return { ...state, stands: [...state.stands, stand], reps: stand.rep, cue: '' }
@@ -92,7 +111,7 @@ export function reduceTracker(state: TrackerState, message: TrackerMessage): Tra
       return { ...state, shallowAttempts: state.shallowAttempts + 1, cue: String((message.cues as string[] | undefined)?.[0] ?? '') }
     case 'thresholds': {
       const next = message as unknown as SessionInfo
-      return { ...resetAttempt(state), session: state.session ? { ...state.session, thresholds: next.thresholds, version: next.version } : state.session }
+      return { ...resetAttempt(state), session: state.session ? { ...state.session, thresholds: next.thresholds, course: next.course ?? state.session.course, version: next.version } : state.session }
     }
     case 'session_summary':
       return { ...state, summary: message as unknown as SessionSummary, baseline: (message as unknown as SessionSummary).baseline ?? state.baseline }
@@ -120,10 +139,17 @@ export function targetReps(state: TrackerState): number | null {
 
 export function attemptComplete(state: TrackerState): boolean {
   const target = targetReps(state)
+  if (state.session?.exercise === 'tug') return state.tugResult !== null
+  if (state.session?.exercise === 'gait') return state.trials.length >= GAIT_TRIALS
   return target !== null && state.reps >= target
 }
 
-export interface Instruction { text: 'Sit' | 'Stand up' | 'Sit down' | 'Done'; detail: string }
+/** The four-metre protocol times two walks and keeps the faster one. */
+export const GAIT_TRIALS = 2
+
+export type InstructionText = 'Sit' | 'Stand up' | 'Sit down' | 'Done' | 'Stand still' | 'Walk' | 'Turn' | 'Walk back' | 'Rest'
+
+export interface Instruction { text: InstructionText; detail: string }
 
 /**
  * The Home view's single instruction, from the latest phase and the session state.
@@ -144,13 +170,114 @@ export const INSTRUCTIONS: Record<string, Instruction> = {
   stopped: { text: 'Done', detail: 'Saved. You can start again whenever you like.' },
 }
 
+/**
+ * The walking tests replace the chair-stand entries for the phases they share and add
+ * their own. Gait (`gait-4m`): stand behind the start line, walk at your normal pace to
+ * the far line, then come back for the second walk. TUG (`tug`): stand up, walk to the
+ * marker, turn, come back and sit; the clinician gives the spoken "Go".
+ */
+export const WALKING_INSTRUCTIONS: Record<string, Record<string, Instruction>> = {
+  gait: {
+    idle: { text: 'Stand still', detail: 'Stand with both feet at the start line. Press Start when you are ready.' },
+    waiting: { text: 'Stand still', detail: 'Stand still behind the start line so the camera can see you.' },
+    unseen: { text: 'Stand still', detail: 'We cannot see you. Move so your whole body is in view.' },
+    ready: { text: 'Walk', detail: 'Walk at your normal pace to the line, and keep going until you are past it.' },
+    walking: { text: 'Walk', detail: 'Keep walking at your normal pace, all the way past the line.' },
+    finished: { text: 'Walk back', detail: 'Well done. Walk back to the start line and stand still for the second walk.' },
+    done: { text: 'Done', detail: 'Both walks are done. You can rest now.' },
+  },
+  tug: {
+    idle: { text: 'Sit', detail: 'Sit back in the chair with your feet on the floor. Press Start when you are ready.' },
+    waiting: { text: 'Sit', detail: 'Sit still for a moment so the camera can see you.' },
+    unseen: { text: 'Sit', detail: 'We cannot see you. Move so your whole body is in view.' },
+    seated: { text: 'Sit', detail: 'When you hear "Go": stand up, walk to the marker, turn, come back and sit.' },
+    rising: { text: 'Stand up', detail: 'Stand up, walk to the marker, turn, come back and sit.' },
+    standing: { text: 'Walk', detail: 'Walk at your usual pace to the marker.' },
+    walking_out: { text: 'Walk', detail: 'Walk at your usual pace to the marker, then turn around.' },
+    turn: { text: 'Turn', detail: 'Turn around and walk back to the chair.' },
+    walking_back: { text: 'Walk back', detail: 'Walk back to the chair and sit down.' },
+    sitting: { text: 'Sit down', detail: 'Gently, all the way down.' },
+    done: { text: 'Done', detail: 'Well done. You can rest now.' },
+  },
+}
+
+function instructionTable(state: TrackerState): Record<string, Instruction> {
+  const exercise = state.session?.exercise ?? ''
+  return { ...INSTRUCTIONS, ...(WALKING_INSTRUCTIONS[exercise] ?? {}) }
+}
+
 export function instructionFor(state: TrackerState): Instruction {
-  if (state.summary || state.connection === 'stopped') return attemptComplete(state) || state.summary ? INSTRUCTIONS.done! : INSTRUCTIONS.stopped!
-  if (state.connection !== 'running') return INSTRUCTIONS.idle!
-  if (attemptComplete(state)) return INSTRUCTIONS.done!
-  if (state.pose && !state.pose.keypoints) return INSTRUCTIONS.unseen!
-  if (state.phase === 'idle') return INSTRUCTIONS.waiting!
-  return INSTRUCTIONS[state.phase] ?? INSTRUCTIONS.waiting!
+  const table = instructionTable(state)
+  if (state.summary || state.connection === 'stopped') return attemptComplete(state) || state.summary ? table.done! : table.stopped!
+  if (state.connection !== 'running') return table.idle!
+  if (attemptComplete(state)) return table.done!
+  if (state.pose && !state.pose.keypoints) return table.unseen!
+  if (state.phase === 'idle') return table.waiting!
+  return table[state.phase] ?? table.waiting!
+}
+
+export interface GaitResult {
+  kind: 'gait'
+  trials: { trial: number; elapsedS: number; speedMs: number | null; status: string; quality: string | null; flags: string[] }[]
+  selectedTrial: number | null
+  selectedSpeedMs: number | null
+  selectedTimeS: number | null
+  belowReference: boolean
+  referenceSpeedMs: number
+}
+
+export interface TugResult {
+  kind: 'tug'
+  totalS: number | null
+  startRule: string | null
+  phases: { phase: string; ms: number | null }[]
+  aboveReference: boolean
+  referenceS: number
+  flags: string[]
+}
+
+export const TUG_PHASES = ['rising', 'walking_out', 'turn', 'walking_back', 'sitting']
+const GAIT_REFERENCE_M_S = 0.8
+const TUG_REFERENCE_S = 12
+
+/**
+ * The walking-test result for the Clinic view: speeds in m/s for the gait trials, the
+ * TUG total in seconds with its phase times. Numbers come from the service's `trial`,
+ * `tug_result`, and `session_summary` messages; nothing is recomputed from poses.
+ */
+export function walkResult(state: TrackerState): GaitResult | TugResult | null {
+  const exercise = state.session?.exercise ?? state.summary?.exercise
+  const score = (state.summary?.score ?? {}) as Record<string, unknown>
+  if (exercise === 'gait') {
+    const trials = state.trials.map(t => ({
+      trial: t.trial, elapsedS: t.elapsed_s, speedMs: t.speed_m_s, status: t.status, quality: t.quality?.status ?? null, flags: t.flags,
+    }))
+    const valid = trials.filter(t => t.status === 'completed' && t.speedMs !== null)
+    const fastest = valid.length ? valid.reduce((a, b) => (b.speedMs! > a.speedMs! ? b : a)) : null
+    const selectedSpeed = (score.selected_speed_m_s as number | null | undefined) ?? fastest?.speedMs ?? null
+    return {
+      kind: 'gait', trials,
+      selectedTrial: (score.selected_trial as number | null | undefined) ?? fastest?.trial ?? null,
+      selectedSpeedMs: selectedSpeed,
+      selectedTimeS: (score.selected_time_s as number | null | undefined) ?? fastest?.elapsedS ?? null,
+      belowReference: selectedSpeed !== null && selectedSpeed <= GAIT_REFERENCE_M_S,
+      referenceSpeedMs: GAIT_REFERENCE_M_S,
+    }
+  }
+  if (exercise === 'tug') {
+    const result = state.tugResult
+    const phases = (result?.phases ?? score.phases ?? {}) as Record<string, number | null>
+    const totalS = result?.total_s ?? (score.total_s as number | null | undefined) ?? null
+    return {
+      kind: 'tug', totalS,
+      startRule: result?.start_rule ?? (score.start_rule as string | null | undefined) ?? null,
+      phases: TUG_PHASES.map(phase => ({ phase, ms: phases[phase] ?? null })),
+      aboveReference: totalS !== null && totalS >= TUG_REFERENCE_S,
+      referenceS: TUG_REFERENCE_S,
+      flags: result?.flags ?? (score.flags as string[] | undefined) ?? [],
+    }
+  }
+  return null
 }
 
 export interface RepRow {
@@ -188,7 +315,7 @@ export function repRows(state: Pick<TrackerState, 'stands' | 'repEvents'>): RepR
 /** Quality of the attempt so far: the worst rep status, or the summary once it exists. */
 export function qualityStatus(state: TrackerState): 'pass' | 'review' | 'invalid' | 'pending' {
   if (state.summary) return state.summary.quality
-  const statuses = state.repEvents.map(rep => rep.quality?.status)
+  const statuses = [...state.repEvents, ...state.trials, ...(state.tugResult ? [state.tugResult] : [])].map(item => item.quality?.status)
   if (statuses.includes('invalid')) return 'invalid'
   if (statuses.includes('review')) return 'review'
   return statuses.length ? 'pass' : 'pending'
@@ -198,6 +325,8 @@ export function allFlags(state: TrackerState): string[] {
   const flags = new Set<string>()
   state.stands.forEach(stand => stand.flags.forEach(flag => flags.add(flag)))
   state.repEvents.forEach(rep => rep.flags.forEach(flag => flags.add(flag)))
+  state.trials.forEach(trial => trial.flags.forEach(flag => flags.add(flag)))
+  state.tugResult?.flags.forEach(flag => flags.add(flag))
   state.summary?.flags.forEach(flag => flags.add(flag))
   return Array.from(flags).sort()
 }

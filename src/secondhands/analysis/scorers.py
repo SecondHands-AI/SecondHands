@@ -8,11 +8,42 @@ Both count `stand` events, as the clinical protocols do; `rep_event`s (complete
 sit-stand-sit cycles) supply the stand-to-sit times and the tracking quality.
 - `SingleLegStance`: SLS-01 placeholder, hold time until foot-down or the 30-second cap
   and the hip sway amplitude; the arm-abduction and hop events wait for protocol values.
+
+The walking tests score themselves inside their timers (`gait.GaitSpeedTimer.summary`
+and `tug.TugTimer.summary`), because their events are line crossings and phases rather
+than repetitions; `REFERENCES` lists every clinical reference value the session
+summaries use, with its source, so the Clinic view and the export can cite them.
 """
 
 from dataclasses import dataclass
 from statistics import median
 from typing import Any
+
+from .gait import GAIT_REFERENCE_SOURCE, GAIT_REFERENCE_SPEED_M_S
+from .tug import TUG_REFERENCE_S, TUG_REFERENCE_SOURCE
+
+REFERENCES: dict[str, dict[str, Any]] = {
+    "5xsts": {
+        "value": 15.0,
+        "unit": "s",
+        "rule": "longer than 15 s is flagged above_threshold",
+        "source": "Project 5xSTS protocol threshold (Wiki/MotionVitals AI/Protocols); the "
+        "Bohannon 2006 age bands in BENCHMARKS_AND_EXAMPLE_DATA.md section 1 are not "
+        "applied automatically",
+    },
+    "gait-4m": {
+        "value": GAIT_REFERENCE_SPEED_M_S,
+        "unit": "m/s",
+        "rule": "at or below 0.8 m/s (5.0 s or longer over 4 m) is flagged below_reference",
+        "source": GAIT_REFERENCE_SOURCE,
+    },
+    "tug": {
+        "value": TUG_REFERENCE_S,
+        "unit": "s",
+        "rule": "12 s or longer is flagged above_reference",
+        "source": TUG_REFERENCE_SOURCE,
+    },
+}
 
 
 def _reps(events: list[dict[str, Any]]) -> list[dict[str, Any]]:

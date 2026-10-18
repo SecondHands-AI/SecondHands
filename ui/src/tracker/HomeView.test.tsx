@@ -15,7 +15,8 @@ function controls(state: TrackerState): TrackerControls & { calls: string[] } {
   return {
     state, calls,
     start: () => calls.push('start'), stop: () => calls.push('stop'),
-    setThresholds: () => calls.push('thresholds'), markBaseline: () => calls.push('baseline'), note: () => calls.push('note'),
+    setThresholds: () => calls.push('thresholds'), cue: () => calls.push('cue'),
+    markBaseline: () => calls.push('baseline'), note: () => calls.push('note'),
   }
 }
 const started: TrackerMessage = {

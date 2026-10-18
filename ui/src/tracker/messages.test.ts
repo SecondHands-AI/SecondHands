@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   allFlags, attemptComplete, initialTrackerState, instructionFor, qualityStatus, reduceTracker,
-  repRows, totalTimeMs, type TrackerState,
+  repRows, totalTimeMs, walkResult, type TrackerState,
 } from './messages'
 import type { TrackerMessage } from './types'
 
@@ -122,6 +122,60 @@ test('errors and disconnects are reported without losing the stored session id',
   expect(lost.pose).toBeNull()
   const resources = run([started, { type: 'resources', cpu_percent: 12, process_cpu_percent: 30, process_rss_mb: 410 }])
   expect(resources.resources?.process_rss_mb).toBe(410)
+})
+
+test('gait trials map to speeds in m/s and the walking instructions follow the phases', () => {
+  const gaitStart = { ...started, exercise: 'gait', protocol: 'gait-4m', target_reps: null, course: { axis: 'x', start: .2, finish: .8, metres: 4, band: .02 } }
+  let state = run([gaitStart])
+  expect(instructionFor(state)).toMatchObject({ text: 'Stand still', detail: expect.stringMatching(/start line/) })
+  state = run([{ type: 'phase', phase: 'ready', t_ms: 1000, rep: 0 }], state)
+  expect(instructionFor(state)).toMatchObject({ text: 'Walk', detail: 'Walk at your normal pace to the line, and keep going until you are past it.' })
+  const trial = (n: number, elapsed: number, speed: number, flags: string[] = []) => ({
+    type: 'trial', trial: n, walk_start_ms: 1000, walk_end_ms: 1000 + elapsed, elapsed_ms: elapsed, elapsed_s: elapsed / 1000,
+    metres: 4, speed_m_s: speed, status: 'completed', quality: { status: flags.length ? 'review' : 'pass' }, flags, cues: [],
+  })
+  state = run([{ type: 'walk_start', trial: 1, t_ms: 1000 }, { type: 'phase', phase: 'walking', t_ms: 1000, rep: 0 }, trial(1, 5200, .769)], state)
+  expect(attemptComplete(state)).toBe(false)
+  expect(instructionFor(state).text).toBe('Walk')
+  state = run([{ type: 'phase', phase: 'finished', t_ms: 6200, rep: 1 }], state)
+  expect(instructionFor(state).text).toBe('Walk back')
+  state = run([trial(2, 4000, 1.0, ['tracking_review'])], state)
+  expect(attemptComplete(state)).toBe(true)
+  expect(instructionFor(state).text).toBe('Done')
+  expect(qualityStatus(state)).toBe('review')
+  expect(allFlags(state)).toEqual(['tracking_review'])
+  const live = walkResult(state)
+  expect(live).toMatchObject({ kind: 'gait', selectedTrial: 2, selectedSpeedMs: 1.0, selectedTimeS: 4.0, belowReference: false })
+  const summary = { type: 'session_summary', session_id: 's-1', exercise: 'gait', protocol: 'gait-4m', reps: 2, cycles: 2, median_rep_ms: null,
+    form_score: null, flags: ['below_reference'], quality: 'pass', duration_ms: 20000, median_inference_ms: 40,
+    score: { selected_trial: 1, selected_speed_m_s: .769, selected_time_s: 5.2, below_reference: true } }
+  state = run([summary], state)
+  expect(walkResult(state)).toMatchObject({ kind: 'gait', selectedTrial: 1, selectedSpeedMs: .769, belowReference: true })
+})
+
+test('the TUG result maps to a total and phase times, with the cue in the instructions', () => {
+  const tugStart = { ...started, exercise: 'tug', protocol: 'tug', target_reps: null, course: { axis: 'x', start: .3, finish: .8, metres: 3, band: .02 } }
+  let state = run([tugStart, { type: 'phase', phase: 'seated', t_ms: 0, rep: 0 }])
+  expect(instructionFor(state)).toMatchObject({ text: 'Sit', detail: expect.stringMatching(/"Go"/) })
+  state = run([{ type: 'cue', t_ms: 1000, accepted: true }], state)
+  expect(state.cueMs).toBe(1000)
+  for (const [phase, text] of [['rising', 'Stand up'], ['walking_out', 'Walk'], ['turn', 'Turn'], ['walking_back', 'Walk back'], ['sitting', 'Sit down']] as const) {
+    state = run([{ type: 'phase', phase, t_ms: 0, rep: 0 }], state)
+    expect(instructionFor(state).text).toBe(text)
+  }
+  expect(walkResult(state)).toMatchObject({ kind: 'tug', totalS: null, phases: [{ phase: 'rising', ms: null }, { phase: 'walking_out', ms: null }, { phase: 'turn', ms: null }, { phase: 'walking_back', ms: null }, { phase: 'sitting', ms: null }] })
+  state = run([{
+    type: 'tug_result', start_ms: 1000, start_rule: 'cue', cue_ms: 1000, first_movement_ms: 1500, seated_ms: 13500, total_ms: 12500, total_s: 12.5,
+    phases: { rising: 500, walking_out: 3300, turn: 700, walking_back: 3000, sitting: 750 }, quality: { status: 'pass' }, flags: [], cues: [],
+  }], state)
+  expect(attemptComplete(state)).toBe(true)
+  expect(instructionFor(state).text).toBe('Done')
+  expect(walkResult(state)).toMatchObject({ kind: 'tug', totalS: 12.5, startRule: 'cue', aboveReference: true, phases: [{ phase: 'rising', ms: 500 }, { phase: 'walking_out', ms: 3300 }, { phase: 'turn', ms: 700 }, { phase: 'walking_back', ms: 3000 }, { phase: 'sitting', ms: 750 }] })
+  expect(qualityStatus(state)).toBe('pass')
+  state = run([{ type: 'thresholds', attempt_reset: true, version: 2, thresholds: { turn_band: .08 }, course: { axis: 'x', start: .25, finish: .8, metres: 3, band: .02 } }], state)
+  expect(state.tugResult).toBeNull()
+  expect(state.cueMs).toBeNull()
+  expect(state.session?.course?.start).toBe(.25)
 })
 
 test('squat reps come from rep_event when there are no stand events', () => {
