@@ -41,6 +41,9 @@ export interface TrackerState {
   holds: HoldEndMessage[]
   /** The System 1 phase classifier's latest label; display only, never a count. */
   classifier: ClassifierMessage | null
+  /** Hands-free start: waiting for the raised hand, or counting down; null once the attempt runs. */
+  arming: 'waiting' | 'countdown' | null
+  countdown: number | null
 }
 
 export const initialTrackerState: TrackerState = {
@@ -48,7 +51,7 @@ export const initialTrackerState: TrackerState = {
   reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null,
   resources: null, lastStoredId: null, baseline: null, inferenceMs: [], hipTrace: [],
   trials: [], tugResult: null, phaseLog: [], cueMs: null,
-  steps: [], holdStart: null, holds: [], classifier: null,
+  steps: [], holdStart: null, holds: [], classifier: null, arming: null, countdown: null,
 }
 
 const HIP_TRACE_LENGTH = 90
@@ -81,7 +84,13 @@ export function reduceTracker(state: TrackerState, message: TrackerMessage): Tra
       return {
         ...resetAttempt(state), connection: 'running', error: '', session, pose: null, preview: null,
         baseline: session.baseline ?? null, inferenceMs: [],
+        arming: session.arming === 'waiting' ? 'waiting' : null, countdown: null,
       }
+    }
+    case 'arming': {
+      const { state: step, remaining_s: remaining } = message as unknown as { state: string; remaining_s: number }
+      if (step === 'go') return { ...resetAttempt(state), arming: null, countdown: null }
+      return { ...state, arming: 'countdown', countdown: remaining }
     }
     case 'pose': {
       const pose = message as unknown as PoseMessage
@@ -285,11 +294,23 @@ export const PROTOCOL_INSTRUCTIONS: Record<string, Record<string, Instruction>> 
   },
 }
 
+/** The countdown is spoken and shown as words: the Home view shows no numbers. */
+const COUNTDOWN_WORDS: Record<number, string> = { 3: 'Three', 2: 'Two', 1: 'One' }
+
 export function instructionFor(state: TrackerState, protocol?: string): Instruction {
   const table = PROTOCOL_INSTRUCTIONS[state.session?.protocol ?? protocol ?? ''] ?? {}
   const pick = (key: string) => table[key] ?? INSTRUCTIONS[key]
   if (state.summary || state.connection === 'stopped') return attemptComplete(state) || state.summary ? pick('done')! : INSTRUCTIONS.stopped!
   if (state.connection !== 'running') return pick('idle')!
+  if (state.arming) {
+    if (state.pose && !state.pose.keypoints) return pick('unseen')!
+    const seatedStart = pick('idle')!.text === 'Sit'
+    if (state.arming === 'waiting') return {
+      text: 'Raise your hand',
+      detail: `${seatedStart ? 'Sit' : 'Stand'} ready, then raise one hand above your head for a moment to begin.`,
+    }
+    return { text: COUNTDOWN_WORDS[state.countdown ?? 0] ?? 'Get ready', detail: 'Lower your hand and get ready.' }
+  }
   if (attemptComplete(state)) return pick('done')!
   if (state.pose && !state.pose.keypoints) return pick('unseen')!
   if (state.phase === 'idle') return pick('waiting')!

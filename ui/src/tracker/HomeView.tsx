@@ -5,8 +5,11 @@ import type { StartOptions } from './types'
 
 interface Props { controls: TrackerControls; options: StartOptions }
 
-function readPreference(key: string): boolean {
-  try { return localStorage.getItem(key) === 'true' } catch { return false }
+function readPreference(key: string, fallback = false): boolean {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value === 'true'
+  } catch { return fallback }
 }
 
 /**
@@ -20,13 +23,16 @@ export default function HomeView({ controls, options }: Props) {
   const [bigText, setBigText] = useState(() => readPreference('sh-tracker-big-text'))
   const [readAloud, setReadAloud] = useState(() => readPreference('sh-tracker-read-aloud'))
   const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
+  // On by default: a person testing alone cannot press Start and already be in position.
+  const [handsFree, setHandsFree] = useState(() => readPreference('sh-tracker-hands-free', true))
   useEffect(() => {
     try {
       localStorage.setItem('sh-tracker-big-text', String(bigText))
       localStorage.setItem('sh-tracker-read-aloud', String(readAloud))
       localStorage.setItem('sh-tracker-contrast', String(contrast))
+      localStorage.setItem('sh-tracker-hands-free', String(handsFree))
     } catch { /* preferences are a convenience only */ }
-  }, [bigText, readAloud, contrast])
+  }, [bigText, readAloud, contrast, handsFree])
   useEffect(() => {
     if (!readAloud || typeof window === 'undefined' || !('speechSynthesis' in window)) return
     try {
@@ -44,7 +50,7 @@ export default function HomeView({ controls, options }: Props) {
   const timed = isTimedProtocol(state)
   return <section className={`home${contrast ? ' contrast' : ''}`} style={{ '--home-scale': bigText ? 1.25 : 1 } as React.CSSProperties}>
     <div className="home-stage card">
-      <p className="eyebrow-home">{running ? 'We can see you' : 'Ready when you are'}</p>
+      <p className="eyebrow-home">{state.arming === 'waiting' ? 'Waiting for your signal' : state.arming === 'countdown' ? 'Get ready' : running ? 'We can see you' : 'Ready when you are'}</p>
       <h1 className="say" aria-live="assertive">{instruction.text}</h1>
       <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
       {timed
@@ -55,7 +61,7 @@ export default function HomeView({ controls, options }: Props) {
         </div>}
       {state.error && <p className="flag bad" role="alert">{state.error}</p>}
       {!running && <div className="home-actions">
-        <button type="button" className="big primary" onClick={() => start(options)}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
+        <button type="button" className="big primary" onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
       </div>}
     </div>
     <div className="control-bar card">
@@ -69,6 +75,7 @@ export default function HomeView({ controls, options }: Props) {
       <button type="button" aria-pressed={bigText} onClick={() => setBigText(!bigText)}>Bigger text</button>
       <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
       <button type="button" aria-pressed={contrast} onClick={() => setContrast(!contrast)}>More contrast</button>
+      <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>
     </div>
     <p className="sub small">Your clinician sees the details in the Clinic view. You only see what to do next.</p>
   </section>
