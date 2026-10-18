@@ -21,7 +21,7 @@ export default function SessionList({ refreshKey, highlight }: Props) {
     {error && <p className="muted">{error}</p>}
     {!error && rows.length === 0 && <p className="muted">No stored sessions yet.</p>}
     {rows.length > 0 && <table className="reps" aria-label="Stored sessions">
-      <thead><tr><th className="left">Started</th><th className="left">Participant</th><th className="left">Protocol</th><th>Reps</th><th>Total s</th><th className="left">Quality</th><th className="left">Actions</th></tr></thead>
+      <thead><tr><th className="left">Started</th><th className="left">Participant</th><th className="left">Protocol</th><th>Reps</th><th>Total s</th><th className="left">Quality</th><th title="System 1 phase model agreement with the rules">Model agrees</th><th className="left">Actions</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id} className={row.id === highlight ? 'highlight' : ''}>
         <td className="left">{row.started_at.replace('T', ' ').slice(0, 19)}</td>
         <td className="left">{row.participant_label}</td>
@@ -29,12 +29,13 @@ export default function SessionList({ refreshKey, highlight }: Props) {
         <td>{row.reps}</td>
         <td>{row.duration_ms == null ? '—' : (row.duration_ms / 1000).toFixed(1)}</td>
         <td className="left">{row.quality ?? '—'}</td>
+        <td>{row.classifier_agreement == null ? '—' : `${Math.round(row.classifier_agreement * 100)}%`}</td>
         <td className="left actions">
           <a href={`/api/sessions/${row.id}/export`} download={`${row.id}.json`}>Export JSON</a>
           {!row.is_baseline && <button type="button" onClick={() => markBaseline(row.id)}>Mark as baseline</button>}
         </td>
       </tr>)}</tbody>
     </table>}
-    <p className="muted">Exports hold reps, timings, flags, thresholds, runtime, and the note. No video, no names.</p>
+    <p className="muted">Exports hold reps, timings, flags, thresholds, runtime, the phase model's agreement when it ran, and the note. No video, no names.</p>
   </div>
 }

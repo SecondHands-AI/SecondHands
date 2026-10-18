@@ -30,7 +30,11 @@ from phase_model import IN_FEATURES, PhaseMLP
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--weights", type=Path, default=Path("artifacts/phase-classifier/phase_mlp.pt")
+        "--weights",
+        type=Path,
+        default=None,
+        help="State dict (default: artifacts/phase-classifier/phase_mlp.pt from phase-train, "
+        "else the committed models/phase_mlp/phase_mlp.pt)",
     )
     parser.add_argument("--dataset", type=Path, default=Path("artifacts/phase-dataset/X.npy"))
     parser.add_argument(
@@ -39,6 +43,9 @@ def main(argv=None) -> int:
     parser.add_argument("--windows", type=int, default=20)
     parser.add_argument("--repeats", type=int, default=20, help="Timing passes per window")
     args = parser.parse_args(argv)
+    if args.weights is None:
+        trained = Path("artifacts/phase-classifier/phase_mlp.pt")
+        args.weights = trained if trained.is_file() else Path("models/phase_mlp/phase_mlp.pt")
 
     torch.manual_seed(0)
     torch.set_num_threads(1)

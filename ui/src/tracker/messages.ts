@@ -5,7 +5,7 @@
  * `session_summary` messages.
  */
 import type {
-  Baseline, HoldEndMessage, HoldStartMessage, PhaseMessage, PoseMessage, RepEventMessage, ResourcesMessage,
+  Baseline, ClassifierMessage, HoldEndMessage, HoldStartMessage, PhaseMessage, PoseMessage, RepEventMessage, ResourcesMessage,
   SessionInfo, SessionSummary, StandMessage, StepMessage, TrackerMessage, TrialMessage, TugResultMessage,
 } from './types'
 
@@ -39,6 +39,8 @@ export interface TrackerState {
   /** Balance holds: the open hold, and every ended hold. */
   holdStart: HoldStartMessage | null
   holds: HoldEndMessage[]
+  /** The System 1 phase classifier's latest label; display only, never a count. */
+  classifier: ClassifierMessage | null
 }
 
 export const initialTrackerState: TrackerState = {
@@ -46,7 +48,7 @@ export const initialTrackerState: TrackerState = {
   reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null,
   resources: null, lastStoredId: null, baseline: null, inferenceMs: [], hipTrace: [],
   trials: [], tugResult: null, phaseLog: [], cueMs: null,
-  steps: [], holdStart: null, holds: [],
+  steps: [], holdStart: null, holds: [], classifier: null,
 }
 
 const HIP_TRACE_LENGTH = 90
@@ -56,7 +58,7 @@ function resetAttempt(state: TrackerState): TrackerState {
   return {
     ...state, phase: 'idle', reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null, hipTrace: [],
     trials: [], tugResult: null, phaseLog: [], cueMs: null,
-    steps: [], holdStart: null, holds: [],
+    steps: [], holdStart: null, holds: [], classifier: null,
   }
 }
 
@@ -89,6 +91,11 @@ export function reduceTracker(state: TrackerState, message: TrackerMessage): Tra
       const inferenceMs = pose.inference_ms == null ? state.inferenceMs
         : [...state.inferenceMs.slice(-(INFERENCE_WINDOW - 1)), pose.inference_ms]
       return { ...state, pose, preview: pose.preview ?? state.preview, phase: pose.phase, hipTrace, inferenceMs }
+    }
+    case 'classifier': {
+      const classifier = message as unknown as ClassifierMessage
+      if (state.session && classifier.version != null && classifier.version !== state.session.version) return state
+      return { ...state, classifier }
     }
     case 'phase':
       return { ...state, phase: String(message.phase), phaseLog: [...state.phaseLog, message as unknown as PhaseMessage] }
@@ -525,6 +532,37 @@ export function median(values: number[]): number | null {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
+}
+
+export interface ClassifierView {
+  label: string | null
+  confidencePct: number | null
+  agreementPct: number | null
+  /** `NPU` for the QNN HTP runtime, `CPU` otherwise. */
+  device: 'NPU' | 'CPU'
+  runtime: string
+  ms: number | null
+}
+
+/**
+ * The Clinic panel for the System 1 phase classifier: the live label while a session
+ * runs, then the stored agreement from the summary. `null` when the model did not run.
+ */
+export function classifierView(state: Pick<TrackerState, 'classifier' | 'summary'>): ClassifierView | null {
+  const live = state.classifier
+  const summary = state.summary
+  const stored = summary?.classifier_model ? summary : null
+  if (!live && !stored) return null
+  const runtime = live?.runtime ?? stored?.classifier_runtime ?? 'executorch-xnnpack'
+  const agreement = stored?.classifier_agreement ?? live?.agreement ?? null
+  return {
+    label: live?.label ?? null,
+    confidencePct: live ? Math.round(live.confidence * 100) : null,
+    agreementPct: agreement == null ? null : Math.round(agreement * 100),
+    device: runtime.includes('qnn') ? 'NPU' : 'CPU',
+    runtime,
+    ms: stored?.classifier_median_ms ?? live?.inference_ms ?? null,
+  }
 }
 
 export function formatSeconds(ms: number | null | undefined, digits = 2): string {

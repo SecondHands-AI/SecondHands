@@ -214,6 +214,7 @@ class SessionStore:
                 SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
                        s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
                        s.model, s.median_inference_ms, s.note,
+                       json_extract(s.summary, '$.classifier_agreement') AS classifier_agreement,
                        EXISTS (SELECT 1 FROM baselines b WHERE b.session_id = s.id) AS is_baseline
                 FROM sessions s JOIN participants p ON p.id = s.participant_id
                 ORDER BY s.started_at DESC, s.rowid DESC LIMIT ?
@@ -354,6 +355,10 @@ class SessionStore:
             "model": record["model"],
             "runtime": record["runtime"],
             "median_inference_ms": record["median_inference_ms"],
+            "classifier_agreement": summary.get("classifier_agreement"),
+            "classifier_median_ms": summary.get("classifier_median_ms"),
+            "classifier_model": summary.get("classifier_model"),
+            "classifier_runtime": summary.get("classifier_runtime"),
             "baseline": summary.get("baseline"),
             "baseline_delta": summary.get("baseline_delta"),
             "is_baseline": record["is_baseline"],

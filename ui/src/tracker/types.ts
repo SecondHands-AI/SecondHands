@@ -218,6 +218,11 @@ export interface SessionSummary {
   holds?: Record<string, HoldResult>
   all_targets_reached?: boolean
   complete?: boolean
+  // System 1 phase classifier beside the rules (chair-stand protocols, when configured).
+  classifier_agreement?: number | null
+  classifier_median_ms?: number | null
+  classifier_model?: string
+  classifier_runtime?: string
 }
 
 export interface ResourcesMessage { type: 'resources'; cpu_percent: number; process_cpu_percent: number; process_rss_mb: number }
@@ -237,6 +242,27 @@ export interface SessionRow {
   median_inference_ms: number | null
   note: string
   is_baseline: boolean
+  /** System 1 phase classifier's agreement with the rules, 0 to 1, when it ran. */
+  classifier_agreement?: number | null
+}
+
+/**
+ * The System 1 phase classifier's latest label (`classifier`, at most about 5 Hz). It runs
+ * beside the rules on the chair-stand protocols and never changes counts or times.
+ */
+export interface ClassifierMessage {
+  type: 'classifier'
+  session_id?: string
+  version?: number
+  t_ms: number
+  label: string
+  confidence: number
+  rule_phase: string
+  agrees: boolean
+  agreement: number
+  inference_ms: number | null
+  runtime: string
+  model: string
 }
 
 export interface ProtocolInfo {
