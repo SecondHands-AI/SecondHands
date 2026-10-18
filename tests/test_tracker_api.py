@@ -59,8 +59,42 @@ def sts_signal(reps=5, seated=0.3, standing=1.1, rise_s=1.0, hold_s=0.5, sit_s=1
     return values
 
 
+def limb_pose(right_lift=0.0, left_lift=0.0, right_dx=0.0, left_dx=0.0, confidence=0.9):
+    """Standing with the feet together; a knee lifted by a fraction of the hip-to-knee
+    drop, or an ankle moved sideways by torso lengths (as in `test_steps_balance.py`)."""
+    aspect = IMAGE[0] / IMAGE[1]
+    joints = {name: (0.5, 0.2, confidence) for name in COCO_JOINTS}
+    joints["left_shoulder"] = (0.45, 0.3, confidence)
+    joints["right_shoulder"] = (0.55, 0.3, confidence)
+    joints["left_hip"] = (0.46, 0.5, confidence)
+    joints["right_hip"] = (0.54, 0.5, confidence)
+    sides = (("left", left_lift, left_dx, 0.47, -1), ("right", right_lift, right_dx, 0.53, 1))
+    for side, lift, dx, x, sign in sides:
+        knee_y = 0.5 + 0.2 * (1 - lift)
+        ankle_y = min(knee_y + 0.2 * (1 - lift), 1.0)
+        joints[f"{side}_knee"] = (x, knee_y, confidence)
+        joints[f"{side}_ankle"] = (x + sign * dx * 0.2 / aspect, ankle_y, confidence)
+    return Keypoints(
+        tuple(joints[name] for name in COCO_JOINTS), IMAGE, 7.5, "fake", "synthetic-pose", 0.95
+    )
+
+
+def hold(seconds, **pose):
+    return [limb_pose(**pose)] * int(round(seconds * FPS))
+
+
+def knee_lift(side, peak=0.7, up_s=0.3, hold_s=0.2, down_s=0.3, rest_s=0.3):
+    """One marching step as poses: ramp up, hold, ramp down, rest."""
+    up, down = int(round(up_s * FPS)), int(round(down_s * FPS))
+    values = [peak * (i + 1) / up for i in range(up)] + [peak] * int(round(hold_s * FPS))
+    values += [peak * (1 - (i + 1) / down) for i in range(down)]
+    values += [0.0] * int(round(rest_s * FPS))
+    return [limb_pose(**{f"{side}_lift": value}) for value in values]
+
+
 class FakePoseBackend:
-    """Replays the synthetic trace, then holds the final seated pose slowly forever."""
+    """Replays the synthetic trace (leg-drop values or `Keypoints`), then holds the final
+    pose slowly forever."""
 
     runtime = "fake"
     model = "synthetic-pose"
@@ -197,7 +231,7 @@ def test_fake_backend_replay_emits_five_stands_then_a_summary(client):
     detail = client.get(f"/api/sessions/{session_id}").json()
     assert detail["summary"]["reps"] == 5
     assert sum(1 for e in detail["events"] if e["type"] == "stand") == 5
-    assert detail["thresholds"]["standing_drop"] == 0.75
+    assert detail["thresholds"]["standing_drop"] == 0.65
     export = client.get(f"/api/sessions/{session_id}/export")
     assert export.status_code == 200
     assert export.headers["content-disposition"].endswith(f'"{session_id}.json"')
@@ -389,8 +423,10 @@ def test_tug_start_cue_and_summary_with_phase_times(tmp_path):
             assert hello["type"] == "started" and hello["exercise"] == "tug"
             assert hello["course"]["metres"] == 3.0
             assert "seated_drop" in hello["thresholds"] and "turn_band" in hello["thresholds"]
-            # Cue once the person is seen seated, as the operator says "Go".
-            collect_until(ws, lambda m: m["type"] == "phase" and m["phase"] == "seated")
+            # Cue once the person is seen, as the operator says "Go". With the leg-drop
+            # range learned rather than set, the counter cannot report `seated` before
+            # the first rise, so the cue precedes the first phase message.
+            collect_until(ws, lambda m: m["type"] == "pose")
             ws.send_json({"type": "cue"})
             cue = collect_until(ws, lambda m: m["type"] == "cue")[-1]
             assert cue["accepted"] is True
@@ -495,6 +531,134 @@ def test_store_round_trips_a_session_and_defaults_its_path(tmp_path, monkeypatch
     assert store.baseline_for("P-B", "cs-30")["reps"] == 2
     with pytest.raises(KeyError):
         store.mark_baseline("missing")
+
+
+def pose_client(tmp_path, trace):
+    app = create_app(
+        tracker_backend_factory=lambda preview=False: FakePoseBackend(preview, trace=trace),
+        db_path=tmp_path / "db.sqlite",
+        resources=False,
+    )
+    return TestClient(app)
+
+
+def test_step_test_protocol_streams_steps_and_stores_the_count(tmp_path):
+    # Fifteen standing frames calibrate, then right, left, right, left raises to 0.7 of
+    # the hip-to-knee drop: two qualifying right-knee raises (protocol: right count only).
+    trace = hold(0.5) + knee_lift("right") + knee_lift("left") + knee_lift("right")
+    trace += knee_lift("left") + hold(0.5)
+    with pose_client(tmp_path, trace) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="step-2min")
+            assert hello["type"] == "started" and hello["exercise"] == "step_test"
+            assert hello["window_s"] == 120.0 and hello["thresholds"]["target_lift"] == 0.5
+            messages = collect_until(
+                ws, lambda m: m["type"] == "step" and m["side"] == "left" and m["side_count"] == 2
+            )
+            steps = [m for m in messages if m["type"] == "step"]
+            assert [(s["side"], s["counted"], s["rep"]) for s in steps] == [
+                ("right", True, 1),
+                ("left", False, 1),
+                ("right", True, 2),
+                ("left", False, 2),
+            ]
+            assert any(m["type"] == "calibration" for m in messages)
+            phases = [m["phase"] for m in messages if m["type"] == "phase"]
+            assert phases[:2] == ["ready", "stepping"]
+            pose = next(m for m in messages if m["type"] == "pose" and m["keypoints"])
+            assert pose["phase"] in ("idle", "ready", "stepping")
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["protocol"] == "step-2min" and summary["steps"] == 2
+            assert summary["reps"] == 2 and summary["left_steps"] == 2
+            assert summary["status"] == "stopped_early" and summary["score"]["steps"] == 2
+            assert summary["score"]["reference"]["comparison"] == "reference_not_applicable"
+            session_id = summary["session_id"]
+        detail = client.get(f"/api/sessions/{session_id}").json()
+        assert detail["summary"]["steps"] == 2 and detail["reps"] == 2
+        assert sum(1 for e in detail["events"] if e["type"] == "step") == 4
+        protocols = {p["id"]: p for p in client.get("/api/protocols").json()}
+        assert protocols["step-2min"]["window_s"] == 120.0
+        assert "target_lift" in protocols["step-2min"]["thresholds"]
+
+
+def test_side_by_side_balance_protocol_times_the_hold_until_a_step(tmp_path):
+    # Feet together for 3 s after calibration, then the right foot steps out.
+    trace = hold(0.5) + hold(3.0) + hold(0.5, right_dx=0.6)
+    with pose_client(tmp_path, trace) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="balance-sbs")
+            assert hello["variant"] == "side-by-side" and hello["target_s"] == 10.0
+            assert hello["thresholds"]["target_s"] == 10.0
+            messages = collect_until(ws, lambda m: m["type"] == "hold_end")
+            held = messages[-1]
+            assert held["side"] == "both" and held["reason"] == "step"
+            assert abs(held["held_ms"] - 3000) <= FRAME_MS and held["target_reached"] is False
+            assert any(m["type"] == "hold_start" and m["t_ms"] == 500 for m in messages)
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["protocol"] == "balance-sbs" and summary["variant"] == "side-by-side"
+            assert abs(summary["hold_s"]["both"] - 3.0) <= 0.04
+            assert summary["holds"]["both"]["reason"] == "step" and summary["quality"] == "pass"
+            assert summary["score"]["reference"]["classification"] == "reference_not_applicable"
+            session_id = summary["session_id"]
+        detail = client.get(f"/api/sessions/{session_id}").json()
+        assert [e["type"] for e in detail["events"]] == ["hold_start", "hold_end"]
+
+
+def test_forward_knee_lift_protocol_times_both_sides(tmp_path):
+    thresholds = {"target_s": 1.0}  # a short target keeps the test quick; same rules
+    trace = hold(0.5) + hold(1.3, right_lift=0.4) + hold(0.5) + hold(0.6, left_lift=0.4)
+    with pose_client(tmp_path, trace + hold(0.5)) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="balance-knee-lift", thresholds=thresholds)
+            assert hello["variant"] == "forward-knee-lift"
+            assert hello["thresholds"]["target_s"] == 1.0
+            messages = collect_until(ws, lambda m: m["type"] == "hold_end" and m["side"] == "left")
+            ends = [m for m in messages if m["type"] == "hold_end"]
+            assert [(e["side"], e["reason"], e["target_reached"]) for e in ends] == [
+                ("right", "target", True),
+                ("left", "foot_down", False),
+            ]
+            assert ends[0]["held_ms"] == 1000 and abs(ends[1]["held_ms"] - 600) <= FRAME_MS
+            phases = [m["phase"] for m in messages if m["type"] == "phase"]
+            assert phases[:4] == ["ready_right", "holding_right", "recover_right", "ready_left"]
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["hold_s"]["right"] == 1.0
+            assert abs(summary["hold_s"]["left"] - 0.6) <= 0.04
+            assert summary["holds"]["left"]["stance_side"] == "right"
+            assert summary["complete"] and not summary["all_targets_reached"]
+            assert summary["score"]["protocol"] == "balance-knee-lift"
+
+
+def test_side_leg_lift_protocol_times_both_sides(tmp_path):
+    thresholds = {"target_s": 1.0}
+    trace = hold(0.5) + hold(1.3, right_dx=0.5) + hold(0.5) + hold(1.3, left_dx=0.5)
+    with pose_client(tmp_path, trace + hold(0.5)) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="balance-side-leg", thresholds=thresholds)
+            assert hello["variant"] == "side-leg-lift"
+            messages = collect_until(ws, lambda m: m["type"] == "phase" and m["phase"] == "done")
+            ends = [m for m in messages if m["type"] == "hold_end"]
+            assert [(e["side"], e["reason"]) for e in ends] == [
+                ("right", "target"),
+                ("left", "target"),
+            ]
+            downs = [m for m in messages if m["type"] == "foot_down"]
+            assert [d["side"] for d in downs] == ["right", "left"]
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["hold_s"] == {"right": 1.0, "left": 1.0}
+            assert summary["all_targets_reached"]
+            assert summary["reps"] == 2 and summary["score"]["complete"]
+            session_id = summary["session_id"]
+        export = client.get(f"/api/sessions/{session_id}/export").json()
+        assert export["protocol"] == "balance-side-leg" and export["reps"] == 2
 
 
 def test_api_port_env_var_is_honoured():

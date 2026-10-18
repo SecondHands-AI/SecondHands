@@ -35,3 +35,6 @@ node_modules/
 # Local recordings, datasets, and model artifacts
 /data/
 /artifacts/
+
+# the artifacts folder and any symlink of that name
+artifacts

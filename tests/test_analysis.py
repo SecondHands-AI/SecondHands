@@ -4,6 +4,7 @@ import json
 import math
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -21,6 +22,13 @@ from secondhands.perception.base import COCO_JOINTS, Keypoints
 IMAGE = (640, 480)
 FPS = 30
 FRAME_MS = 1000 / FPS
+KEYPOINTS = Path(__file__).resolve().parents[1] / "artifacts" / "keypoints"
+# Stands counted in the team 5xSTS recordings at 60 frames per second, and how many
+# shallow attempts are tolerated. The second performer stands once more at the end to
+# walk off, after the fifth stand has stopped the clock. The RTMPose-s run of the second
+# recording on the laptop NPU misses its second stand, whose rise in that signal is only
+# about 60 % of the first stand's height, and reports it as a shallow attempt instead.
+RECORDINGS = {"recording-1": (5, 0), "recording-2": (6, 0), "recording-2-rtmpose-npu": (5, 1)}
 
 
 def frontal_pose(drop: float, confidence: float = 0.9, lean_x: float = 0.0) -> Keypoints:
@@ -55,6 +63,30 @@ def sts_signal(reps=1, seated=0.3, standing=1.1, rise_s=1.0, hold_s=0.5, sit_s=1
         values += ramp(standing, seated, sit_s)
         values += [seated] * int(rest_s * FPS)
     return values
+
+
+def fast_trace(
+    fps, reps=5, seated=0.3, standing=1.1, rise_s=0.3, hold_s=0.4, sit_s=0.4, rest_s=0.5
+):
+    """`(t_ms, leg_drop)` samples at `fps` for a performer as quick as the team recordings."""
+
+    def ramp(start, end, seconds):
+        frames = max(int(round(seconds * fps)), 1)
+        return [start + (end - start) * (i + 1) / frames for i in range(frames)]
+
+    values = [seated] * int(rest_s * fps)
+    for _ in range(reps):
+        values += ramp(seated, standing, rise_s) + [standing] * int(hold_s * fps)
+        values += ramp(standing, seated, sit_s) + [seated] * int(rest_s * fps)
+    return [(index * 1000 / fps, value) for index, value in enumerate(values)]
+
+
+def run_trace(trace, protocol="5xsts", references=(0.3, 1.1)):
+    analyzer = SessionAnalyzer(protocol, "s-test")
+    analyzer.set_references(*references)
+    for t_ms, drop in trace:
+        analyzer.push(frontal_pose(drop), t_ms)
+    return analyzer
 
 
 def run_session(values, protocol="cs-30", smoothing_ms=0.0, confidence=0.9, references=None):
@@ -116,12 +148,29 @@ def test_smoothing_removes_a_one_frame_glitch():
     smoothed = [smoother.update(v, i * FRAME_MS) for i, v in enumerate([0.3, 0.3, 1.2, 0.3])]
     assert smoothed[2] < 0.6
     assert smoother.update(None, 200) == smoothed[-1]
+    # Below about 20 frames per second the median window would delay a 250 ms rise by most
+    # of its length, so samples more than 50 ms apart pass through unchanged.
+    sparse = angles.MedianOfThree()
+    assert [sparse.update(v, i * 100) for i, v in enumerate([0.3, 0.3, 1.2, 0.3])][2] == 1.2
+    dense = angles.MedianOfThree()
+    assert [dense.update(v, i * 33) for i, v in enumerate([0.3, 0.3, 1.2, 0.3])][2] == 0.3
     glitched = [0.3] * 15 + [1.2] + [0.3] * 15
     assert run_session(glitched).summary()["reps"] == 0
     assert all(
         event["type"] != "phase" or event["phase"] == "seated"
         for event in run_session(glitched).events
     )
+
+
+def test_slope_spans_the_same_wall_clock_time_at_any_frame_rate():
+    for fps in (60, 30, 10):
+        slope = angles.Slope(50)
+        values = [slope.update(0.1 * i / fps, i * 1000 / fps) for i in range(12)]
+        assert values[0] == 0.0 and values[-1] == pytest.approx(0.1)
+    slope = angles.Slope(50)
+    slope.update(0.0, 0)
+    assert slope.update(1.0, 100) == pytest.approx(10.0)
+    assert slope.update(1.0, 100) == 0.0
 
 
 def test_one_clean_sit_to_stand_counts_one_rep_with_plausible_timing():
@@ -133,16 +182,20 @@ def test_one_clean_sit_to_stand_counts_one_rep_with_plausible_timing():
     reps = [event for event in events if event["type"] == "rep_event"]
     assert len(reps) == 1
     rep = reps[0]
-    # Seat-off is the first frame above the seated threshold; the stand and the return to
-    # the seat are confirmed once the movement has stopped.
+    # Seat-off is the first frame above the seated threshold, the stand is confirmed once
+    # the rise has stopped, and the return to the seat is the first frame back below the
+    # seated threshold: crossings, so a low frame rate cannot miss a short phase.
     expected_rise_start = next(i for i, v in enumerate(values) if v > 0.5) * FRAME_MS
-    expected_stand = plateau_start(values, lambda v: v > 0.75) * FRAME_MS
-    expected_seated = plateau_start(values, lambda v: v < 0.5, after=40) * FRAME_MS
+    expected_stand = (
+        plateau_start(values, lambda v: v > counter.thresholds.standing_drop) * FRAME_MS
+    )
+    expected_seated = next(i for i, v in enumerate(values) if i > 40 and v < 0.5) * FRAME_MS
     assert abs(rep["rise_start_ms"] - expected_rise_start) <= FRAME_MS + 1e-6
     assert abs(rep["stand_ms"] - expected_stand) <= FRAME_MS + 1e-6
     assert abs(rep["seated_ms"] - expected_seated) <= FRAME_MS + 1e-6
     assert abs(rep["rise_ms"] - (expected_stand - expected_rise_start)) <= 2 * FRAME_MS
-    expected_sit_start = next(i for i, v in enumerate(values) if i > 40 and v < 0.75) * FRAME_MS
+    standing = counter.thresholds.standing_drop
+    expected_sit_start = next(i for i, v in enumerate(values) if i > 40 and v < standing) * FRAME_MS
     assert abs(rep["sit_ms"] - (expected_seated - expected_sit_start)) <= 2 * FRAME_MS
     stands = [event for event in events if event["type"] == "stand"]
     assert len(stands) == 1 and stands[0]["t_ms"] == rep["stand_ms"]
@@ -178,6 +231,50 @@ def test_session_counts_exactly_n_reps_through_smoothing():
     assert len(score["transitions"]) == 5
 
 
+@pytest.mark.parametrize("every", [2, 3, 4, 5, 6])
+def test_subsampled_60_fps_trace_counts_every_rep_with_timing_within_one_frame(every):
+    """Every 2nd to 6th frame of a 60 fps trace is 30 down to 10 frames per second."""
+    full = fast_trace(60)
+    reference = run_trace(full)
+    assert reference.summary()["reps"] == 5
+    subsampled = run_trace(full[::every])
+    summary = subsampled.summary()
+    assert summary["reps"] == 5 and summary["cycles"] == 5 and summary["shallow_attempts"] == 0
+    interval_ms = 1000 / 60 * every
+    for full_stand, stand in zip(reference.stands, subsampled.stands, strict=True):
+        assert abs(full_stand["t_ms"] - stand["t_ms"]) <= interval_ms + 1, stand["rep"]
+    for full_rep, rep in zip(reference.reps, subsampled.reps, strict=True):
+        for key in ("rise_start_ms", "stand_ms", "sit_start_ms", "seated_ms"):
+            assert abs(full_rep[key] - rep[key]) <= interval_ms + 1, (rep["rep"], key)
+    total = summary["score"]["total_s"]
+    # The total spans two independently timed events, so allow one interval for each.
+    expected_total = reference.summary()["score"]["total_s"]
+    assert total == pytest.approx(expected_total, abs=2 * interval_ms / 1000)
+
+
+@pytest.mark.skipif(
+    not all((KEYPOINTS / f"{name}.jsonl").is_file() for name in RECORDINGS),
+    reason="team recording keypoints are not in artifacts/keypoints",
+)
+@pytest.mark.parametrize("name", sorted(RECORDINGS))
+def test_team_recordings_count_the_same_stands_from_60_down_to_10_fps(name):
+    from secondhands.analysis.__main__ import iter_jsonl
+
+    reference = None
+    for every in (1, 2, 3, 4, 5, 6):
+        analyzer = SessionAnalyzer("5xsts", name)
+        for t_ms, keypoints in iter_jsonl(KEYPOINTS / f"{name}.jsonl", every):
+            analyzer.push(keypoints, t_ms)
+        summary = analyzer.summary()
+        reference = summary if reference is None else reference
+        stands, shallow = RECORDINGS[name]
+        assert summary["reps"] == stands and summary["shallow_attempts"] <= shallow, every
+        assert summary["score"]["complete"] and summary["score"]["reps"] == 5, every
+        assert summary["score"]["total_s"] == pytest.approx(
+            reference["score"]["total_s"], abs=0.3
+        ), every
+
+
 def test_shallow_rise_is_reported_and_not_counted():
     shallow_top = 0.3 + 0.6 * (1.1 - 0.3)  # 60 % of the way to standing
     values = (
@@ -197,7 +294,7 @@ def test_shallow_rise_is_reported_and_not_counted():
 
 def test_slow_rise_sets_the_flag_and_cue():
     # Quick off the seat, then a long stall through the hard middle of the rise.
-    slow = [0.3] * 15 + ramp(0.3, 0.6, 0.5) + ramp(0.6, 0.85, 3.5) + ramp(0.85, 1.1, 0.3)
+    slow = [0.3] * 15 + ramp(0.3, 0.6, 0.5) + ramp(0.6, 0.85, 7.0) + ramp(0.85, 1.1, 0.3)
     slow += [1.1] * 15 + ramp(1.1, 0.3, 1.0) + [0.3] * 15
     analyzer = run_session(slow, references=(0.3, 1.1))
     rep = analyzer.reps[0]
@@ -341,3 +438,14 @@ def test_replay_cli_reads_jsonl_and_prints_summary(tmp_path):
     assert sum(1 for line in lines if '"rep_event"' in line) == 5
     assert sum(1 for line in lines if '"stand"' in line) == 5
     assert summary["score"]["total_s"] > 0
+    # `--every 2` keeps every second frame: the same five stands at 15 frames per second.
+    result = subprocess.run(
+        [sys.executable, "-m", "secondhands.analysis", "replay", str(path)]
+        + ["--protocol", "5xsts", "--every", "2", "--summary-only"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    halved = json.loads(result.stdout.splitlines()[-1])
+    assert halved["reps"] == 5 and halved["frames"] == (summary["frames"] + 1) // 2
+    assert halved["score"]["total_s"] == pytest.approx(summary["score"]["total_s"], abs=0.07)

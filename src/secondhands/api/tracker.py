@@ -10,9 +10,10 @@ Control messages:
 - `start {protocol, participant_label, camera_index, thresholds?, course?, preview?}`
   opens the camera and the pose backend and begins streaming. `thresholds` overrides
   fields of the protocol's counter thresholds (`SitToStandThresholds`,
-  `SquatThresholds`, `GaitThresholds`, or `TugThresholds`); `course` overrides the
-  marked course lines of the walking protocols (`gait-4m`, `tug`): `{axis: "x"|"y",
-  start, finish, metres, band}`, see `analysis.gait.Course`.
+  `SquatThresholds`, `GaitThresholds`, `TugThresholds`, `StepTestThresholds`, or
+  `BalanceThresholds`); `course` overrides the marked course lines of the walking
+  protocols (`gait-4m`, `tug`): `{axis: "x"|"y", start, finish, metres, band}`, see
+  `analysis.gait.Course`.
 - `set_thresholds {thresholds?, course?}` replaces the counter thresholds and the
   course and invalidates the running attempt: in-flight frames are discarded and
   counting restarts from zero.
@@ -25,7 +26,9 @@ Control messages:
 Perception runs on one worker thread; analysis runs on the event loop. The pose
 backend is selected by `SECONDHANDS_POSE_BACKEND` (default `executorch-xnnpack`) and
 its model file by `SECONDHANDS_POSE_MODEL` (default
-`artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte`). When
+`artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte`). The NPU backend
+`executorch-qnn-rtmpose` also reads `SECONDHANDS_RTMPOSE_PTE`, `SECONDHANDS_QNN_STREAM_EXE`,
+and `SECONDHANDS_QNN_SDK` (see `perception/executorch_qnn_rtmpose.py`). When
 `SECONDHANDS_VIDEO_SOURCE` names a video file, frames come from that file at its own
 frame rate instead of the camera (a rehearsal without a camera); the last frame is held
 once the file ends.
@@ -139,6 +142,11 @@ class PoseCameraBackend:
         options: dict[str, Any] = {}
         if name == "executorch-xnnpack":
             options["model_path"] = pose_model_path()
+        elif name == "executorch-qnn-rtmpose":
+            # The RTMPose backend reads SECONDHANDS_RTMPOSE_PTE, SECONDHANDS_QNN_STREAM_EXE,
+            # and SECONDHANDS_QNN_SDK itself; SECONDHANDS_POSE_MODEL overrides the .pte.
+            if os.environ.get(POSE_MODEL_ENV):
+                options["pte_path"] = Path(os.environ[POSE_MODEL_ENV])
         elif os.environ.get(POSE_MODEL_ENV):
             options["bundle_path"] = Path(os.environ[POSE_MODEL_ENV])
         start = perf_counter_ns()
@@ -226,6 +234,7 @@ def protocol_description(protocol: Protocol) -> dict[str, Any]:
         "id": protocol.name,
         "exercise": protocol.exercise,
         "counter": protocol.counter,
+        "variant": protocol.variant or None,
         "target_reps": protocol.target_reps,
         "window_s": protocol.window_s,
         "threshold_s": protocol.threshold_s,
@@ -289,8 +298,11 @@ class TrackerSession:
             "version": self.version,
             "protocol": self.protocol.name,
             "exercise": self.protocol.exercise,
+            "variant": self.protocol.variant or None,
             "participant_label": self.participant_label,
             "target_reps": self.protocol.target_reps,
+            "window_s": self.protocol.window_s,
+            "target_s": self.protocol.threshold_s,
             "thresholds": self.thresholds,
             "course": self.course,
             "runtime": self.runtime,

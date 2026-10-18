@@ -12,6 +12,7 @@ to 1.3 when standing from the front. Knee angles stay available as a secondary c
 """
 
 from math import atan2, degrees, exp, hypot
+from statistics import median
 from typing import Any
 
 from secondhands.perception.base import JOINT_INDEX, Keypoints
@@ -203,50 +204,122 @@ class ExponentialSmoother:
 
 
 class MedianOfThree:
-    """Drop one-frame glitches by reporting the median of the last three valid samples."""
+    """Drop one-frame glitches by reporting the median of the last three valid samples.
 
-    def __init__(self):
+    The window is only useful when frames are dense: at 10 frames per second it would
+    delay a 250 ms rise by 100 ms. When `t_ms` is given and the gap since the previous
+    sample exceeds `max_gap_ms`, the window restarts and the sample passes through
+    unchanged, so the filter switches itself off below about 20 frames per second.
+    """
+
+    def __init__(self, max_gap_ms: float = 50.0):
+        if max_gap_ms < 0:
+            raise ValueError("max_gap_ms must be nonnegative")
+        self.max_gap_ms = max_gap_ms
         self.window: list[float] = []
+        self.last_ms: float | None = None
 
-    def update(self, value: float | None) -> float | None:
+    def update(self, value: float | None, t_ms: float | None = None) -> float | None:
         if value is None:
             return self.window[-1] if self.window else None
+        if t_ms is not None:
+            if self.last_ms is not None and t_ms - self.last_ms > self.max_gap_ms:
+                self.window = []
+            self.last_ms = t_ms
         self.window = (self.window + [value])[-3:]
         if len(self.window) < 3:
             return value
         return sorted(self.window)[1]
 
 
+class Slope:
+    """Rate of change per second over at least `window_ms` of real time.
+
+    Two consecutive frames are 17 ms apart at 60 frames per second and 100 ms apart at
+    10, so a per-frame difference is noisy at one rate and coarse at the other. `update`
+    returns the slope from the most recent earlier sample that is at least `window_ms`
+    old, or 0 until there is one, so the estimate spans the same wall-clock time at any
+    frame rate.
+    """
+
+    def __init__(self, window_ms: float = 50.0):
+        if window_ms < 0:
+            raise ValueError("window_ms must be nonnegative")
+        self.window_ms = window_ms
+        self.history: list[tuple[float, float]] = []
+
+    def update(self, value: float, t_ms: float) -> float:
+        if self.history and t_ms <= self.history[-1][0]:
+            return 0.0
+        self.history.append((t_ms, value))
+        earlier = [(t, v) for t, v in self.history if t_ms - t >= self.window_ms]
+        if not earlier:
+            return 0.0
+        t_old, v_old = earlier[-1]
+        # Keep only what later calls can still use: the newest sample old enough now, and
+        # everything after it.
+        self.history = self.history[len(earlier) - 1 :]
+        return (value - v_old) / ((t_ms - t_old) / 1000)
+
+    def reset(self) -> None:
+        self.history = []
+
+
 class RangeCalibrator:
-    """Normalize a signal to 0 at its running minimum and 1 at its running maximum.
+    """Normalize a signal to 0 at the person's seated level and 1 at their standing level.
 
     The leg drop differs in scale between people and camera heights (0.40 to 0.77 for one
     team recording, 0.67 to 0.86 for another), so fixed thresholds do not transfer. The
     session feeds the smoothed drop through this calibrator; the counter then works on
     fractions of the observed seated-to-standing range. `update` returns `None` until
-    the range reaches `min_range`, which happens during the first rise. The references
-    can also be fixed from a calibration step with `set_references`.
+    the range reaches `min_range`, which happens during the first rise.
+
+    Until a stand and a sit have been confirmed, the levels are the running minimum and
+    maximum. After that they are the medians of the last `keep` confirmed stand peaks
+    (`observe_standing`) and seated troughs (`observe_seated`), because a running
+    maximum is not a standing level: with RTMPose on the laptop one recording's stand
+    peaks varied between 0.84 and 0.99 of torso length, the first overshot to 1.07, and
+    the clip ended at 1.18 when the person walked off, so a threshold at 0.75 of the
+    running range climbed above the real stands and the replay counted 2 of 6. The
+    references can also be fixed from a calibration step with `set_references`.
     """
 
-    def __init__(self, min_range: float = 0.15):
+    def __init__(self, min_range: float = 0.15, keep: int = 5):
         if min_range <= 0:
             raise ValueError("min_range must be positive")
+        if keep < 1:
+            raise ValueError("keep must be at least 1")
         self.min_range = min_range
+        self.keep = keep
         self.low: float | None = None
         self.high: float | None = None
         self.fixed = False
+        self._min: float | None = None
+        self._max: float | None = None
+        self.seated_levels: list[float] = []
+        self.standing_levels: list[float] = []
 
     def set_references(self, seated: float, standing: float) -> None:
         if standing - seated < self.min_range:
             raise ValueError("Standing reference must exceed the seated reference by min_range")
         self.low, self.high, self.fixed = seated, standing, True
 
+    def observe_standing(self, peak: float) -> None:
+        """The highest smoothed value of a confirmed stand, from rising to sitting."""
+        self.standing_levels = (self.standing_levels + [peak])[-self.keep :]
+
+    def observe_seated(self, trough: float) -> None:
+        """The lowest smoothed value of a confirmed sit, from sitting to the next rise."""
+        self.seated_levels = (self.seated_levels + [trough])[-self.keep :]
+
     def update(self, value: float | None) -> float | None:
         if value is None:
             return None
         if not self.fixed:
-            self.low = value if self.low is None else min(self.low, value)
-            self.high = value if self.high is None else max(self.high, value)
+            self._min = value if self._min is None else min(self._min, value)
+            self._max = value if self._max is None else max(self._max, value)
+            self.low = median(self.seated_levels) if self.seated_levels else self._min
+            self.high = median(self.standing_levels) if self.standing_levels else self._max
         span = self.high - self.low
         if span < self.min_range:
             return None

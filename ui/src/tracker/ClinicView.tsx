@@ -3,8 +3,8 @@ import Overlay from './Overlay'
 import RepTable from './RepTable'
 import SessionList from './SessionList'
 import ThresholdEditor from './ThresholdEditor'
-import WalkResultCard, { CourseEditor } from './WalkResult'
-import { allFlags, formatSeconds, median, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
+import { CourseEditor } from './WalkResult'
+import { allFlags, formatSeconds, isTimedProtocol, isWalkingProtocol, median, metricsFor, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
 
@@ -20,6 +20,9 @@ const PHASES: Record<string, string[]> = {
   squat: ['standing', 'down', 'bottom', 'up'],
   gait: ['ready', 'walking', 'finished'],
   tug: ['seated', 'rising', 'walking_out', 'turn', 'walking_back', 'sitting'],
+  step_test: ['ready', 'stepping', 'resting', 'done'],
+  'balance-sbs': ['ready', 'holding', 'done'],
+  balance: ['ready_right', 'holding_right', 'ready_left', 'holding_left', 'done'],
 }
 
 /** The clinician's view: overlay, measurements, per-rep table, flags, thresholds, baseline, notes, sessions. */
@@ -30,7 +33,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const protocol = protocols.find(p => p.id === options.protocol) ?? null
   const thresholds = state.session?.thresholds ?? options.thresholds ?? protocol?.thresholds ?? null
   const exercise = state.session?.exercise ?? protocol?.exercise ?? 'chair_stand'
-  const walking = exercise === 'gait' || exercise === 'tug'
+  const walking = isWalkingProtocol(state) || exercise === 'gait' || exercise === 'tug'
   const baseCourse = state.session?.course ?? protocol?.course ?? null
   const course = baseCourse ? { ...baseCourse, ...(state.session ? {} : options.course ?? {}) } : null
   const rows = repRows(state)
@@ -51,6 +54,10 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const baseline = state.summary?.baseline ?? state.baseline
   const delta = state.summary?.baseline_delta
   const score = state.summary?.score as Record<string, unknown> | undefined
+  // Protocols whose numbers are a generic metrics list rather than the chair-stand stats.
+  const timed = walking || isTimedProtocol(state) || protocol?.exercise === 'step_test' || protocol?.exercise === 'balance'
+  const metrics = timed ? metricsFor(state) : []
+  const phaseKey = exercise === 'balance' && (state.session?.variant ?? protocol?.variant) === 'side-by-side' ? 'balance-sbs' : exercise
 
   return <section className="clinic">
     <div className="card controls-card">
@@ -58,7 +65,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <label>Participant (role label)<input value={options.participant_label} disabled={busy} maxLength={32}
           onChange={e => setOptions({ ...options, participant_label: e.target.value })} /></label>
         <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined, course: undefined })}>
-          {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : ''}</option>)}
+          {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : p.window_s && p.exercise === 'step_test' ? ` · ${p.window_s} s` : p.threshold_s && p.exercise === 'balance' ? ` · hold ${p.threshold_s} s` : ''}</option>)}
         </select></label>
         <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
           onChange={e => setOptions({ ...options, camera_index: Number(e.target.value) })} /></label>
@@ -86,22 +93,31 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       <div className="card measurements">
         <div className="row"><h3>{options.protocol} · {exercise.replace('_', ' ')}{state.session ? ` · ${state.session.participant_label}` : ''}</h3>
           <span className={`pill ${quality === 'pass' ? '' : quality === 'pending' ? 'plain' : 'warm'}`}>quality: {quality}</span></div>
-        {walking ? <WalkResultCard state={state} /> : <div className="stats">
-          <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
-          <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
-          <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
-          <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
-          <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
-          <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
-        </div>}
+        {timed
+          ? <div className="stats" aria-label="Measurements">
+            {metrics.map(metric => <div className="stat" key={metric.label}><b>{metric.value}</b><span>{metric.label}</span></div>)}
+            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+          </div>
+          : <div className="stats">
+            <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
+            <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
+            <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
+            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+            <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
+            <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
+          </div>}
         <div className="phases" aria-label="Phase">
-          {(PHASES[exercise] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase}</span>)}
+          {(PHASES[phaseKey] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase.replace('_', ' ')}</span>)}
         </div>
         <p className={`flag ${flags.length ? '' : 'ok'}`}>
           <b>{flags.length ? `Flags: ${flags.join(', ')}` : running ? 'No flags so far' : 'Waiting to start.'}</b>
           {' '}{state.cue || (state.shallowAttempts ? `${state.shallowAttempts} shallow attempt(s) not counted.` : '')}
         </p>
-        {state.summary && <p className="muted">
+        {state.summary && timed && <p className="muted">
+          Summary: {metrics.map(metric => `${metric.label} ${metric.value}`).join(', ')}, quality {state.summary.quality}.
+          {score && 'reference' in score ? ` Reference: ${String((score.reference as Record<string, unknown>).comparison ?? (score.reference as Record<string, unknown>).classification)}.` : ''}
+        </p>}
+        {state.summary && !timed && <p className="muted">
           Summary: {state.summary.reps} reps, median cycle {formatSeconds(state.summary.median_rep_ms)}, form {state.summary.form_score ?? '—'},
           {score && 'total_s' in score ? ` 5xSTS total ${String(score.total_s)} s${score.above_threshold ? ' (above threshold)' : ''},` : ''}
           {score && 'window_s' in score ? ` CS-30 stands in window ${String(score.reps)},` : ''} quality {state.summary.quality}.

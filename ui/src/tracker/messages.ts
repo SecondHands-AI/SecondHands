@@ -5,8 +5,8 @@
  * `session_summary` messages.
  */
 import type {
-  Baseline, PhaseMessage, PoseMessage, RepEventMessage, ResourcesMessage, SessionInfo, SessionSummary,
-  StandMessage, TrackerMessage, TrialMessage, TugResultMessage,
+  Baseline, HoldEndMessage, HoldStartMessage, PhaseMessage, PoseMessage, RepEventMessage, ResourcesMessage,
+  SessionInfo, SessionSummary, StandMessage, StepMessage, TrackerMessage, TrialMessage, TugResultMessage,
 } from './types'
 
 export type Connection = 'idle' | 'connecting' | 'running' | 'stopping' | 'stopped'
@@ -34,6 +34,11 @@ export interface TrackerState {
   tugResult: TugResultMessage | null
   phaseLog: PhaseMessage[]
   cueMs: number | null
+  /** Two-minute step test: every knee raise (`rep` is the right-knee count). */
+  steps: StepMessage[]
+  /** Balance holds: the open hold, and every ended hold. */
+  holdStart: HoldStartMessage | null
+  holds: HoldEndMessage[]
 }
 
 export const initialTrackerState: TrackerState = {
@@ -41,6 +46,7 @@ export const initialTrackerState: TrackerState = {
   reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null,
   resources: null, lastStoredId: null, baseline: null, inferenceMs: [], hipTrace: [],
   trials: [], tugResult: null, phaseLog: [], cueMs: null,
+  steps: [], holdStart: null, holds: [],
 }
 
 const HIP_TRACE_LENGTH = 90
@@ -50,6 +56,7 @@ function resetAttempt(state: TrackerState): TrackerState {
   return {
     ...state, phase: 'idle', reps: 0, stands: [], repEvents: [], shallowAttempts: 0, cue: '', summary: null, hipTrace: [],
     trials: [], tugResult: null, phaseLog: [], cueMs: null,
+    steps: [], holdStart: null, holds: [],
   }
 }
 
@@ -109,6 +116,16 @@ export function reduceTracker(state: TrackerState, message: TrackerMessage): Tra
     }
     case 'shallow_attempt':
       return { ...state, shallowAttempts: state.shallowAttempts + 1, cue: String((message.cues as string[] | undefined)?.[0] ?? '') }
+    case 'step': {
+      const step = message as unknown as StepMessage
+      return { ...state, steps: [...state.steps, step], reps: step.rep, cue: '' }
+    }
+    case 'hold_start':
+      return { ...state, holdStart: message as unknown as HoldStartMessage, cue: '' }
+    case 'hold_end': {
+      const hold = message as unknown as HoldEndMessage
+      return { ...state, holds: [...state.holds, hold], holdStart: null, reps: hold.rep, cue: hold.cues[0] ?? '' }
+    }
     case 'thresholds': {
       const next = message as unknown as SessionInfo
       return { ...resetAttempt(state), session: state.session ? { ...state.session, thresholds: next.thresholds, course: next.course ?? state.session.course, version: next.version } : state.session }
@@ -137,19 +154,32 @@ export function targetReps(state: TrackerState): number | null {
   return state.session?.target_reps ?? null
 }
 
+/** The step test and the balance holds end on their own clock: the counter says `done`. */
 export function attemptComplete(state: TrackerState): boolean {
   const target = targetReps(state)
-  if (state.session?.exercise === 'tug') return state.tugResult !== null
-  if (state.session?.exercise === 'gait') return state.trials.length >= GAIT_TRIALS
-  return target !== null && state.reps >= target
+  if (target !== null && state.reps >= target) return true
+  const exercise = state.session?.exercise
+  if (exercise === 'tug') return state.tugResult !== null
+  if (exercise === 'gait') return state.trials.length >= GAIT_TRIALS
+  return isTimedProtocol(state) && state.phase === 'done'
 }
 
 /** The four-metre protocol times two walks and keeps the faster one. */
 export const GAIT_TRIALS = 2
 
-export type InstructionText = 'Sit' | 'Stand up' | 'Sit down' | 'Done' | 'Stand still' | 'Walk' | 'Turn' | 'Walk back' | 'Rest'
+/** Protocols that time a window or a hold rather than counting to a target. */
+export function isTimedProtocol(state: Pick<TrackerState, 'session'>): boolean {
+  const exercise = state.session?.exercise
+  return exercise === 'step_test' || exercise === 'balance'
+}
 
-export interface Instruction { text: InstructionText; detail: string }
+/** Protocols whose Clinic numbers come from `metricsFor` rather than the chair-stand stats. */
+export function isWalkingProtocol(state: Pick<TrackerState, 'session' | 'summary'>): boolean {
+  const exercise = state.session?.exercise ?? state.summary?.exercise
+  return exercise === 'gait' || exercise === 'tug'
+}
+
+export interface Instruction { text: string; detail: string }
 
 /**
  * The Home view's single instruction, from the latest phase and the session state.
@@ -170,22 +200,69 @@ export const INSTRUCTIONS: Record<string, Instruction> = {
   stopped: { text: 'Done', detail: 'Saved. You can start again whenever you like.' },
 }
 
+const STAND_STILL = 'Stand still'
+const HOLD_STILL = 'Hold still'
+const MARCH = 'March in place'
+const STAND_IDLE: Instruction = { text: STAND_STILL, detail: 'Stand facing the camera with your whole body in view. Press Start when you are ready.' }
+const STAND_WAITING: Instruction = { text: STAND_STILL, detail: 'Stand still for a moment so the camera can measure you.' }
+const STAND_UNSEEN: Instruction = { text: STAND_STILL, detail: 'We cannot see you. Move so your whole body is in view.' }
+
 /**
- * The walking tests replace the chair-stand entries for the phases they share and add
- * their own. Gait (`gait-4m`): stand behind the start line, walk at your normal pace to
- * the far line, then come back for the second walk. TUG (`tug`): stand up, walk to the
- * marker, turn, come back and sit; the clinician gives the spoken "Go".
+ * Per-protocol instruction tables, keyed by protocol id and then by the counter's phase
+ * (`steps.py`, `balance.py`, `gait.py`, `tug.py`). Balance phases carry the side to lift
+ * next, so the table alone tells the person which knee or leg. Missing phases fall back
+ * to `INSTRUCTIONS` (the chair-stand table).
  */
-export const WALKING_INSTRUCTIONS: Record<string, Record<string, Instruction>> = {
-  gait: {
-    idle: { text: 'Stand still', detail: 'Stand with both feet at the start line. Press Start when you are ready.' },
-    waiting: { text: 'Stand still', detail: 'Stand still behind the start line so the camera can see you.' },
-    unseen: { text: 'Stand still', detail: 'We cannot see you. Move so your whole body is in view.' },
+export const PROTOCOL_INSTRUCTIONS: Record<string, Record<string, Instruction>> = {
+  'step-2min': {
+    idle: STAND_IDLE, waiting: STAND_WAITING, unseen: STAND_UNSEEN,
+    ready: { text: MARCH, detail: 'Start with your right leg. Lift each knee to the marker, one after the other.' },
+    stepping: { text: MARCH, detail: 'Keep lifting each knee to the marker. You may rest; the clock keeps going.' },
+    resting: { text: MARCH, detail: 'Carry on when you are ready. The clock keeps going.' },
+    done: { text: 'Done', detail: 'Time is up. Walk slowly for a minute to cool down.' },
+  },
+  'balance-sbs': {
+    idle: { text: STAND_STILL, detail: 'Stand with your feet together, side by side. Press Start when you are ready.' },
+    waiting: STAND_WAITING, unseen: STAND_UNSEEN,
+    ready: { text: HOLD_STILL, detail: 'Feet together, side by side. Hold still until we say stop.' },
+    holding: { text: HOLD_STILL, detail: 'Keep your feet together and stand as still as you can.' },
+    recover: { text: 'Done', detail: 'You can relax now.' },
+    done: { text: 'Done', detail: 'Well done. You can relax now.' },
+  },
+  'balance-knee-lift': {
+    idle: STAND_IDLE, waiting: STAND_WAITING, unseen: STAND_UNSEEN,
+    ready_right: { text: 'Lift your right knee', detail: 'Bend your hip and knee so your right foot leaves the floor. Balance on your left leg.' },
+    holding_right: { text: HOLD_STILL, detail: 'Keep your right foot up and balance on your left leg.' },
+    recover_right: { text: 'Lower your foot', detail: 'Put your right foot down and steady yourself.' },
+    ready_left: { text: 'Lift your left knee', detail: 'Bend your hip and knee so your left foot leaves the floor. Balance on your right leg.' },
+    holding_left: { text: HOLD_STILL, detail: 'Keep your left foot up and balance on your right leg.' },
+    recover_left: { text: 'Lower your foot', detail: 'Put your left foot down and steady yourself.' },
+    done: { text: 'Done', detail: 'Well done. Stand on both feet and relax.' },
+  },
+  'balance-side-leg': {
+    idle: { text: STAND_STILL, detail: 'Stand with your feet together and heels touching. Press Start when you are ready.' },
+    waiting: STAND_WAITING, unseen: STAND_UNSEEN,
+    ready_right: { text: 'Lift your right leg', detail: 'A little out to the side, knee comfortably straight. Just clear the floor.' },
+    holding_right: { text: HOLD_STILL, detail: 'Keep your right foot off the floor and balance on your left leg.' },
+    recover_right: { text: 'Lower your foot', detail: 'Bring your right foot back beside your left and steady yourself.' },
+    ready_left: { text: 'Lift your left leg', detail: 'A little out to the side, knee comfortably straight. Just clear the floor.' },
+    holding_left: { text: HOLD_STILL, detail: 'Keep your left foot off the floor and balance on your right leg.' },
+    recover_left: { text: 'Lower your foot', detail: 'Bring your left foot back beside your right and steady yourself.' },
+    done: { text: 'Done', detail: 'Well done. Stand on both feet and relax.' },
+  },
+  // Four-metre gait speed (`gait-4m`): stand behind the start line, walk at your normal
+  // pace to the far line, then come back for the second walk.
+  'gait-4m': {
+    idle: { text: STAND_STILL, detail: 'Stand with both feet at the start line. Press Start when you are ready.' },
+    waiting: { text: STAND_STILL, detail: 'Stand still behind the start line so the camera can see you.' },
+    unseen: STAND_UNSEEN,
     ready: { text: 'Walk', detail: 'Walk at your normal pace to the line, and keep going until you are past it.' },
     walking: { text: 'Walk', detail: 'Keep walking at your normal pace, all the way past the line.' },
     finished: { text: 'Walk back', detail: 'Well done. Walk back to the start line and stand still for the second walk.' },
     done: { text: 'Done', detail: 'Both walks are done. You can rest now.' },
   },
+  // Timed up and go (`tug`): stand up, walk to the marker, turn, come back and sit; the
+  // clinician gives the spoken "Go".
   tug: {
     idle: { text: 'Sit', detail: 'Sit back in the chair with your feet on the floor. Press Start when you are ready.' },
     waiting: { text: 'Sit', detail: 'Sit still for a moment so the camera can see you.' },
@@ -201,19 +278,118 @@ export const WALKING_INSTRUCTIONS: Record<string, Record<string, Instruction>> =
   },
 }
 
-function instructionTable(state: TrackerState): Record<string, Instruction> {
-  const exercise = state.session?.exercise ?? ''
-  return { ...INSTRUCTIONS, ...(WALKING_INSTRUCTIONS[exercise] ?? {}) }
+export function instructionFor(state: TrackerState, protocol?: string): Instruction {
+  const table = PROTOCOL_INSTRUCTIONS[state.session?.protocol ?? protocol ?? ''] ?? {}
+  const pick = (key: string) => table[key] ?? INSTRUCTIONS[key]
+  if (state.summary || state.connection === 'stopped') return attemptComplete(state) || state.summary ? pick('done')! : INSTRUCTIONS.stopped!
+  if (state.connection !== 'running') return pick('idle')!
+  if (attemptComplete(state)) return pick('done')!
+  if (state.pose && !state.pose.keypoints) return pick('unseen')!
+  if (state.phase === 'idle') return pick('waiting')!
+  return pick(state.phase) ?? pick('waiting')!
 }
 
-export function instructionFor(state: TrackerState): Instruction {
-  const table = instructionTable(state)
-  if (state.summary || state.connection === 'stopped') return attemptComplete(state) || state.summary ? table.done! : table.stopped!
-  if (state.connection !== 'running') return table.idle!
-  if (attemptComplete(state)) return table.done!
-  if (state.pose && !state.pose.keypoints) return table.unseen!
-  if (state.phase === 'idle') return table.waiting!
-  return table[state.phase] ?? table.waiting!
+export interface Metric { label: string; value: string }
+
+function holdLabel(side: string): string {
+  return side === 'both' ? 'feet together' : `${side} lifted`
+}
+
+/**
+ * The Clinic view's numbers for the protocols that do not count chair stands: steps and
+ * steps per minute; hold seconds per side; gait trial times and speeds in m/s with the
+ * selected (faster) trial; the TUG total in seconds with its phase times. Everything
+ * comes from the service's `step`, `hold_start`, `hold_end`, `trial`, `tug_result`, and
+ * `session_summary` messages (via `walkResult` for the walking tests).
+ */
+export function metricsFor(state: TrackerState): Metric[] {
+  const exercise = state.session?.exercise ?? state.summary?.exercise
+  const summary = state.summary
+  if (exercise === 'step_test') {
+    const lastStep = state.steps.at(-1)
+    const elapsedMs = summary?.elapsed_ms ?? lastStep?.elapsed_ms ?? null
+    const steps = summary?.steps ?? state.reps
+    const perMinute = summary?.steps_per_minute ?? (elapsedMs ? steps / (elapsedMs / 60000) : null)
+    const windowS = state.session?.window_s ?? 120
+    return [
+      { label: 'right-knee raises', value: String(steps) },
+      { label: 'left raises', value: String(summary?.left_steps ?? state.steps.filter(s => s.side === 'left').length) },
+      { label: 'steps per minute', value: perMinute == null ? '—' : perMinute.toFixed(1) },
+      { label: `elapsed of ${windowS} s`, value: formatSeconds(elapsedMs, 0) },
+      { label: 'status', value: summary?.status ?? (state.phase === 'done' ? 'completed' : state.phase) },
+    ]
+  }
+  if (exercise === 'balance') {
+    const sides = state.session?.variant === 'side-by-side' ? ['both'] : ['right', 'left']
+    const byEvent = new Map<string, HoldEndMessage>()
+    state.holds.forEach(hold => { if (!byEvent.has(hold.side)) byEvent.set(hold.side, hold) })
+    const metrics: Metric[] = sides.map(side => {
+      const result = summary?.holds?.[side]
+      const held = result ? result.held_ms : byEvent.get(side)?.held_ms ?? null
+      const reached = result ? result.target_reached : byEvent.get(side)?.target_reached ?? false
+      const reason = result ? result.reason : byEvent.get(side)?.reason ?? null
+      const live = !result && !byEvent.has(side) && state.holdStart?.side === side && state.pose
+        ? Math.max(state.pose.captured_ms - state.holdStart.t_ms, 0) : null
+      const value = live != null ? `${formatSeconds(live, 1)} …` : held == null ? '—'
+        : `${formatSeconds(held, 2)}${reached ? ' ✓' : reason ? ` (${reason})` : ''}`
+      return { label: `${holdLabel(side)} hold`, value }
+    })
+    const target = state.session?.target_s ?? summary?.target_s
+    metrics.push({ label: 'target per hold', value: target == null ? '—' : `${target} s` })
+    return metrics
+  }
+  const walk = walkResult(state)
+  if (walk?.kind === 'gait') {
+    const selected = walk.selectedTrial ? ` (trial ${walk.selectedTrial}, faster)` : ''
+    const reference = walk.belowReference ? ` · at or below ${walk.referenceSpeedMs} m/s` : ''
+    const metrics: Metric[] = [
+      { label: `selected speed${selected}${reference}`, value: walk.selectedSpeedMs == null ? '—' : `${walk.selectedSpeedMs.toFixed(2)} m/s` },
+      { label: 'selected time over 4 m', value: walk.selectedTimeS == null ? '—' : `${walk.selectedTimeS.toFixed(2)} s` },
+    ]
+    for (let number = 1; number <= GAIT_TRIALS; number++) {
+      const trial = walk.trials.find(t => t.trial === number)
+      const detail = trial ? ` · ${trial.elapsedS.toFixed(2)} s${trial.quality && trial.quality !== 'pass' ? ` · ${trial.quality}` : ''}` : ' · not yet'
+      metrics.push({ label: `trial ${number}${detail}`, value: trial ? (trial.speedMs == null ? 'invalid' : `${trial.speedMs.toFixed(2)} m/s`) : '—' })
+    }
+    return metrics
+  }
+  if (walk?.kind === 'tug') {
+    const start = walk.startRule === 'first_movement' ? ' (from first movement, no cue)' : walk.startRule === 'cue' ? ' (from the cue)' : ''
+    const reference = walk.aboveReference ? ` · ${walk.referenceS} s or longer` : ''
+    return [
+      { label: `TUG total${start}${reference}`, value: walk.totalS == null ? '—' : `${walk.totalS.toFixed(2)} s` },
+      ...walk.phases.map(({ phase, ms }) => ({ label: phase.replace('_', ' '), value: formatSeconds(ms) })),
+    ]
+  }
+  return []
+}
+
+/** Progress through the attempt, 0 to 1, for the Home view's bar on timed protocols. */
+export function progressFor(state: TrackerState): number {
+  const exercise = state.session?.exercise
+  if (state.summary || state.phase === 'done') return 1
+  if (exercise === 'step_test') {
+    const windowMs = (state.session?.window_s ?? 120) * 1000
+    const elapsed = state.steps.at(-1)?.elapsed_ms ?? 0
+    return Math.min(Math.max(elapsed / windowMs, 0), 1)
+  }
+  if (exercise === 'balance') {
+    const sides = state.session?.variant === 'side-by-side' ? 1 : 2
+    const done = new Set(state.holds.map(hold => hold.side)).size
+    const targetMs = (state.session?.target_s ?? 5) * 1000
+    const live = state.holdStart && state.pose ? Math.min(Math.max(state.pose.captured_ms - state.holdStart.t_ms, 0) / targetMs, 1) : 0
+    return Math.min((done + live) / sides, 1)
+  }
+  if (exercise === 'gait') {
+    const walking = state.phase === 'walking' ? 0.5 : 0
+    return Math.min((state.trials.length + walking) / GAIT_TRIALS, 1)
+  }
+  if (exercise === 'tug') {
+    if (state.tugResult) return 1
+    const index = TUG_PHASES.indexOf(state.phase)
+    return index < 0 ? 0 : (index + 1) / (TUG_PHASES.length + 1)
+  }
+  return 0
 }
 
 export interface GaitResult {

@@ -32,7 +32,7 @@ COCO_JOINTS: tuple[str, ...] = (
 
 JOINT_INDEX: dict[str, int] = {name: index for index, name in enumerate(COCO_JOINTS)}
 
-BACKEND_NAMES: tuple[str, ...] = ("executorch-xnnpack", "mediapipe")
+BACKEND_NAMES: tuple[str, ...] = ("executorch-xnnpack", "mediapipe", "executorch-qnn-rtmpose")
 
 
 @dataclass(frozen=True)
@@ -142,4 +142,8 @@ def load_backend(name: str, **options: Any) -> PoseBackend:
         from .mediapipe_pose import MediaPipePoseBackend
 
         return MediaPipePoseBackend(**options)
+    if name == "executorch-qnn-rtmpose":
+        from .executorch_qnn_rtmpose import QnnRtmposeBackend
+
+        return QnnRtmposeBackend(**options)
     raise ValueError(f"Unknown pose backend {name!r}; choose one of {', '.join(BACKEND_NAMES)}")

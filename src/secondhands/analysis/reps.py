@@ -10,17 +10,25 @@ stand, before the person sits back down. `shallow_attempt` events mark a rise th
 not reach the standing threshold. A `phase` event is emitted on every state change for
 the live view.
 
-The structure mirrors `decisions/triggers.py`: thresholds with hysteresis, a minimum phase
-duration as a debounce, and timestamps taken at the first frame of the confirmed change
-so timing stays within one frame of the crossing. Frames without a usable sample, or
-with a value the session is holding across a short gap (`sample["gap"]`), never change
-state, so a transition always has real samples on both sides of the threshold; a gap
-longer than `gap_review_ms` inside a repetition marks it for review.
+The structure mirrors `decisions/triggers.py`: thresholds with hysteresis, and timestamps
+taken at the sample that crosses, so timing stays within one frame of the crossing. A
+transition fires on the first sample past its threshold, never after a dwell counted in
+frames: the laptop demo runs at 10 to 30 frames per second and a 250 ms rise is only
+two or three samples there, so hysteresis is the debounce, with `min_phase_ms` only
+rejecting a return to the previous phase within that time. Rates of change are measured
+over at least `velocity_window_ms` of real time rather than between two frames. A stand
+whose top sample was missed at a low frame rate is still counted from the peak reached
+during the rise. Frames without a usable sample, or with a value the session is holding
+across a short gap (`sample["gap"]`), never change state, so a transition always has
+real samples on both sides of the threshold; a gap longer than `gap_review_ms` inside a
+repetition marks it for review.
 """
 
 from dataclasses import dataclass, field
 from statistics import mean
 from typing import Any
+
+from .angles import Slope
 
 SOURCE = "rules"
 
@@ -32,17 +40,24 @@ class SitToStandThresholds:
     `seated_drop` and `standing_drop` apply to the signal the counter receives. The
     session normally calibrates the leg drop to a 0 (seated) to 1 (standing) range per
     person, in which case the defaults are fractions of that range (seated below 0.5,
-    rising above 0.58, standing above 0.75, sitting below 0.67); the raw MediaPipe
-    values from the live page were 0.55 and 0.85. A stand also needs the rise to have
-    stopped (`max_rise_velocity`, signal units per second), so the stand time is the
-    full stand and the first repetition does not end early while the range is still
-    being learned.
+    rising above 0.58, standing above 0.65, sitting below 0.57); the raw MediaPipe
+    values from the live page were 0.55 and 0.85. The standing fraction is deliberately
+    low, because the standing level is the median of earlier stand peaks and a person's
+    stands vary in height; the velocity gate, not the fraction, decides that the rise
+    has finished. A stand also needs the rise to have
+    stopped (`max_rise_velocity`, signal units per second, measured over at least
+    `velocity_window_ms`), so the stand time is the full stand and the first repetition
+    does not end early while the range is still being learned; if the signal is already
+    falling fast when the stand is seen, the stand is timed at the peak of the rise.
+    `min_phase_ms` rejects a return to the previous phase (a rise that drops straight
+    back, a sit that bounces up) within that time of the change, as threshold chatter.
     """
 
     seated_drop: float = 0.5
-    standing_drop: float = 0.75
+    standing_drop: float = 0.65
     hysteresis: float = 0.08
     max_rise_velocity: float = 0.3
+    velocity_window_ms: int = 50
     min_phase_ms: int = 100
     gap_review_ms: int = 1000
     rise_s: float = 2.0
@@ -56,6 +71,8 @@ class SitToStandThresholds:
             raise ValueError("Hysteresis and minimum phase must be nonnegative; rise_s positive")
         if self.max_rise_velocity <= 0:
             raise ValueError("max_rise_velocity must be positive")
+        if self.velocity_window_ms < 0:
+            raise ValueError("velocity_window_ms must be nonnegative")
 
 
 @dataclass(frozen=True)
@@ -84,6 +101,7 @@ class _RepTrace:
     stand_ms: float | None = None
     sit_start_ms: float | None = None
     peak: float | None = None
+    peak_ms: float | None = None
     lean_peak: float = 0.0
     frames: int = 0
     good_frames: int = 0
@@ -122,7 +140,11 @@ class _RepTrace:
 
 
 class _Debounce:
-    """Confirm a candidate state once it has been requested for `min_phase_ms`."""
+    """Confirm a candidate state once it has been requested for `min_phase_ms`.
+
+    Kept for the limb counters (steps, balance); the chair-stand counter now fires on
+    threshold crossings and only uses `min_phase_ms` to reject chatter.
+    """
 
     def __init__(self, min_phase_ms: int):
         self.min_phase_ms = min_phase_ms
@@ -149,16 +171,28 @@ class _Counter:
 
     def __init__(self, session_id: str, min_phase_ms: int):
         self.session_id = session_id
+        self.min_phase_ms = min_phase_ms
         self.state = "idle"
         self.reps = 0
         self.last_ms: float | None = None
         self.trace = _RepTrace()
         self._debounce = _Debounce(min_phase_ms)
         self._gap_start: float | None = None
+        self._from: str | None = None
+        self._changed_ms: float | None = None
         self.events: list[dict[str, Any]] = []
 
-    def _phase_event(self, phase: str, t_ms: float) -> dict[str, Any]:
-        self.state = phase
+    def _chatter(self, wanted: str, t_ms: float) -> bool:
+        """A return to the phase just left, within `min_phase_ms` of leaving it."""
+        return (
+            wanted == self._from
+            and self._changed_ms is not None
+            and t_ms - self._changed_ms < self.min_phase_ms
+        )
+
+    def _phase_event(self, phase: str, t_ms: float, changed_ms: float | None = None):
+        self._from, self.state = self.state, phase
+        self._changed_ms = t_ms if changed_ms is None else changed_ms
         return {
             "type": "phase",
             "session_id": self.session_id,
@@ -233,24 +267,22 @@ class SitToStandCounter(_Counter):
         self.exercise = exercise
         self.stands = 0
         self._leave_ms: float | None = None
-        self._previous: tuple[float, float] | None = None
-
-    def _note_leaving(self, leaving: bool, t_ms: float) -> None:
-        if not leaving:
-            self._leave_ms = None
-        elif self._leave_ms is None:
-            self._leave_ms = t_ms
+        self._slope = Slope(self.thresholds.velocity_window_ms)
 
     def _wanted(self, drop: float, velocity: float) -> str | None:
         th = self.thresholds
-        seated_now = drop < th.seated_drop and velocity > -th.max_rise_velocity
+        seated_now = drop < th.seated_drop
         standing_now = drop > th.standing_drop and velocity < th.max_rise_velocity
         if self.state == "idle":
             return "standing" if standing_now else "seated"
         if self.state == "seated" and drop > th.seated_drop + th.hysteresis:
             return "rising"
         if self.state == "rising":
-            if standing_now:
+            # The rise reached the standing threshold and has stopped, or the top sample
+            # was missed and the signal is already falling fast from a full-height peak.
+            peak = self.trace.peak
+            peaked = peak is not None and peak > th.standing_drop
+            if standing_now or (peaked and velocity < -th.max_rise_velocity):
                 return "standing"
             if seated_now:
                 return "seated"
@@ -274,13 +306,9 @@ class SitToStandCounter(_Counter):
             return []
         drop = float(drop)
         velocity = sample.get("leg_drop_velocity")
-        if velocity is None:
-            velocity = 0.0
-            if self._previous is not None and t_ms > self._previous[0]:
-                velocity = (drop - self._previous[1]) / ((t_ms - self._previous[0]) / 1000)
-        self._previous = (t_ms, drop)
+        velocity = self._slope.update(drop, t_ms) if velocity is None else float(velocity)
         if self.state in ("rising", "standing", "sitting"):
-            self.trace.peak = drop if self.trace.peak is None else max(self.trace.peak, drop)
+            self._note_peak(drop, t_ms)
         # Seat-off and stand-leave times: the first frame past the resting threshold, so the
         # transition timers do not depend on the hysteresis band.
         if self.state == "seated":
@@ -295,33 +323,54 @@ class SitToStandCounter(_Counter):
                 if drop < th.standing_drop
                 else None
             )
-        wanted = self._wanted(drop, float(velocity))
-        since = self._debounce.confirm(wanted, t_ms)
-        if since is None:
-            return []
+        # One sample can cross several thresholds at a low frame rate (a stand seen only
+        # once the signal is already below the sitting threshold), so re-evaluate after each
+        # change until the sample wants nothing more. The phase cycle bounds the loop.
+        events: list[dict[str, Any]] = []
+        for _ in range(len(self.phases)):
+            wanted = self._wanted(drop, velocity)
+            if wanted is None or self._chatter(wanted, t_ms):
+                break
+            events += self._enter(wanted, sample, drop, t_ms)
+        return events
+
+    def _note_peak(self, drop: float, t_ms: float) -> None:
+        if self.trace.peak is None or drop >= self.trace.peak:
+            self.trace.peak, self.trace.peak_ms = drop, t_ms
+
+    def _enter(self, wanted: str, sample: dict[str, Any], drop: float, t_ms: float):
+        th = self.thresholds
         events: list[dict[str, Any]] = []
         previous = self.state
+        at_ms = t_ms
         if previous == "idle":
             self.trace = _RepTrace()
-            return [self._phase_event(wanted, since)]
+            self._leave_ms = None
+            return [self._phase_event(wanted, t_ms)]
         if wanted == "rising":
             self.trace = _RepTrace()
-            self.trace.rise_start_ms = min(self._leave_ms or since, since)
-            self.trace.peak = drop
+            self.trace.rise_start_ms = min(self._leave_ms or t_ms, t_ms)
+            self._note_peak(drop, t_ms)
             self.trace.observe(sample, th.min_core_confidence, drop)
         elif wanted == "standing" and previous == "rising":
-            self.trace.stand_ms = since
-            events.append(self._stand_event(since))
+            # The full stand is this sample while it is still at the top; when the top
+            # sample was missed and the signal is falling, it is the peak of the rise.
+            peak_ms = self.trace.peak_ms
+            at_ms = peak_ms if peak_ms is not None and drop < (self.trace.peak or drop) else t_ms
+            self.trace.stand_ms = at_ms
+            events.append(self._stand_event(at_ms))
         elif wanted == "seated" and previous == "rising":
             events.append(
-                self._shallow_event(since, self.trace.peak or drop, th.standing_drop, "leg_drop")
+                self._shallow_event(t_ms, self.trace.peak or drop, th.standing_drop, "leg_drop")
             )
         elif wanted == "sitting":
-            self.trace.sit_start_ms = min(self._leave_ms or since, since)
+            self.trace.sit_start_ms = min(self._leave_ms or t_ms, t_ms)
         elif wanted == "seated" and previous == "sitting":
-            events.append(self._finish_rep(since))
-        self._leave_ms = None
-        events.insert(0, self._phase_event(wanted, since))
+            events.append(self._finish_rep(t_ms))
+        # A stand confirmed from a sample already below the standing threshold is also the
+        # first sample of leaving it.
+        self._leave_ms = t_ms if wanted == "standing" and drop < th.standing_drop else None
+        events.insert(0, self._phase_event(wanted, at_ms, changed_ms=t_ms))
         return events
 
     def _stand_event(self, stand_ms: float) -> dict[str, Any]:
@@ -434,31 +483,35 @@ class SquatCounter(_Counter):
         knee = float(knee)
         if self.state in ("down", "bottom", "up"):
             self.min_knee = knee if self.min_knee is None else min(self.min_knee, knee)
-        wanted = self._wanted(knee)
-        since = self._debounce.confirm(wanted, t_ms)
-        if since is None:
-            return []
+        events: list[dict[str, Any]] = []
+        for _ in range(len(self.phases)):
+            wanted = self._wanted(knee)
+            if wanted is None or self._chatter(wanted, t_ms):
+                break
+            events += self._enter(wanted, sample, knee, t_ms)
+        return events
+
+    def _enter(self, wanted: str, sample: dict[str, Any], knee: float, t_ms: float):
+        th = self.thresholds
         events: list[dict[str, Any]] = []
         previous = self.state
         if previous == "idle":
             self.trace = _RepTrace()
-            return [self._phase_event(wanted, since)]
+            return [self._phase_event(wanted, t_ms)]
         if wanted == "down":
             self.trace = _RepTrace()
-            self.trace.rise_start_ms = since
+            self.trace.rise_start_ms = t_ms
             self.min_knee = knee
             self.trace.observe(sample, th.min_core_confidence, knee)
         elif wanted == "bottom" and previous == "down":
-            self.trace.stand_ms = since
+            self.trace.stand_ms = t_ms
         elif wanted == "standing" and previous == "down":
-            events.append(
-                self._shallow_event(since, self.min_knee or knee, th.down_deg, "knee_deg")
-            )
+            events.append(self._shallow_event(t_ms, self.min_knee or knee, th.down_deg, "knee_deg"))
         elif wanted == "up":
-            self.trace.sit_start_ms = since
+            self.trace.sit_start_ms = t_ms
         elif wanted == "standing" and previous == "up":
-            events.append(self._finish_rep(since))
-        events.insert(0, self._phase_event(wanted, since))
+            events.append(self._finish_rep(t_ms))
+        events.insert(0, self._phase_event(wanted, t_ms))
         return events
 
     def _finish_rep(self, up_ms: float) -> dict[str, Any]:

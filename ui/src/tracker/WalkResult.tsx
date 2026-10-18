@@ -1,35 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatSeconds, walkResult, type TrackerState } from './messages'
 import type { Course } from './types'
-
-/**
- * The walking-test numbers for the Clinic view: gait trial times and speeds in m/s with
- * the selected (faster) trial, or the TUG total in seconds with its phase times. All
- * values come from `walkResult`, which reads the service's messages.
- */
-export default function WalkResultCard({ state }: { state: TrackerState }) {
-  const result = walkResult(state)
-  if (!result) return null
-  if (result.kind === 'gait') {
-    return <div className="stats" aria-label="Gait speed">
-      <div className="stat"><b>{result.selectedSpeedMs == null ? '—' : `${result.selectedSpeedMs.toFixed(2)} m/s`}</b>
-        <span>selected speed{result.selectedTrial ? ` (trial ${result.selectedTrial}, faster)` : ''}{result.belowReference ? ' · at or below 0.8 m/s' : ''}</span></div>
-      <div className="stat"><b>{result.selectedTimeS == null ? '—' : `${result.selectedTimeS.toFixed(2)} s`}</b><span>selected time over 4 m</span></div>
-      {[1, 2].map(number => {
-        const trial = result.trials.find(t => t.trial === number)
-        return <div className="stat" key={number}>
-          <b>{trial ? (trial.speedMs == null ? 'invalid' : `${trial.speedMs.toFixed(2)} m/s`) : '—'}</b>
-          <span>trial {number}{trial ? ` · ${trial.elapsedS.toFixed(2)} s${trial.quality && trial.quality !== 'pass' ? ` · ${trial.quality}` : ''}` : ' · not yet'}</span>
-        </div>
-      })}
-    </div>
-  }
-  return <div className="stats" aria-label="Timed up and go">
-    <div className="stat"><b>{result.totalS == null ? '—' : `${result.totalS.toFixed(2)} s`}</b>
-      <span>TUG total{result.startRule === 'first_movement' ? ' (from first movement, no cue)' : result.startRule === 'cue' ? ' (from the cue)' : ''}{result.aboveReference ? ' · 12 s or longer' : ''}</span></div>
-    {result.phases.map(({ phase, ms }) => <div className="stat" key={phase}><b>{formatSeconds(ms)}</b><span>{phase.replace('_', ' ')}</span></div>)}
-  </div>
-}
 
 const AXIS_HELP: Record<Course['axis'], string> = {
   x: 'Side view: the person walks across the frame; the lines are horizontal positions (0 = left edge, 1 = right edge).',

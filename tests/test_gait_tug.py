@@ -139,19 +139,22 @@ def test_tug_phases_and_total_from_the_cue_to_seat_contact():
     results = events_of(analyzer, "tug_result")
     assert len(results) == 1
     result = results[0]
-    # Seat contact at 10.1 s (1 + 1 + 0.3 + 3 + 0.5 + 3 + 0.3 + 1), cue at 1.0 s.
-    assert result["total_s"] == pytest.approx(9.1, abs=3 * FRAME_S)
+    # The descent runs from 9.1 s (1 + 1 + 0.3 + 3 + 0.5 + 3 + 0.3) to 10.1 s; the
+    # chair-stand counter reports seat contact when the calibrated leg drop crosses the
+    # seated threshold, the midpoint of the range, at 9.6 s. Cue at 1.0 s: 8.6 s.
+    assert result["total_s"] == pytest.approx(8.6, abs=3 * FRAME_S)
     assert result["start_rule"] == "cue" and result["cue_ms"] == 1000
     assert result["flags"] == [] and result["quality"]["status"] == "pass"
     durations = result["phases"]
-    # The chair-stand counter's seat-off is the midpoint of the calibrated range and the
-    # sit starts below the standing threshold (0.75), so the rise it reports is the
-    # second half of the 1 s rise and the sit the last three quarters of the 1 s descent.
-    assert durations["rising"] == pytest.approx(500, abs=3 * FRAME_MS)
-    assert durations["sitting"] == pytest.approx(750, abs=3 * FRAME_MS)
+    # The chair-stand counter's seat-off and seat contact are the crossings of the
+    # seated threshold (the midpoint of the calibrated range) and the sit starts at the
+    # standing threshold (0.65), so the rise it reports is the second half of the 1 s
+    # rise and the sit the 0.65 to 0.5 band of the 1 s descent.
+    assert durations["rising"] == pytest.approx(550, abs=3 * FRAME_MS)
+    assert durations["sitting"] == pytest.approx(150, abs=3 * FRAME_MS)
     assert 3000 <= durations["walking_out"] <= 3500
     assert 500 <= durations["turn"] <= 1000
-    assert 2700 <= durations["walking_back"] <= 3400
+    assert 2700 <= durations["walking_back"] <= 3500
     assert sum(durations.values()) == result["seated_ms"] - result["first_movement_ms"]
     crossings = [(e["line"], e["direction"]) for e in events_of(analyzer, "line_cross")]
     assert crossings == [("start", "out"), ("marker", "out"), ("marker", "back"), ("start", "back")]
@@ -169,8 +172,9 @@ def test_tug_without_a_cue_times_from_first_movement_and_flags_it():
     analyzer = run(frames, "tug", references=(0.3, 1.1))
     score = analyzer.summary()["score"]
     assert score["start_rule"] == "first_movement" and "cue_missing" in score["flags"]
-    # Seat contact at 14.6 s, seat-off (half the range) at 1.5 s: 13.1 s, above 12 s.
-    assert score["total_s"] == pytest.approx(13.1, abs=0.2)
+    # Seat contact (half the range) at 14.1 s, seat-off (half the range) at 1.5 s:
+    # 12.6 s, above 12 s.
+    assert score["total_s"] == pytest.approx(12.6, abs=0.2)
     assert score["above_reference"] is True and "above_reference" in score["flags"]
     assert analyzer.summary()["quality"] == "pass"
 
@@ -183,7 +187,7 @@ def test_tug_gap_during_the_walk_marks_review_and_an_unfinished_test_is_incomple
     score = analyzer.summary()["score"]
     assert score["complete"] and "tracking_review" in score["flags"]
     assert score["quality"] == "review"
-    assert score["total_s"] == pytest.approx(9.1, abs=3 * FRAME_S)
+    assert score["total_s"] == pytest.approx(8.6, abs=3 * FRAME_S)
     partial = run(frames[: int(6.0 * 30)], "tug", cue_ms=cue_ms, references=(0.3, 1.1))
     partial_score = partial.summary()["score"]
     assert not partial_score["complete"] and partial_score["total_s"] is None
