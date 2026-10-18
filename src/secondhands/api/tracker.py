@@ -1109,6 +1109,10 @@ def register_tracker(
                 )
                 with suppress(Exception):
                     await ws.close(code=1011)
+                # The browser may never answer that close (a sleeping tab, a dropped
+                # link), so clean up now instead of waiting for its disconnect: store what
+                # was measured and free the camera for the next person.
+                asyncio.ensure_future(finish(True))
 
         async def monitor_resources():
             try:
@@ -1126,9 +1130,12 @@ def register_tracker(
         async def finish(store_session: bool):
             nonlocal backend, classifier, session, owns_camera, producer, monitor, last_stored
             current = session
+            session = None  # claimed here, so a second, concurrent cleanup stores nothing
             if current:
                 current.stop()
-            tasks = [task for task in (producer, monitor) if task]
+            tasks = [
+                task for task in (producer, monitor) if task and task is not asyncio.current_task()
+            ]
             for task in tasks:
                 task.cancel()
             if tasks:
@@ -1171,8 +1178,14 @@ def register_tracker(
                     trace_file=current.trace_file,
                 )
             if backend:
-                await asyncio.shield(loop.run_in_executor(executor, backend.close))
-                backend = None
+                closing, backend = backend, None
+                # A camera or NPU process stuck mid-frame keeps the executor busy; never
+                # let that hold the camera lock forever.
+                with suppress(Exception):
+                    await asyncio.wait_for(
+                        asyncio.shield(loop.run_in_executor(executor, closing.close)),
+                        timeout=10,
+                    )
             if classifier is not None:
                 with suppress(Exception):
                     classifier.close()

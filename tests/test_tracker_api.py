@@ -101,8 +101,9 @@ class FakePoseBackend:
     model = "synthetic-pose"
     instances: list["FakePoseBackend"] = []
 
-    def __init__(self, preview=False, trace=None, fail_open=False):
+    def __init__(self, preview=False, trace=None, fail_open=False, fail_after=None):
         self.preview = preview
+        self.fail_after = fail_after
         self.trace = list(trace if trace is not None else sts_signal())
         self.fail_open = fail_open
         self.index = 0
@@ -116,6 +117,8 @@ class FakePoseBackend:
         return 3.0
 
     def frame(self):
+        if self.fail_after is not None and self.frames >= self.fail_after:
+            raise TimeoutError()
         if self.index < len(self.trace):
             drop = self.trace[self.index]
         else:
@@ -981,3 +984,28 @@ def test_an_older_database_gains_the_new_columns(tmp_path):
     with sqlite3.connect(path) as connection:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
     assert {"reference_ms", "trace_file"} <= columns
+
+
+def test_a_camera_failure_mid_session_frees_the_camera_without_the_browser(tmp_path):
+    """The browser may never answer the server's close; the lock must still be released."""
+    app = create_app(
+        tracker_backend_factory=lambda preview=False: FakePoseBackend(preview, fail_after=20),
+        db_path=tmp_path / "db.sqlite",
+        resources=False,
+    )
+    with TestClient(app) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            assert start(ws)["type"] == "started"
+            while True:
+                message = ws.receive_json()
+                if message["type"] == "error":
+                    break
+            assert message["fatal"] is True
+            # The test client stays connected and silent, like a sleeping tab.
+            for _ in range(100):
+                if client.get("/api/tracker/status").json() == {"busy": False}:
+                    break
+                sleep(0.05)
+            assert client.get("/api/tracker/status").json() == {"busy": False}
+            assert client.get("/api/metrics").json()["live"] is None
+            assert FakePoseBackend.instances[-1].closed.is_set()
