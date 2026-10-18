@@ -42,14 +42,14 @@ export default function Overlay({ pose, preview, hipTrace, running }: Props) {
     ctx.lineCap = 'round'
     ctx.font = `${Math.max(12, width / 40)}px ui-monospace, Menlo, monospace`
     if (show.trace && hipTrace.length > 1) {
-      ctx.strokeStyle = '#c2641f'
+      ctx.strokeStyle = '#a97e3b'
       ctx.beginPath()
       hipTrace.forEach(([x, y], i) => (i ? ctx.lineTo(x * width, y * height) : ctx.moveTo(x * width, y * height)))
       ctx.stroke()
     }
     if (show.box && pose.box) {
       const [x0, y0, x1, y1] = pose.box
-      ctx.strokeStyle = '#1f7a5c'
+      ctx.strokeStyle = '#275e50'
       ctx.setLineDash([8, 6])
       ctx.strokeRect(x0 * width, y0 * height, (x1 - x0) * width, (y1 - y0) * height)
       ctx.setLineDash([])
@@ -58,7 +58,7 @@ export default function Overlay({ pose, preview, hipTrace, running }: Props) {
     if (!points) return
     const px = points.map(([x, y, c]) => [x * width, y * height, c] as const)
     if (show.skeleton) {
-      ctx.strokeStyle = '#6fcaa7'
+      ctx.strokeStyle = '#a8d5a0'
       for (const [a, b] of SKELETON) {
         const p = px[a]!, q = px[b]!
         if (p[2] < MIN_CONFIDENCE || q[2] < MIN_CONFIDENCE) continue
@@ -71,7 +71,7 @@ export default function Overlay({ pose, preview, hipTrace, running }: Props) {
       }
     }
     if (show.angles) {
-      ctx.fillStyle = '#1f2a24'
+      ctx.fillStyle = '#183e39'
       ctx.strokeStyle = '#ffffff'
       ctx.lineWidth = 3
       const label = (text: string, x: number, y: number) => { ctx.strokeText(text, x, y); ctx.fillText(text, x, y) }
@@ -89,6 +89,8 @@ export default function Overlay({ pose, preview, hipTrace, running }: Props) {
       {browserCamera && <video ref={video} autoPlay muted playsInline />}
       {!browserCamera && preview && <img src={preview} alt="" />}
       <canvas ref={canvas} />
+      <span className="frame-corner c1" aria-hidden="true" /><span className="frame-corner c2" aria-hidden="true" />
+      <span className="frame-corner c3" aria-hidden="true" /><span className="frame-corner c4" aria-hidden="true" />
       <div className="tag">
         <span className="pill">{running ? 'LIVE' : 'STANDBY'}{pose?.lock ? ` · ${pose.lock}` : ''}</span>
         {pose && <span className="pill plain">{pose.keypoints ? `${pose.keypoints.filter(k => k[2] >= MIN_CONFIDENCE).length}/17 · ${pose.person_confidence.toFixed(2)}` : 'no person'}</span>}

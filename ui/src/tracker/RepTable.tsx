@@ -4,7 +4,7 @@ const ms = (value: number | null) => (value == null ? '—' : `${Math.round(valu
 
 /** Per-rep timings from the service's `stand` and `rep_event` messages; nothing is recomputed. */
 export default function RepTable({ rows }: { rows: RepRow[] }) {
-  return <table className="reps" aria-label="Per-rep detail">
+  return <div className="table-wrap"><table className="reps" aria-label="Per-rep detail">
     <thead><tr>
       <th>#</th><th>Sit→stand ms</th><th>Stand→sit ms</th><th>Cycle ms</th><th>Lean °</th><th>Depth</th><th>Quality</th><th className="left">Flags</th>
     </tr></thead>
@@ -21,5 +21,5 @@ export default function RepTable({ rows }: { rows: RepRow[] }) {
         <td className="left">{row.flags.length ? row.flags.join(', ') : 'clean'}</td>
       </tr>)}
     </tbody>
-  </table>
+  </table></div>
 }

@@ -30,7 +30,7 @@ export default function TrackerApp() {
   return <div className="tracker">
     <div className="wrap">
       <header className="top">
-        <span className="brand"><i /> SecondHands</span>
+        <span className="brand"><span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>SecondHands</span>
         <div className="seg" role="group" aria-label="View">
           <button type="button" aria-pressed={mode === 'home'} onClick={() => setMode('home')}>Home</button>
           <button type="button" aria-pressed={mode === 'clinic'} onClick={() => setMode('clinic')}>Clinic</button>

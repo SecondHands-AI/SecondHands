@@ -55,29 +55,35 @@ export default function HomeView({ controls, options }: Props) {
   // Gesture hints: before a hands-free start, and during a hands-free session once it runs.
   const gestureHints = running ? Boolean(state.session?.hands_free) && state.arming !== 'countdown' : handsFree
   return <section className={`home${contrast ? ' contrast' : ''}`} style={{ '--home-scale': bigText ? 1.25 : 1 } as React.CSSProperties}>
-    <p className="eyebrow-home">{state.arming === 'waiting' ? 'Waiting for your signal' : state.arming === 'countdown' ? 'Get ready' : running ? 'We can see you' : 'Ready when you are'}</p>
-    <h1 className="say" aria-live="assertive">{instruction.text}</h1>
-    <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
-    {!complete && (state.arming === 'waiting'
-      ? <DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} />
-      : <DemoFigure protocol={protocolId} phase={state.phase} />)}
-    {gestureHints && !complete && <div className="gesture-hints">
-      {!running && <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} className="mini" at={1500} /><span><b>To start</b> raise one hand</span></div>}
-      <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'stop', seated: seatedStart }} className="mini" at={1700} /><span><b>To stop</b> raise both hands</span></div>
-    </div>}
-    {timed
-      ? <div className="timebar" role="img" aria-label={complete ? 'Finished' : 'Time so far'}><i style={{ width: `${Math.round(progressFor(state) * 100)}%` }} /></div>
-      : <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>
-        {Array.from({ length: dots }, (_, i) => <i key={i} className={i < state.reps ? 'done' : ''} />)}
-        {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
+    <div className="home-stage card">
+      <p className="eyebrow-home">{state.arming === 'waiting' ? 'Waiting for your signal' : state.arming === 'countdown' ? 'Get ready' : running ? 'We can see you' : 'Ready when you are'}</p>
+      <h1 className="say" aria-live="assertive">{instruction.text}</h1>
+      <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
+      {!complete && (state.arming === 'waiting'
+        ? <DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} />
+        : <DemoFigure protocol={protocolId} phase={state.phase} />)}
+      {gestureHints && !complete && <div className="gesture-hints">
+        {!running && <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} className="mini" at={1500} /><span><b>To start</b> raise one hand</span></div>}
+        <div className="gesture-hint"><DemoFigure protocol={protocolId} gesture={{ kind: 'stop', seated: seatedStart }} className="mini" at={1700} /><span><b>To stop</b> raise both hands</span></div>
       </div>}
-    {state.error && <p className="flag bad" role="alert">{state.error}</p>}
-    <div className="home-actions">
-      {!running && <button type="button" className="big primary" onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>}
-      {running && <button type="button" className="big" onClick={stop}>I need a break</button>}
-      {running && <button type="button" className="big" onClick={stop}>Stop for today</button>}
+      {timed
+        ? <div className="timebar" role="img" aria-label={complete ? 'Finished' : 'Time so far'}><i style={{ width: `${Math.round(progressFor(state) * 100)}%` }} /></div>
+        : <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>
+          {Array.from({ length: dots }, (_, i) => <i key={i} className={i < state.reps ? 'done' : ''} />)}
+          {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
+        </div>}
+      {state.error && <p className="flag bad" role="alert">{state.error}</p>}
+      {!running && <div className="home-actions">
+        <button type="button" className="big primary" onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
+      </div>}
     </div>
-    <p className="sub small">If you feel dizzy or unsteady, sit down and press <b>I need a break</b>. Nothing is recorded or sent anywhere.</p>
+    <div className="control-bar card">
+      <p className="sub small">If you feel dizzy or unsteady, sit down and press <b>I need a break</b>. Nothing is recorded or sent anywhere.</p>
+      {running && <div className="home-actions">
+        <button type="button" className="big" onClick={stop}>I need a break</button>
+        <button type="button" className="big danger" onClick={stop}>Stop for today</button>
+      </div>}
+    </div>
     <div className="prefs">
       <button type="button" aria-pressed={bigText} onClick={() => setBigText(!bigText)}>Bigger text</button>
       <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
