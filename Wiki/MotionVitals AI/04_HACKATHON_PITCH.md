@@ -1,6 +1,16 @@
 # Hackathon pitch — content, narrative and delivery
 
-17 October 2026. Ten slides. The editable conversion source is `MotionVitals_Hackathon_Pitch.md`. All capabilities remain proposed until replaced with actual demonstration evidence. No benchmark numbers or real screenshots are available in this package.
+17 October 2026. **Use the five-slide `MotionVitals_Demo_Pitch.md` for the main presentation.** The ten-slide narrative below and `MotionVitals_Hackathon_Pitch.md` are extended background/backup material. All capabilities remain proposed until replaced with actual demonstration evidence. No benchmark numbers or real screenshots are available in this package.
+
+## Main pitch: demonstrate first
+
+1. **Problem:** a coordinator needs a reviewable functional measurement; introduce cachexia briefly as motivation.
+2. **Live assessment:** show actual movement overlay, confirmed events, count and timer together.
+3. **Reviewable result:** inspect the exported record, then show a deliberate tracking failure that withholds an unreliable result.
+4. **Device and evaluation evidence:** actual `.pte` execution/backend, measured latency, offline run and independent evaluation with all failures included.
+5. **Buyer and next step:** sponsor/CRO workflow, a brief synthetic history if useful, and the next validation milestone.
+
+Full clinical background follows the demo only if time or questions warrant it. Synthetic biomarkers must not compete with real measurement evidence. Device evidence and the failure example are required presentation components, not optional Q&A extras.
 
 ## Narrative
 
@@ -93,13 +103,12 @@ The durations below are internal rehearsal assumptions, **not organizer requirem
 | Segment | Proposed allocation | Evidence to show |
 |---|---:|---|
 | Problem and user | 15 s | Sponsor/site workflow and exact assessment |
-| Environment | 15 s | Device, input source, `.pte`/runtime/backend |
-| Assessment | 35 s | Start cue, real model-driven events, completion or explicit failure |
-| Results and export | 25 s | Count, time, QC, versions and structured record |
-| Trial context | 15 s | Clearly synthetic imported values |
-| Limits and next gate | 15 s | Measured results only, known compatibility/validation gaps |
+| Assessment | 35 s | Identify input; show start cue, actual movement overlay, event strip, count and timer |
+| Result and deliberate failure | 25 s | Inspect export; show a labeled obstruction case and withheld unreliable result |
+| Device and evaluation evidence | 30 s | Actual backend, latency, offline proof and all-attempt reference comparison |
+| Buyer and next gate | 15 s | Sponsor/CRO use and validation next step; synthetic context only if useful |
 
-This is a proposed two-minute recording. Replace its length after reviewing organizer instructions. Do not cut away to conceal a failed live result; use an explicitly labeled recording of a successful attempt if needed. Keep a short failure/QC case available for questions. Avoid identifiable bystanders and confidential screen contents.
+This is a proposed two-minute recording. Replace its length after reviewing organizer instructions. Do not cut away to conceal a failed live result; use an explicitly labeled recording of a successful attempt if needed. Include the failure/QC case in the main demonstration, using recorded input or a stationary volunteer. If the actual assessment needs longer, extend the rehearsal or reduce narration rather than speeding up undisclosed footage. Avoid identifiable bystanders and confidential screen contents.
 
 ## Judging strategy
 

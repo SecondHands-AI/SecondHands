@@ -1,5 +1,13 @@
 # Wiki change log
 
+## 2026-10-17 — Main pitch aligned with five-slide demonstration
+
+Replaced the [hackathon pitch guidance](MotionVitals%20AI/04_HACKATHON_PITCH.md) with the user-selected revised copy. It makes the five-slide demo the main presentation, retains the ten-slide narrative as backup, and includes the failure case and device/evaluation evidence in the main demonstration. This updates presentation guidance without claiming demonstrated capabilities or measured results.
+
+## 2026-10-17 — Five Times Sit-to-Stand protocol added
+
+Moved the user-requested [administration protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) into the MotionVitals AI Protocols folder and linked it from the Wiki index. The draft cites published rehabilitation guidance; the supplied video was unavailable for direct review. This records a protocol draft, not clinician approval or implemented test behavior.
+
 ## 2026-10-17 — MotionVitals package reviewed and decisions opened
 
 Read Szvier's MotionVitals AI package in full and added [the decisions page](motionvitals-decision.md): relation to the build, five items adopted without a vote (protocol precision, failure demonstration, evidence bar, record schema, claim controls), seven Questions SH-Q-007 to SH-Q-013 with recommendations, and open items for the author. Opened [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33) for the vote, published a decision board with live voting, added a read-only copy to the Pages site, linked the package from the index, added SH-T-069 to the plan, and recorded source SH-S-030.
