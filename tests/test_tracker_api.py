@@ -8,6 +8,7 @@ The walking tests replay the synthetic traces from `walk_traces.py` the same way
 
 import json
 import threading
+from dataclasses import replace
 from time import sleep
 
 import pytest
@@ -835,3 +836,41 @@ def test_demo_dir_replays_a_keypoint_trace_without_a_pose_model(tmp_path, monkey
     assert keypoints is not None and size == (640, 480) and preview
     assert backend.runtime == "synthetic-replay"
     backend.close()
+
+
+def raised_hand_pose(drop: float = 0.3) -> Keypoints:
+    """Seated, with the left wrist above the head."""
+    base = frontal_pose(drop)
+    joints = list(base.joints)
+    joints[9] = (0.4, 0.05, 0.9)
+    return replace(base, joints=tuple(joints))
+
+
+def test_hands_free_start_waits_for_a_raised_hand_then_counts_down(tmp_path):
+    seated = frontal_pose(0.3)
+    trace = [seated] * FPS + [raised_hand_pose()] * int(1.2 * FPS) + [seated] * int(3.5 * FPS)
+    trace += sts_signal()
+    with pose_client(tmp_path, trace) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, hands_free=True)
+            assert hello["type"] == "started"
+            assert hello["hands_free"] is True and hello["arming"] == "waiting"
+            messages = collect_until(ws, lambda m: m["type"] == "stand" and m["rep"] == 5)
+    arming = [m for m in messages if m["type"] == "arming"]
+    assert [(m["state"], m["remaining_s"]) for m in arming] == [
+        ("countdown", 3),
+        ("countdown", 2),
+        ("countdown", 1),
+        ("go", 0),
+    ]
+    types = [m["type"] for m in messages]
+    go = next(i for i, m in enumerate(messages) if m["type"] == "arming" and m["state"] == "go")
+    assert "stand" not in types[:go] and "phase" not in types[:go]
+    assert "pose" in types[:go]  # the person sees themselves while waiting
+    assert types.count("stand") == 5
+
+
+def test_a_normal_start_is_not_hands_free(client):
+    with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+        hello = start(ws)
+        assert hello["hands_free"] is False and hello["arming"] is None

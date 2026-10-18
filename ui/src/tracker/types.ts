@@ -182,6 +182,9 @@ export interface SessionInfo {
   variant?: string | null
   window_s?: number | null
   target_s?: number | null
+  /** Hands-free start: analysis waits for a raised hand (`waiting`), then a countdown. */
+  hands_free?: boolean
+  arming?: 'waiting' | 'countdown' | 'go' | null
 }
 
 export interface SessionSummary {
@@ -286,4 +289,6 @@ export interface StartOptions {
   thresholds?: Record<string, number>
   course?: Partial<Course>
   preview?: boolean
+  /** Wait for a raised hand and a three-second countdown before the attempt begins. */
+  hands_free?: boolean
 }
