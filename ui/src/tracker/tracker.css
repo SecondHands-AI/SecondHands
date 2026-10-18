@@ -216,3 +216,8 @@
 .tracker .demo-figure .demo-ground { stroke: var(--line); stroke-width: 2; }
 .tracker .demo-figure.pair { width: min(400px, 88vw); }
 .tracker .demo-figure .demo-caption { fill: var(--muted); stroke: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.tracker .gesture-hints { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center; }
+.tracker .gesture-hint { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.tracker .gesture-hint b { color: var(--fg, var(--ink)); font-weight: 600; margin-right: 4px; }
+.tracker .demo-figure.mini { width: 56px; height: 56px; margin: 0; }
+.tracker .demo-figure.mini .demo-ground { display: none; }

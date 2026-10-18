@@ -31,3 +31,11 @@ test('sampling eases between keyframes and loops', () => {
   const standing = sampleAt(frames, frames[0]!.ms + frames[1]!.ms + frames[2]!.ms, 100).pose.hip
   expect(standing[1]).toBeLessThan(seated[1])  // the hips rise when standing
 })
+
+test('gesture figures show one hand to start and both hands to stop', () => {
+  render(<DemoFigure protocol="5xsts" gesture={{ kind: 'start', seated: true }} />)
+  expect(screen.getByRole('img', { name: /raise one hand/ })).toBeInTheDocument()
+  cleanup()
+  render(<DemoFigure protocol="balance-sbs" gesture={{ kind: 'stop', seated: false }} />)
+  expect(screen.getByRole('img', { name: /raise both hands/ })).toBeInTheDocument()
+})
