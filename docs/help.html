@@ -32,6 +32,7 @@
         <li><a href="#handsfree">Hands-free start and stop</a></li>
         <li><a href="#tests">The eight tests</a></li>
         <li><a href="#clinic">Clinic tools</a></li>
+        <li><a href="#datacollection">Data collection day</a></li>
         <li><a href="#flags">What the flags mean</a></li>
         <li><a href="#trouble">Troubleshooting</a></li>
         <li><a href="#privacy">Privacy</a></li>
@@ -188,6 +189,40 @@
         <p><b>Mark last session as baseline</b> makes the session you just finished the reference for this participant and test; later sessions show the change against it. <b>Clinician note</b> attaches free text (for example "chair with arms, adapted reps") to the last session.</p>
         <h3>Stored sessions</h3>
         <p>The list at the bottom of the Clinic view shows saved sessions with their quality, and lets you export a session as a file or mark it as the baseline.</p>
+      </section>
+
+      <section class="doc" id="datacollection">
+        <h2>Data collection day</h2>
+        <p>When the team collects many sessions in a day, the <b>Data and logs</b> page shows how the laptop is doing, what has been collected, and everything that happened. Open it from the link in the tracker's header (next to the participant and test), and keep it open in a second tab. It has three tabs.</p>
+        <h3>Live: is the session going well?</h3>
+        <p>While a test runs, the Live tab shows the test, the participant label and the elapsed time, refreshed every two seconds. Colours tell you at a glance:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Reading</th><th><span class="pill">Green</span></th><th><span class="pill warm">Amber</span></th><th><span class="pill warm">Red</span></th></tr></thead>
+          <tbody>
+            <tr><td><b>Frame rate</b> (last 5 seconds)</td><td>15 frames a second or more</td><td>10 to 15</td><td>below 10: counting may become unreliable</td></tr>
+            <tr><td><b>Person visible</b> (share of frames)</td><td>90 % or more</td><td>60 to 90 %</td><td>below 60 %: reposition the camera or the person</td></tr>
+            <tr><td><b>Frame gaps</b> (95th percentile)</td><td></td><td>over 150 ms: the laptop may be overloaded</td><td></td></tr>
+            <tr><td><b>CPU</b></td><td></td><td>over 85 %</td><td></td></tr>
+            <tr><td><b>Disk free</b></td><td></td><td></td><td>under 5 GB</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>Chip usage</b> appears when the laptop is set up to report it. It shows how busy the NPU, GPU, CPU and memory are, with the NPU over the last two minutes; NPU activity during a test means the pose model is running on the Snapdragon chip. "Stats server offline" means the readings are not available right now; the tests still work. The Live tab also shows the pose model's speed, how many sessions were started, stored or turned away because the camera was busy, and any failures.</p>
+        <h3>Analysis: what have we collected?</h3>
+        <ul>
+          <li>Totals of sessions and participants, and how many sessions have a movement trace and a stopwatch time. Amber means some are missing.</li>
+          <li><b>Stopwatch times fill the chart.</b> After each test, enter the hand-timed result under <b>Reference time</b> in the Clinic view. Each one becomes a dot on the <b>App time against stopwatch</b> chart, and the page works out the average difference (bias) and the share within half a second. The shaded band is ±0.5 seconds.</li>
+          <li>A table per test (sessions, people, pass rate, typical time, traces and stopwatch times), the most common flags, sessions per hour, and sessions per participant.</li>
+          <li><b>Download CSV</b> saves one row per session for a spreadsheet: participant label, test, time, stopwatch time and difference, quality, flags, and more.</li>
+        </ul>
+        <p class="muted">These numbers describe what was collected; they are not a clinical validation.</p>
+        <h3>Logs: what happened?</h3>
+        <ul>
+          <li>Every event, newest first: a test starting or stopping (with reps and quality), a hands-free start or stop, a busy camera, an error.</li>
+          <li>Filter by <b>Level</b> (for example "Warnings and errors"), by <b>Kind</b>, or type in <b>Search</b> (a session id, a test, a participant label). Untick <b>Live</b> to stop the list moving while you read.</li>
+          <li>Click an event to see its details. Click the session id at the end of a line to show only that session's events.</li>
+        </ul>
+        <h3>Movement traces</h3>
+        <p>On collection days the laptop can be set to save a movement trace for <b>every</b> session, whether or not the box in the Clinic view is ticked. Traces hold the 17 body points per frame, never pictures. The Analysis tab shows how many sessions have one.</p>
       </section>
 
       <section class="doc" id="flags">
