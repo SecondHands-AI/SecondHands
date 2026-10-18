@@ -103,7 +103,7 @@
 <div class="wrap">
   <nav>
     <a class="brand" href="#"><img src="deck/motionvitals-mark.svg" alt="">MotionVitals <span>AI</span></a>
-    <div class="links"><a href="#video">Video</a><a href="#recording">Live demo</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="help.html">Help</a><a href="reference.html">Docs</a><a href="about.html">About</a></div>
+    <div class="links"><a href="#video">Video</a><a href="#recording">Live demo</a><a href="#tests-recorded">Tests</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="help.html">Help</a><a href="reference.html">Docs</a><a href="about.html">About</a></div>
   </nav>
 
   <header class="hero">
@@ -173,7 +173,38 @@
         Your browser cannot play this video. <a href="media/demo-recording.mp4">Download it</a> instead.
       </video>
     </div>
-    <p class="note">Unedited apart from cropping the browser and taskbar. No camera image is shown or stored, only the joints. <a href="media/demo-recording.mp4">Open the recording</a></p>
+    <p class="note">Unedited apart from cropping the browser and taskbar. No camera image is stored, only the joints. <a href="media/demo-recording.mp4">Open the recording</a></p>
+  </section>
+
+  <section id="tests-recorded">
+    <h2>Four tests, recorded live</h2>
+    <p class="sub">A team member running the tests on the Snapdragon laptop, as the person sees them: the Home view with the camera, the 17-point skeleton and the guide figure. The camera image is shown on screen only; the app stores joints and results, never video.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px">
+      <figure style="margin:0;display:grid;gap:8px">
+        <video controls preload="metadata" poster="media/demo-5xsts-poster.jpg" playsinline muted style="width:100%;aspect-ratio:1012/1256;border-radius:12px;background:#000">
+          <source src="media/demo-5xsts.mp4" type="video/mp4">
+        </video>
+        <figcaption><b>Five-times sit-to-stand</b><br><span class="note">Hands-free start, then five stands counted live</span></figcaption>
+      </figure>
+      <figure style="margin:0;display:grid;gap:8px">
+        <video controls preload="metadata" poster="media/demo-balance-feet-poster.jpg" playsinline muted style="width:100%;aspect-ratio:1012/1256;border-radius:12px;background:#000">
+          <source src="media/demo-balance-feet.mp4" type="video/mp4">
+        </video>
+        <figcaption><b>Balance: feet side by side</b><br><span class="note">Hold still while the bar fills</span></figcaption>
+      </figure>
+      <figure style="margin:0;display:grid;gap:8px">
+        <video controls preload="metadata" poster="media/demo-side-leg-poster.jpg" playsinline muted style="width:100%;aspect-ratio:1012/1256;border-radius:12px;background:#000">
+          <source src="media/demo-side-leg.mp4" type="video/mp4">
+        </video>
+        <figcaption><b>Balance: side leg lift</b><br><span class="note">One foot off the floor, timed per side</span></figcaption>
+      </figure>
+      <figure style="margin:0;display:grid;gap:8px">
+        <video controls preload="metadata" poster="media/demo-knee-lift-poster.jpg" playsinline muted style="width:100%;aspect-ratio:1012/1256;border-radius:12px;background:#000">
+          <source src="media/demo-knee-lift.mp4" type="video/mp4">
+        </video>
+        <figcaption><b>Balance: knee lift</b><br><span class="note">Right knee up, balance on the left leg</span></figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="how">
@@ -205,7 +236,7 @@
       <a class="card" href="deck/index.html">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
         <h3>Pitch deck</h3>
-        <p>The story in 14 friendly slides, from the basics to where it goes next.</p>
+        <p>The story in 9 slides, from the biology of weight loss to the system design.</p>
         <span class="go">View slides →</span>
       </a>
       <a class="card" href="healthcare.html">
