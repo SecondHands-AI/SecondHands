@@ -16,6 +16,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); }
+a { color: var(--green); text-underline-offset: 4px; }
 h1 { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-weight: 400; font-size: clamp(1.8rem, 3vw, 2.7rem); letter-spacing: -.04em; margin: 8px 0; line-height: 1.15; }
 h2 { font-size: 1.15rem; margin: 0 0 12px; }
 h3 { font-size: .95rem; margin-top: 20px; }
