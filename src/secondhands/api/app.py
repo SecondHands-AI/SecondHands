@@ -1,9 +1,8 @@
-import os
-
 """Loopback-only exploration API with explicit camera ownership and bounded work."""
 
 import asyncio
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 
