@@ -8,7 +8,7 @@
   /* Standalone page: the four stats panels sit at the top left; the text explains how to connect. */
   :root { --bg: #f4f1ea; --panel: #ffffff; --fg: #1f2a24; --muted: #5f6b64; --line: #dcd7cc; --accent: #1f7a5c; --warm: #c2641f; }
   @media (prefers-color-scheme: dark) { :root { --bg: #141815; --panel: #1c211d; --fg: #ebeee9; --muted: #a3ada6; --line: #333b35; --accent: #4fbf94; --warm: #e39a5f; } }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; padding: 120px 20px 24px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; padding: 72px 20px 24px; }
   main { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
   h1 { margin: 0; font-size: 1.5rem; } h2 { margin: 0 0 6px; font-size: 1.05rem; }
@@ -21,7 +21,7 @@
 <body>
 <main>
   <h1>Laptop hardware stats</h1>
-  <p class="muted">CPU, memory, GPU and NPU utilization of the Snapdragon laptop in percent, one sample a second. Click the bar-chart icon at the top left to show or hide the four panels; <code>+</code> and <code>&minus;</code> change their size. Design and limits: <a href="https://github.com/SecondHands-AI/SecondHands/blob/main/Wiki/design/hardware-stats.md">Laptop hardware stats in the browser</a>.</p>
+  <p class="muted">CPU, memory, GPU and NPU utilization of the Snapdragon laptop in percent, one sample a second. Click the bar-chart icon at the top left to open the stats window: drag it anywhere to move it, <code>&minus;</code> and <code>+</code> change the panel size, and <code>&times;</code> shrinks it back to the icon. Design and limits: <a href="https://github.com/SecondHands-AI/SecondHands/blob/main/Wiki/design/hardware-stats.md">Laptop hardware stats in the browser</a>.</p>
 
   <section>
     <h2>Status</h2>
