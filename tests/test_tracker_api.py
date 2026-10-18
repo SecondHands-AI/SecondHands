@@ -874,3 +874,25 @@ def test_a_normal_start_is_not_hands_free(client):
     with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
         hello = start(ws)
         assert hello["hands_free"] is False and hello["arming"] is None
+
+
+def both_hands_pose(drop: float = 0.3) -> Keypoints:
+    base = frontal_pose(drop)
+    joints = list(base.joints)
+    joints[9] = (0.4, 0.05, 0.9)
+    joints[10] = (0.6, 0.05, 0.9)
+    return replace(base, joints=tuple(joints))
+
+
+def test_hands_free_stop_gesture_asks_the_ui_to_stop(tmp_path):
+    seated = frontal_pose(0.3)
+    trace = [seated] * FPS + [both_hands_pose()] * int(2 * FPS) + [seated] * FPS
+    with pose_client(tmp_path, trace) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            start(ws, hands_free=True)
+            messages = collect_until(ws, lambda m: m["type"] == "gesture")
+            assert messages[-1]["action"] == "stop"
+            assert not any(m["type"] == "arming" for m in messages)  # both hands never start
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            assert any(m["type"] == "session_summary" for m in tail)

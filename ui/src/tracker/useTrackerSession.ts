@@ -51,6 +51,8 @@ export function useTrackerSession(factory: () => SocketLike = defaultSocketFacto
       let data: TrackerMessage
       try { data = JSON.parse(String(event.data)) } catch { return }
       dispatch(data)
+      // Hands-free stop: both hands raised. Stop and save, exactly as the button does.
+      if (data.type === 'gesture' && data.action === 'stop') created.send(JSON.stringify({ type: 'stop' }))
     }
     created.onerror = () => {
       if (socket.current !== created) return

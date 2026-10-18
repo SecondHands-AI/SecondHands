@@ -36,3 +36,28 @@ def test_held_hand_starts_a_countdown_then_go():
     assert [c["remaining_s"] for c in seen] == [2, 1, 0]
     assert seen[-1]["state"] == "go" and gesture.state == "go"
     assert gesture.step(up, 5000) is None
+
+
+def both_up():
+    joints = list(pose(wrist_y=0.1).joints)
+    joints[10] = (0.6, 0.1, 0.9)
+    return Keypoints(tuple(joints), (640, 480), 1.0, "fake", "fake", 0.9)
+
+
+def test_both_hands_held_up_asks_to_stop_once():
+    from secondhands.analysis.start_gesture import StopGesture, both_hands_raised
+
+    assert both_hands_raised(both_up()) and not both_hands_raised(pose(wrist_y=0.1))
+    gesture = StopGesture(hold_ms=1500)
+    assert gesture.step(both_up(), 0) is None
+    assert gesture.step(pose(wrist_y=0.1), 700) is None  # one hand down: start over
+    assert gesture.step(both_up(), 800) is None
+    assert gesture.step(both_up(), 2300) == {"type": "gesture", "action": "stop"}
+    assert gesture.step(both_up(), 4000) is None
+
+
+def test_both_hands_up_never_starts_the_countdown():
+    gesture = StartGesture(hold_ms=800)
+    for t in range(0, 3000, 100):
+        assert gesture.step(both_up(), t) is None
+    assert gesture.state == "waiting"

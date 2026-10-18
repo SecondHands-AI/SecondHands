@@ -82,6 +82,29 @@ const SIT_TO_STAND: Figure = {
   ],
 }
 
+// ---- Gestures: one hand up to start, both hands up to stop (front view) ----
+export type GestureKind = 'start' | 'stop'
+
+function gesturePose(seated: boolean, right: 'down' | 'up', left: 'down' | 'up'): Pose {
+  const base = seated ? SEATED_F : STAND_F
+  const [x, y] = base.neck
+  const down = (side: -1 | 1): [P, P] => [[x + side * 17, y + 27], [x + side * 18, y + 50]]
+  const up = (side: -1 | 1): [P, P] => [[x + side * 24, y - 10], [x + side * 22, y - 34]]
+  return { ...base, arms: [right === 'up' ? up(-1) : down(-1), left === 'up' ? up(1) : down(1)] }
+}
+
+export function gestureFigure(kind: GestureKind, seated: boolean): Figure {
+  const rest = gesturePose(seated, 'down', 'down')
+  const raised = kind === 'start' ? gesturePose(seated, 'up', 'down') : gesturePose(seated, 'up', 'up')
+  return {
+    view: 'front', props: seated ? ['chair'] : [],
+    label: kind === 'start'
+      ? 'Demonstration: raise one hand above your head and hold it for a moment to start.'
+      : 'Demonstration: raise both hands above your head and hold them to stop.',
+    frames: [{ ms: 700, pose: rest }, { ms: 400, pose: raised }, { ms: kind === 'start' ? 1200 : 1600, pose: raised }, { ms: 400, pose: rest }],
+  }
+}
+
 export function figureFor(protocol: string, phase = ''): Figure {
   const side = phase.endsWith('_left') ? 'left' : phase.endsWith('_right') ? 'right' : null
   const sides: ('right' | 'left')[] = side ? [side] : ['right', 'left']
@@ -269,8 +292,10 @@ function Panel({ view, frames, props, t, chairX, caption }: PanelProps) {
 }
 
 /** `at` fixes the time in the loop (for stills); otherwise the figure animates. */
-export default function DemoFigure({ protocol, phase, at }: { protocol: string; phase?: string; at?: number }) {
-  const figure = figureFor(protocol, phase)
+interface DemoProps { protocol: string; phase?: string; at?: number; gesture?: { kind: GestureKind; seated: boolean }; className?: string }
+
+export default function DemoFigure({ protocol, phase, at, gesture, className = '' }: DemoProps) {
+  const figure = gesture ? gestureFigure(gesture.kind, gesture.seated) : figureFor(protocol, phase)
   const t = useLoopTime()
   const total = figure.frames.reduce((sum, f) => sum + f.ms, 0)
   // With reduced motion, hold the most telling moment: standing, or the lift held.
@@ -278,12 +303,12 @@ export default function DemoFigure({ protocol, phase, at }: { protocol: string; 
   const props = figure.props ?? []
   const chairX = protocol === 'tug' ? 70 : 112
   if (figure.companion) {
-    return <svg className="demo-figure pair" viewBox="0 0 400 212" role="img" aria-label={figure.label}>
+    return <svg className={`demo-figure pair ${className}`.trim()} viewBox="0 0 400 212" role="img" aria-label={figure.label}>
       <Panel view={figure.view} frames={figure.frames} props={props} t={time} chairX={chairX} caption="Side" />
       <g transform="translate(200 0)"><Panel view="front" frames={figure.companion} props={props} t={time} chairX={chairX} caption="Front" /></g>
     </svg>
   }
-  return <svg className="demo-figure" viewBox="0 0 200 200" role="img" aria-label={figure.label}>
+  return <svg className={`demo-figure ${className}`.trim()} viewBox="0 0 200 200" role="img" aria-label={figure.label}>
     <Panel view={figure.view} frames={figure.frames} props={props} t={time} chairX={chairX} />
   </svg>
 }
