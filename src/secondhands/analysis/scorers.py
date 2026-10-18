@@ -8,6 +8,13 @@ Both count `stand` events, as the clinical protocols do; `rep_event`s (complete
 sit-stand-sit cycles) supply the stand-to-sit times and the tracking quality.
 - `SingleLegStance`: SLS-01 placeholder, hold time until foot-down or the 30-second cap
   and the hip sway amplitude; the arm-abduction and hop events wait for protocol values.
+- `TwoMinuteStep`: the step test's right-knee count against the published P25 to P75
+  bands when the caller supplies age and reference group (never inferred from video).
+- `BalanceHold`: the per-side hold times against the task target; the custom tasks have
+  no clinical reference and are classified `reference_not_applicable`.
+
+Reference values are copied from `Wiki/MotionVitals AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md`
+and each score names its `reference_source`; they are display conventions, not diagnoses.
 """
 
 from dataclasses import dataclass
@@ -152,4 +159,141 @@ class SingleLegStance:
             "sway_amplitude": round(sway, 4) if sway is not None else None,
             "sway_unit": "cm" if self.cm_per_unit is not None else "normalized",
             "flags": flags,
+        }
+
+
+# BENCHMARKS_AND_EXAMPLE_DATA.md section 4: RehabMeasures 2-Minute Step Test normative
+# tables, 25th to 75th percentile of qualifying right-knee raises in 120 s, by age band
+# and the source's male/female reference groups. Counts outside 60 to 94 years have no band.
+STEP_TEST_REFERENCE_SOURCE = (
+    "RehabMeasures 2-Minute Step Test normative tables (P25-P75), as copied in "
+    "Wiki/MotionVitals AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md section 4"
+)
+STEP_TEST_REFERENCE_BANDS: tuple[dict[str, Any], ...] = (
+    {"age": (60, 64), "male": (87, 115), "female": (75, 107)},
+    {"age": (65, 69), "male": (86, 116), "female": (73, 107)},
+    {"age": (70, 74), "male": (80, 110), "female": (68, 101)},
+    {"age": (75, 79), "male": (73, 109), "female": (68, 100)},
+    {"age": (80, 84), "male": (71, 103), "female": (60, 91)},
+    {"age": (85, 89), "male": (59, 91), "female": (55, 85)},
+    {"age": (90, 94), "male": (52, 86), "female": (44, 72)},
+)
+BALANCE_REFERENCE_SOURCE = {
+    "side-by-side": (
+        "SPPB balance item, feet together up to 10 s; Wiki/MotionVitals AI/"
+        "clinical-performance-library.md (SPPB rows). No side-by-side protocol file yet "
+        "(BENCHMARKS_AND_EXAMPLE_DATA.md, scope note); no percentile table adopted."
+    ),
+    "forward-knee-lift": (
+        "BENCHMARKS_AND_EXAMPLE_DATA.md section 5: no validated benchmark; 5 s is the "
+        "user-selected task target"
+    ),
+    "side-leg-lift": (
+        "BENCHMARKS_AND_EXAMPLE_DATA.md section 6: no validated benchmark; 5 s is the "
+        "user-selected task target"
+    ),
+}
+
+
+def step_reference_band(age: int | None, reference_group: str | None) -> dict[str, Any] | None:
+    """The P25-P75 band for an age and source reference group, or `None` outside the table."""
+    if age is None or reference_group not in ("male", "female"):
+        return None
+    for row in STEP_TEST_REFERENCE_BANDS:
+        low, high = row["age"]
+        if low <= age <= high:
+            p25, p75 = row[reference_group]
+            return {"age_band": list(row["age"]), "group": reference_group, "p25": p25, "p75": p75}
+    return None
+
+
+@dataclass(frozen=True)
+class TwoMinuteStep:
+    """Score the two-minute step test from `StepTestCounter.summary_fields()`."""
+
+    window_s: float = 120.0
+
+    def score(
+        self,
+        fields: dict[str, Any],
+        age: int | None = None,
+        reference_group: str | None = None,
+        protocol_deviation: bool = False,
+    ) -> dict[str, Any]:
+        steps = int(fields.get("steps") or 0)
+        complete = bool(fields.get("complete"))
+        band = step_reference_band(age, reference_group)
+        flags = list(fields.get("flags") or [])
+        if not complete:
+            flags.append("incomplete")
+        if band is None or not complete or protocol_deviation:
+            comparison = "reference_not_applicable"
+        elif steps < band["p25"]:
+            comparison = "below_reference_band"
+        elif steps > band["p75"]:
+            comparison = "above_reference_band"
+        else:
+            comparison = "within_reference_band"
+        return {
+            "protocol": "step-2min",
+            "steps": steps,
+            "left_steps": fields.get("left_steps"),
+            "steps_per_minute": fields.get("steps_per_minute"),
+            "window_s": self.window_s,
+            "elapsed_s": round((fields.get("elapsed_ms") or 0) / 1000, 2),
+            "complete": complete,
+            "status": fields.get("status", "not_attempted"),
+            "rests": fields.get("rests", 0),
+            "reference": {
+                "source": STEP_TEST_REFERENCE_SOURCE,
+                "band": band,
+                "bands": [
+                    {"age": list(r["age"]), "male": list(r["male"]), "female": list(r["female"])}
+                    for r in STEP_TEST_REFERENCE_BANDS
+                ],
+                "comparison": comparison,
+            },
+            "reference_source": STEP_TEST_REFERENCE_SOURCE,
+            "flags": sorted(set(flags)),
+        }
+
+
+@dataclass(frozen=True)
+class BalanceHold:
+    """Score the balance holds from `BalanceHoldTimer.summary_fields()`."""
+
+    variant: str = "side-by-side"
+    target_s: float = 5.0
+    protocol: str = ""
+
+    def score(self, fields: dict[str, Any]) -> dict[str, Any]:
+        holds = fields.get("holds") or {}
+        sides = {
+            side: {
+                "hold_s": None if h.get("held_ms") is None else round(h["held_ms"] / 1000, 2),
+                "target_reached": bool(h.get("target_reached")),
+                "status": h.get("status"),
+                "reason": h.get("reason"),
+                "stance_side": h.get("stance_side"),
+            }
+            for side, h in holds.items()
+        }
+        source = BALANCE_REFERENCE_SOURCE.get(
+            self.variant, BALANCE_REFERENCE_SOURCE["side-by-side"]
+        )
+        return {
+            "protocol": self.protocol or f"balance-{self.variant}",
+            "variant": self.variant,
+            "target_s": self.target_s,
+            "sides": sides,
+            "all_targets_reached": bool(fields.get("all_targets_reached")),
+            "complete": bool(fields.get("complete")),
+            "reference": {
+                "source": source,
+                "target_s": self.target_s,
+                "classification": "reference_not_applicable",
+            },
+            "reference_source": source,
+            "quality": fields.get("quality", "invalid"),
+            "flags": list(fields.get("flags") or []),
         }

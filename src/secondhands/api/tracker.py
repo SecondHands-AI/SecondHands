@@ -9,7 +9,8 @@ Control messages:
 
 - `start {protocol, participant_label, camera_index, thresholds?, preview?}` opens the
   camera and the pose backend and begins streaming. `thresholds` overrides fields of the
-  protocol's counter thresholds (`SitToStandThresholds` or `SquatThresholds`).
+  protocol's counter thresholds (`SitToStandThresholds`, `SquatThresholds`,
+  `StepTestThresholds`, or `BalanceThresholds`).
 - `set_thresholds {thresholds}` replaces the counter thresholds and invalidates the
   running attempt: in-flight frames are discarded and counting restarts from zero.
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
@@ -40,7 +41,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from secondhands.analysis.angles import features
-from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
+from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer, thresholds_field
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -183,7 +184,7 @@ def thresholds_for(protocol: Protocol, overrides: dict[str, Any] | None) -> Prot
         return protocol
     if not isinstance(overrides, dict):
         raise ValueError("Thresholds must be an object")
-    field = "sit_to_stand" if protocol.counter == "sit_to_stand" else "squat"
+    field = thresholds_field(protocol)
     current = getattr(protocol, field)
     allowed = asdict(current)
     clean: dict[str, Any] = {}
@@ -197,11 +198,12 @@ def thresholds_for(protocol: Protocol, overrides: dict[str, Any] | None) -> Prot
 
 
 def protocol_description(protocol: Protocol) -> dict[str, Any]:
-    field = "sit_to_stand" if protocol.counter == "sit_to_stand" else "squat"
+    field = thresholds_field(protocol)
     return {
         "id": protocol.name,
         "exercise": protocol.exercise,
         "counter": protocol.counter,
+        "variant": protocol.variant or None,
         "target_reps": protocol.target_reps,
         "window_s": protocol.window_s,
         "threshold_s": protocol.threshold_s,
@@ -259,8 +261,11 @@ class TrackerSession:
             "version": self.version,
             "protocol": self.protocol.name,
             "exercise": self.protocol.exercise,
+            "variant": self.protocol.variant or None,
             "participant_label": self.participant_label,
             "target_reps": self.protocol.target_reps,
+            "window_s": self.protocol.window_s,
+            "target_s": self.protocol.threshold_s,
             "thresholds": self.thresholds,
             "runtime": self.runtime,
             "model": self.model,

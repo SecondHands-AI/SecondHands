@@ -142,7 +142,16 @@ class SessionStore:
         kept = [
             event
             for event in events
-            if event.get("type") in ("rep_event", "stand", "shallow_attempt")
+            if event.get("type")
+            in (
+                "rep_event",
+                "stand",
+                "shallow_attempt",
+                "step",
+                "hold_start",
+                "hold_end",
+                "foot_down",
+            )
         ]
         with self._connect() as connection:
             connection.execute(

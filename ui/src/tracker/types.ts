@@ -69,6 +69,59 @@ export interface RepEventMessage {
 
 export interface ShallowAttemptMessage { type: 'shallow_attempt'; rep: number; t_ms: number; cues: string[] }
 
+/** One qualifying knee raise of the two-minute step test; `rep` is the right-knee count. */
+export interface StepMessage {
+  type: 'step'
+  session_id: string
+  rep: number
+  side: 'right' | 'left'
+  side_count: number
+  counted: boolean
+  t_ms: number
+  lift_start_ms: number
+  rise_ms: number
+  elapsed_ms: number | null
+  flags: string[]
+}
+
+export interface HoldStartMessage {
+  type: 'hold_start'
+  session_id: string
+  side: 'right' | 'left' | 'both'
+  stance_side: string
+  attempt: number
+  t_ms: number
+  target_ms: number
+  flags: string[]
+}
+
+export interface HoldEndMessage {
+  type: 'hold_end'
+  session_id: string
+  side: 'right' | 'left' | 'both'
+  stance_side: string
+  attempt: number
+  rep: number
+  t_ms: number
+  start_ms: number
+  held_ms: number
+  target_ms: number
+  target_reached: boolean
+  reason: string
+  status: string
+  quality: RepQuality
+  flags: string[]
+  cues: string[]
+}
+
+export interface HoldResult {
+  held_ms: number | null
+  target_reached: boolean
+  reason: string | null
+  status: string
+  stance_side?: string
+}
+
 export interface Baseline {
   session_id?: string
   recorded?: string
@@ -90,6 +143,9 @@ export interface SessionInfo {
   model: string
   baseline: Baseline | null
   model_load_ms?: number
+  variant?: string | null
+  window_s?: number | null
+  target_s?: number | null
 }
 
 export interface SessionSummary {
@@ -112,6 +168,19 @@ export interface SessionSummary {
   runtime?: string
   model?: string
   thresholds?: Record<string, number>
+  // Two-minute step test (`steps.py`) and balance holds (`balance.py`).
+  steps?: number
+  left_steps?: number
+  steps_per_minute?: number | null
+  elapsed_ms?: number
+  status?: string
+  rests?: number
+  variant?: string
+  target_s?: number
+  hold_s?: Record<string, number | null>
+  holds?: Record<string, HoldResult>
+  all_targets_reached?: boolean
+  complete?: boolean
 }
 
 export interface ResourcesMessage { type: 'resources'; cpu_percent: number; process_cpu_percent: number; process_rss_mb: number }
@@ -139,6 +208,9 @@ export interface ProtocolInfo {
   counter: string
   target_reps: number | null
   thresholds: Record<string, number>
+  variant?: string | null
+  window_s?: number | null
+  threshold_s?: number | null
 }
 
 export type TrackerMessage = Record<string, unknown> & { type: string }

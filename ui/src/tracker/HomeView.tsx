@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { attemptComplete, instructionFor, targetReps } from './messages'
+import { attemptComplete, instructionFor, isTimedProtocol, progressFor, targetReps } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { StartOptions } from './types'
 
@@ -16,7 +16,7 @@ function readPreference(key: string): boolean {
  */
 export default function HomeView({ controls, options }: Props) {
   const { state, start, stop } = controls
-  const instruction = instructionFor(state)
+  const instruction = instructionFor(state, options.protocol)
   const [bigText, setBigText] = useState(() => readPreference('sh-tracker-big-text'))
   const [readAloud, setReadAloud] = useState(() => readPreference('sh-tracker-read-aloud'))
   const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
@@ -41,14 +41,17 @@ export default function HomeView({ controls, options }: Props) {
   const target = targetReps(state)
   const dots = target ?? Math.max(state.reps, 0)
   const complete = attemptComplete(state)
+  const timed = isTimedProtocol(state)
   return <section className={`home${contrast ? ' contrast' : ''}`} style={{ '--home-scale': bigText ? 1.25 : 1 } as React.CSSProperties}>
     <p className="eyebrow-home">{running ? 'We can see you' : 'Ready when you are'}</p>
     <h1 className="say" aria-live="assertive">{instruction.text}</h1>
     <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
-    <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>
-      {Array.from({ length: dots }, (_, i) => <i key={i} className={i < state.reps ? 'done' : ''} />)}
-      {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
-    </div>
+    {timed
+      ? <div className="timebar" role="img" aria-label={complete ? 'Finished' : 'Time so far'}><i style={{ width: `${Math.round(progressFor(state) * 100)}%` }} /></div>
+      : <div className="dots" role="img" aria-label={complete ? 'All stands done' : 'Progress through the stands'}>
+        {Array.from({ length: dots }, (_, i) => <i key={i} className={i < state.reps ? 'done' : ''} />)}
+        {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
+      </div>}
     {state.error && <p className="flag bad" role="alert">{state.error}</p>}
     <div className="home-actions">
       {!running && <button type="button" className="big primary" onClick={() => start(options)}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>}

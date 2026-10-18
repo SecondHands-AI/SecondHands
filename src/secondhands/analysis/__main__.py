@@ -1,7 +1,8 @@
 """Replay recorded keypoints or a video through the analysis engine.
 
-`python -m secondhands.analysis replay <file.jsonl | video> [--protocol cs-30|5xsts|squat]`
-prints one JSON line per event, then the `session_summary` as the last line. A JSONL
+`python -m secondhands.analysis replay <file.jsonl | video> [--protocol cs-30|5xsts|squat|
+step-2min|balance-sbs|balance-knee-lift|balance-side-leg]` prints one JSON line per
+event, then the `session_summary` as the last line. A JSONL
 input is what `python -m secondhands.perception video ...` writes; a video is run
 through the pose backend first, which needs the `pose` extra and the exported model.
 `--classifier <phase .pte>` also runs the System 1 phase classifier beside the rules and

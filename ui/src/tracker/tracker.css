@@ -58,6 +58,8 @@
 .tracker .dots i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent); background: transparent; display: inline-block; }
 .tracker .dots i.done { background: var(--accent); }
 .tracker .dots i.active { border-style: dashed; }
+.tracker .timebar { height: 18px; border-radius: 9px; border: 3px solid var(--accent); max-width: 420px; margin: 0 auto; overflow: hidden; }
+.tracker .timebar i { display: block; height: 100%; background: var(--accent); transition: width .3s linear; }
 .tracker .home-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .tracker .big { font-size: calc(1.4rem * var(--home-scale)); padding: 18px 36px; border-radius: 16px; min-width: 200px; }
 .tracker .prefs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
