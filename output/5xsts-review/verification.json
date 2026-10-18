@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "browser": "Microsoft Edge headless",
+  "testedAt": "2026-10-18T02:31:05.283Z",
+  "checks": [
+    "Patient desktop layout",
+    "Example references and five-stand completion; no camera or saving",
+    "Break terminates the example as interrupted",
+    "Repetition selection seeks the shared timeline",
+    "Observation review and undo preserve the original sample",
+    "Visibility gap is unavailable data, not a movement conclusion",
+    "Pose view and manual reference acceptance",
+    "JSON export identifies synthetic source and excludes imagery",
+    "Camera is explicitly started; capture is blocked before consent",
+    "Fake-camera recording ends, tracks release, and no synthetic rep count appears",
+    "Consented capture persists two real Blobs and a video only after explicit save",
+    "Doctor opens local media without fabricated measurements",
+    "Manual observations and clinician notes persist with the correct capture",
+    "Real capture export remains unscored and excludes imagery",
+    "Explicit deletion removes the local media package and review",
+    "Camera denial has a recoverable user-facing error",
+    "index at 390px",
+    "patient at 390px",
+    "clinician at 390px",
+    "Patient larger text at 390px",
+    "Patient narrow reflow at 320px with larger text",
+    "Patient desktop 200 percent zoom",
+    "No JavaScript errors or third-party requests in checked flows",
+    "Stop and break controls remain in viewport during capture on desktop and phone",
+    "Refined phone reference layout and larger-text reflow"
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "limits": [
+    "Camera checks used browser-generated fake media, never a person.",
+    "No pose inference, clinical scoring, cross-device sharing, security certification or deployment was tested.",
+    "Real hardware and non-Chromium browser compatibility remain untested."
+  ],
+  "fileChecks": {
+    "textFiles": 24,
+    "localLinks": 100,
+    "credentialAndPrivatePathPatterns": "none detected",
+    "markdownLinks": "passed",
+    "json": "passed"
+  }
+}

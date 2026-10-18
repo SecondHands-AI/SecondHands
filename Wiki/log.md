@@ -1,5 +1,49 @@
 # Wiki change log
 
+## 2026-10-17 — Seated-photo collection linked to completed comparison
+
+Updated the [photo collection](test%20images/README.md#coverage-limits) and source SH-S-030 to point to the [completed ten-image model comparison](model-benchmark/README.md). Removed the stale statement that no models had been evaluated, while keeping collection verification distinct from model results and clinical validation. Checked the links during the pre-publication review.
+
+## 2026-10-17 — Patient and doctor concepts implemented as HTML prototypes
+
+Added [GPT Image 2.5 design concepts and responsive HTML views](../docs/5xsts/index.html) for the 5xSTS workflow. The [capture design owner](design/5xsts-camera-assessment.md#html-prototype-observation) records generated-asset provenance, implemented consented capture and local manual review, simulated analysis boundaries, browser retention, and the observed checks. Updated both prototype/Wiki navigation, source SH-S-034, and the task plan. Browser-generated fake media verified capture, camera shutdown, local handoff, review, export and deletion; desktop and phone screenshots were reviewed. No real patient recording, model inference, clinical validation or deployment is claimed.
+
+## 2026-10-17 — 5xSTS reference capture and clinician review
+
+Added [the camera capture and review design](design/5xsts-camera-assessment.md) for the user's requested test video, crossed-arm seated and standing snapshots, and graphical clinician views. Distinguished personal reference acceptance from clinical validation, endpoint comparisons from normal transitions, and movement differences from missing observations. Defined proposed timestamp alignment, review panels, data records, and validation; linked the existing MotionVitals fifth-stand proposal and recorded prototype instruction differences. Updated navigation, [project direction](project.md), related catalog and recording-policy owners, source SH-S-033, and [the plan](plan.md). SH-Q-008 through SH-Q-010 retain protocol, measurement, and retention decisions. Checked the published procedure sources and reviewed the design with Claude; no recordings, implementation, or clinical results were produced.
+
+## 2026-10-17 — Seated-image catalog assessment completed
+
+Completed [the comparison owner](model-benchmark/README.md) with observed findings and the reasons some catalog entries did not perform image inference. Updated SH-T-070, navigation, and source SH-S-031. The [final report](model-benchmark/index.html) preserves spatial predictions, semantic answers, native classification and segmentation summaries, timings, and source provenance. Verified all expected catalog/image dispositions, original-image overlays, ten image loads, desktop and phone layouts, both actual memory-guard calculations, per-model workload labels, and the complete CSV export; browser checks found no console errors. Source and input hashes and public-file privacy checks also passed. Memory estimates, semantic yes frequency, and emitted detections are not accuracy or clinical validation.
+
+## 2026-10-17 — Seated-image comparison method clarified
+
+Checked [the comparison method](model-benchmark/README.md) against the execution harness and both adapters, with an independent Claude review. Recorded spatial thresholds and hip–knee–ankle chains, semantic question and decision rules, preprocessing differences, retained output scope, and timing boundaries. Added per-model image-call workload labels to the reporting tools so one task invocation, four question requests, and shared image/text scoring remain distinguishable. Made planned dtype, available RAM, and estimated memory requirements inspectable for guard-only non-runs, without treating estimates as measured peak use or observed failures. Linked the actual inference sources and clarified partial-answer errors. Execution remains in progress; this change adds no measurements or completion claims.
+
+## 2026-10-17 — Seated-image measurements in progress
+
+Updated [the comparison owner](model-benchmark/README.md) to reflect measured worker records in [the HTML report](model-benchmark/index.html), with current counts owned by [the result snapshot](model-benchmark/results.json). Documented the saved output scope, separate loading and warm-up, image-call timing boundaries, emulated versus native runtimes, and partial-answer errors. Added the assembler link. The full catalog run and review remain in progress; no ground-truth accuracy is claimed.
+
+## 2026-10-17 — Remote benchmark catalog verified
+
+Updated [the comparison owner](model-benchmark/README.md) and source SH-S-031 after authentication and folder access were restored. Resolved SH-Q-007 for access and catalog discovery, and recorded the verified scope: 21 released models, including two text-only entries, plus one proposed, untrained classifier. The ten-image run plans 220 dispositions; verified inference counts and performance results remain pending. Clarified that spatial localization, semantic presence answers, classification, and segmentation require distinct reporting, with no ground-truth or clinical-accuracy claim.
+
+## 2026-10-17 — Remote benchmark folder access restored
+
+Verified the user's permission change by reading the remote project and locating its model-storage folders and `artifacts/model-locations.txt`. Updated [the comparison status](model-benchmark/README.md), [HTML report](model-benchmark/index.html), and source SH-S-031 to distinguish restored folder access from pending SSH/SFTP reauthentication after connection resets. No inventory contents or inference measurements have yet been collected.
+
+## 2026-10-17 — Patient interface concepts for older adults
+
+Added [three patient UI concepts](design/tech-stack.md#patient-ui-concepts), each pairing computer and phone layouts generated through the OpenAI CLI with GPT Image 2.5 Sunburst explicitly selected. Recorded the source requirements, distinct layout priorities, exact [prompts and accessibility targets](../output/images/patient-ui-2026-10-17/prompts.json), adjacent generation receipts, and the third concept's label and legibility refinement. Linked the designs from the index, recorded source SH-S-032, and completed SH-T-071 in the frontend workstream. [Checks](../output/images/patient-ui-2026-10-17/review.json) covered visual wording and controls, PNG dimensions and hashes, JSON parsing, changed local links, Markdown whitespace, and sensitive-content patterns in the created text artifacts. The images are proposals, with illustrative camera status and generated people; they do not establish a chosen design, implemented phone support, clinical validity, or accessibility conformance.
+
+## 2026-10-17 — Seated-image comparison preparation
+
+Prepared [a fixed ten-image selection and comparison method](model-benchmark/README.md) for the requested 22-model remote experiment, preserving image hashes, licenses, and attribution. Added an [offline HTML report](model-benchmark/index.html) and reusable renderer, currently showing pending access and no inference results. Recorded the observed SSH folder-access limitation and distinguished the requested 220 model/image combinations from completed trials. Added navigation and source SH-S-031. No model-performance measurements are claimed.
+
+## 2026-10-17 — Seated-person test images
+
+Added [24 internet-sourced chair photographs](test%20images/README.md) for exploratory image-input checks, with a preview gallery, individual source and license credits, framing notes, and [a manifest](test%20images/manifest.json) containing dimensions and hashes. Recorded the limits of appearance-based selection and the absence of measured heights, weights, or demographic ground truth. Linked the collection from [the Wiki index](index.md) and recorded source SH-S-030. Downloads were decoded and visually reviewed; no model-performance result is claimed.
+
 ## 2026-10-17 — Live page counts chair stands from leg drop
 
 The live camera page did not count sit-to-stands from a frontal camera because the two-dimensional knee angle stays near 145° while seated. Changed the chair-stand rule to the leg drop (knee-to-hip height in torso lengths, seated below 0.55, standing above 0.85, both editable in the Clinic view), added knee angles from MediaPipe's three-dimensional world landmarks as the sanity check and for display, and verified the new rule on synthetic frontal poses (two reps counted, a shallow attempt ignored) and the page in headless Chromium. Recorded the finding in [brief D1](design/implementation-briefs.md#d1--analysis-angles-rep-counter-scorers) so the Python engine uses the same signal.

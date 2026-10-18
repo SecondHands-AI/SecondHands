@@ -1,0 +1,37 @@
+{
+  "reviewed_on": "2026-10-17",
+  "scope": "Three selected raster design concepts; no application implementation or clinical testing",
+  "requested_model": "gpt-image-2.5-sunburst",
+  "selected_outputs": [
+    "01-one-clear-step.png",
+    "02-see-your-movement.png",
+    "03-quiet-companion-v2.png"
+  ],
+  "checks": {
+    "visual": "All three selected images were opened and reviewed for instruction wording, desktop and phone layouts, legible main actions, read-aloud and text/contrast labels, break and stop actions, illustrative camera status, and absence of diagnostic scores.",
+    "iteration": "The first Quiet companion draft had an icon-only phone settings button and small footer text. The selected v2 adds the full Text & contrast label and makes safety and screening text larger.",
+    "file_integrity": "Each selected PNG decodes at 2560x1440 and matches the SHA-256 stored in its adjacent receipt.",
+    "generation": "Each generation and the focused edit explicitly requested gpt-image-2.5-sunburst through OpenAI CLI 1.15.0.",
+    "privacy": "The created JSON, text, and PowerShell files were scanned for API-key values, personal home paths, and the credential-source name; no matches. No real patient media was supplied.",
+    "limitations": "Raster images do not verify responsive behavior, browser semantics, text resizing, keyboard access, screen-reader support, clinical validity, or production privacy. Controls and data are illustrative."
+  },
+  "specified_palette_contrast": [
+    {
+      "name": "One clear step",
+      "text_on_specified_background": 13.7,
+      "white_on_specified_action": 7.9
+    },
+    {
+      "name": "See your movement",
+      "text_on_specified_background": 15.28,
+      "white_on_specified_action": 8.69
+    },
+    {
+      "name": "Quiet companion",
+      "text_on_specified_background": 14.82,
+      "white_on_specified_action": 9.56
+    }
+  ],
+  "palette_check_limit": "Calculated from specified hex colors; no pixel sampling of generated images.",
+  "recommendation": "One clear step is the suggested starting point for instruction priority. This is a design judgment, not a tested usability result or an approved requirement."
+}

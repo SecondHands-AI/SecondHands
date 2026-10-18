@@ -1,0 +1,72 @@
+const {chromium}=require(process.env.SH_PLAYWRIGHT || 'playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const base='http://127.0.0.1:4317/5xsts/';
+const passed=[],errors=[],external=[];
+const pass=name=>{passed.push(name);console.log('PASS '+name);};
+let browser,currentPage;
+const visible=(page,id)=>page.locator('#'+id).isVisible();
+async function checkNoOverflow(page,label){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,label);pass(label);}
+async function setupPage(context){const page=await context.newPage();currentPage=page;page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4317/')&&!r.url().startsWith('blob:'))external.push(r.url());});return page;}
+(async()=>{
+ browser=await chromium.launch({headless:true,channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+ const context=await browser.newContext({viewport:{width:1512,height:1100},acceptDownloads:true});
+ const p=await setupPage(context);
+ await p.goto(base+'patient.html');
+ await p.clock.install();
+ assert.match(await p.locator('#stateLine').innerText(),/Example mode/);
+ assert.equal(await p.evaluate(()=>document.querySelector('#cameraVideo').srcObject),null);
+ await p.screenshot({path:'output/5xsts-review/patient-desktop.png',fullPage:true});
+ await checkNoOverflow(p,'Patient desktop layout');
+ await p.locator('#startBtn').click();
+ assert.match(await p.locator('#stepTitle').innerText(),/Cross your arms/);
+ await p.screenshot({path:'output/5xsts-review/patient-reference.png',fullPage:true});
+ await p.locator('#saveSeated').click();await p.locator('#saveStanding').click();await p.locator('#startAttempt').click();
+ await p.clock.runFor(14500);
+ assert.match(await p.locator('#resultLine').innerText(),/Example complete/);
+ assert.equal(await visible(p,'saveLocal'),false);pass('Example references and five-stand completion; no camera or saving');
+ await p.locator('#restart').click();await p.locator('#startBtn').click();await p.locator('#saveSeated').click();await p.locator('#saveStanding').click();await p.locator('#startAttempt').click();await p.clock.runFor(2200);await p.locator('#breakBtn').click();
+ assert.match(await p.locator('#resultLine').innerText(),/interrupted/);pass('Break terminates the example as interrupted');
+ const d=await setupPage(context);await d.goto(base+'clinician.html');
+ await d.locator('#rep-segments [data-rep="3"]').click();assert.equal(Number(await d.locator('#scrubber').inputValue()),7.6);pass('Repetition selection seeks the shared timeline');
+ await d.locator('#event-list [data-event="arm"]').click();assert.equal(Number(await d.locator('#scrubber').inputValue()),7.1);
+ await d.locator('#confirm-event').click();assert.equal(await d.locator('#metric-review').innerText(),'1');assert.match(await d.locator('#event-decision').innerText(),/confirmed/);
+ await d.locator('#reset-event').click();assert.equal(await d.locator('#metric-review').innerText(),'2');pass('Observation review and undo preserve the original sample');
+ await d.locator('#event-list [data-event="gap"]').click();assert.equal(await d.locator('#chart-value').innerText(),'Not measurable');assert.equal(await visible(d,'quality-overlay'),true);assert.equal(await d.locator('#confirm-event').innerText(),'Acknowledge');pass('Visibility gap is unavailable data, not a movement conclusion');
+ await d.locator('#pose-view').click();assert.equal(await visible(d,'pose-svg'),true);assert.match(await d.locator('#pose-svg').textContent(),/unavailable/);
+ await d.locator('#illustration-view').click();await d.locator('#reference-standing').click();await d.locator('#accept-reference').click();assert.match(await d.locator('#standing-state').innerText(),/Accepted/);pass('Pose view and manual reference acceptance');
+ await d.locator('#notes').fill('Synthetic test review.');await d.locator('#export-open').click();const downloadPromise=d.waitForEvent('download');await d.locator('#export-confirm').click();const download=await downloadPromise;const sampleReport=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+ assert.equal(sampleReport.source,'synthetic-example');assert.equal(sampleReport.imageryIncluded,false);assert.equal(sampleReport.completionTimeSeconds,null);assert.equal(sampleReport.review.notes,'Synthetic test review.');pass('JSON export identifies synthetic source and excludes imagery');
+ // Separate contexts keep fake-camera media out of the user’s normal browser storage.
+ const liveContext=await browser.newContext({viewport:{width:1400,height:1000},permissions:['camera'],acceptDownloads:true});
+ await liveContext.addInitScript(()=>{
+   window.__mediaCalls=0;window.__tracks=[];
+   const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+   navigator.mediaDevices.getUserMedia=async c=>{window.__mediaCalls++;const stream=await original(c);window.__tracks.push(...stream.getTracks());return stream;};
+ });
+ const live=await setupPage(liveContext);await live.goto(base+'patient.html');assert.equal(await live.evaluate(()=>window.__mediaCalls),0);
+ await live.locator('#modeCamera').check();await live.locator('#startBtn').click();await live.waitForFunction(()=>document.querySelector('#cameraVideo').videoWidth>0);
+ assert.equal(await live.locator('#consent').isChecked(),false);assert.equal(await live.locator('#saveSeated').isDisabled(),true);assert.match(await live.locator('#stateLine').innerText(),/Recording off/);pass('Camera is explicitly started; capture is blocked before consent');
+ await live.locator('#consent').check();await live.locator('#saveSeated').click();await live.locator('#saveStanding').click();await live.locator('#startAttempt').click();
+ assert.match(await live.locator('#stateLine').innerText(),/Camera on · Recording$/);assert.equal(await visible(live,'standProgress'),false);
+ await live.waitForTimeout(1300);await live.locator('#finishAttempt').click();await live.locator('#saveLocal').waitFor({state:'visible'});
+ assert.equal(await live.evaluate(()=>window.__tracks.every(t=>t.readyState==='ended')),true);pass('Fake-camera recording ends, tracks release, and no synthetic rep count appears');
+ await live.locator('#saveLocal').click();await live.locator('#openClinician').waitFor({state:'visible'});
+ const packageSummary=await live.evaluate(async()=>{const x=await SHStore.load();return {source:x.source,video:x.video.size,seated:x.references.seated.size,standing:x.references.standing.size,status:x.status};});
+ assert.equal(packageSummary.source,'local-camera');assert(packageSummary.video>0&&packageSummary.seated>0&&packageSummary.standing>0);assert.equal(packageSummary.status,'recorded-unscored');pass('Consented capture persists two real Blobs and a video only after explicit save');
+ await live.locator('#openClinician').click();await live.waitForFunction(()=>document.querySelector('#source-badge').textContent.includes('Local capture'));
+ assert.equal(await live.locator('#metric-count').innerText(),'—');assert.equal(await visible(live,'chart-wrap'),false);assert.equal(await visible(live,'chart-unavailable'),true);assert.equal(await live.locator('#pose-view').isDisabled(),true);pass('Doctor opens local media without fabricated measurements');
+ await live.locator('#add-observation').click();await live.locator('#manual-text').fill('Manual test observation from the fake camera.');await live.locator('#manual-form button[type="submit"]').click();await live.locator('#notes').fill('QA fixture only.');await live.locator('#save-review').click();
+ await live.waitForFunction(()=>document.querySelector('#notes-status').textContent==='Saved on this browser');const storedReview=await live.evaluate(async()=>(await SHStore.load()).clinicianReview);assert.equal(storedReview.notes,'QA fixture only.');assert.equal(storedReview.events[0].category,'manual');pass('Manual observations and clinician notes persist with the correct capture');
+ await live.locator('#export-open').click();const realDownload=live.waitForEvent('download');await live.locator('#export-confirm').click();const realReport=JSON.parse(fs.readFileSync(await (await realDownload).path(),'utf8'));assert.equal(realReport.source,'local-camera');assert.equal(realReport.repetitions,null);assert.equal(realReport.completionTimeSeconds,null);pass('Real capture export remains unscored and excludes imagery');
+ live.on('dialog',dialog=>dialog.accept());await live.locator('#delete-local').click();await live.waitForFunction(async()=>!(await SHStore.load()));pass('Explicit deletion removes the local media package and review');
+ const deniedContext=await browser.newContext();await deniedContext.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied for test','NotAllowedError');};});const denied=await setupPage(deniedContext);await denied.goto(base+'patient.html');await denied.locator('#modeCamera').check();await denied.locator('#startBtn').click();await denied.locator('#errorBox').waitFor({state:'visible'});assert.match(await denied.locator('#errorBox').innerText(),/permission was refused/);pass('Camera denial has a recoverable user-facing error');
+ const mobileContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const mobile=await setupPage(mobileContext);
+ for(const file of ['index','patient','clinician']){await mobile.goto(base+file+'.html');if(file==='patient')await mobile.locator('#startBtn').click();await checkNoOverflow(mobile,file+' at 390px');await mobile.screenshot({path:'output/5xsts-review/'+file+'-phone.png',fullPage:true});}
+ await mobile.goto(base+'patient.html');await mobile.locator('#largeText').click();await checkNoOverflow(mobile,'Patient larger text at 390px');
+ await mobile.setViewportSize({width:320,height:800});await checkNoOverflow(mobile,'Patient narrow reflow at 320px with larger text');
+ await p.goto(base+'patient.html');await p.evaluate(()=>document.documentElement.style.zoom='2');await checkNoOverflow(p,'Patient desktop 200 percent zoom');
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);pass('No JavaScript errors or third-party requests in checked flows');
+ const summary={status:'passed',browser:'Microsoft Edge headless',testedAt:new Date().toISOString(),checks:passed,errors,externalRequests:external,limits:['Camera checks used browser-generated fake media, never a person.','No pose inference, clinical scoring, cross-device sharing, security certification or deployment was tested.','Real hardware and non-Chromium browser compatibility remain untested.']};fs.writeFileSync('output/5xsts-review/verification.json',JSON.stringify(summary,null,2)+'\n');
+ await browser.close();
+})().catch(async error=>{console.error(error.stack);if(currentPage)await currentPage.screenshot({path:'output/5xsts-review/failure.png',fullPage:true}).catch(()=>{});fs.writeFileSync('output/5xsts-review/verification.json',JSON.stringify({status:'failed',checks:passed,error:error.message,errors},null,2));if(browser)await browser.close();process.exitCode=1;});

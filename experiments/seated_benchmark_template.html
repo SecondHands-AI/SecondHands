@@ -1,0 +1,1770 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>__TITLE__ · SecondHands</title>
+    <style>
+      :root {
+        --bg: #0b111b;
+        --panel: #111b29;
+        --panel2: #162235;
+        --line: #2a3a4f;
+        --text: #e8edf5;
+        --muted: #a4b3c8;
+        --accent: #8fc7ff;
+        --face: #55d5ef;
+        --hands: #c0a5ff;
+        --knees: #f5c873;
+        --legs: #73d9a3;
+        --error: #ff9d97;
+        --radius: 16px;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      select,
+      input[type="search"] {
+        color: var(--text);
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 10px 12px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--accent);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+      h1 {
+        font-size: clamp(2rem, 4.7vw, 3.8rem);
+        letter-spacing: -0.055em;
+        line-height: 1.05;
+        margin-bottom: 18px;
+        max-width: 900px;
+      }
+      h2 {
+        font-size: 1.45rem;
+        letter-spacing: -0.025em;
+        margin-bottom: 8px;
+      }
+      h3 {
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+      p,
+      li {
+        line-height: 1.6;
+      }
+      .muted,
+      .subtle {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 0.8rem;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.75rem;
+        letter-spacing: 0.16em;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .shell {
+        max-width: 1500px;
+        margin: auto;
+        padding: 0 32px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 24px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-weight: 750;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .brand span {
+        color: var(--accent);
+      }
+      nav {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+      }
+      nav a {
+        font-size: 0.85rem;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .hero {
+        padding: 50px 0 26px;
+      }
+      .hero p {
+        max-width: 940px;
+        margin-bottom: 15px;
+      }
+      .meta {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin: 24px 0;
+      }
+      .card,
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+      }
+      .card {
+        padding: 22px;
+      }
+      .card-value {
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: -0.045em;
+      }
+      .card-label {
+        font-size: 0.85rem;
+        margin: 5px 0;
+        color: var(--muted);
+      }
+      .callout {
+        border-left: 3px solid var(--knees);
+        padding: 14px 18px;
+        background: #f5c8730b;
+        font-size: 0.9rem;
+        border-radius: 0 10px 10px 0;
+      }
+      .section {
+        padding: 27px 0;
+        scroll-margin-top: 20px;
+      }
+      .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 18px;
+      }
+      .section-head p {
+        margin-bottom: 0;
+        font-size: 0.9rem;
+        max-width: 980px;
+      }
+      .actions,
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .controls {
+        margin-bottom: 16px;
+      }
+      .controls label {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      input[type="search"] {
+        min-width: 230px;
+      }
+      .panel {
+        overflow: hidden;
+      }
+      .table-scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        text-align: left;
+      }
+      th,
+      td {
+        padding: 16px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      th {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.075em;
+        color: var(--muted);
+        background: var(--panel2);
+        white-space: nowrap;
+      }
+      td:first-child {
+        min-width: 230px;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover {
+        background: #8fc7ff06;
+      }
+      .model-button {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        font-weight: 650;
+        color: var(--text);
+      }
+      .model-family {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-top: 5px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 4px 7px;
+        border-radius: 5px;
+        line-height: 1.2;
+        background: #a4b3c81a;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .badge.good {
+        background: #73d9a318;
+        color: var(--legs);
+      }
+      .badge.bad {
+        background: #ff9d9718;
+        color: var(--error);
+      }
+      .badge.warn {
+        background: #f5c87318;
+        color: var(--knees);
+      }
+      .feature-value {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .feature-detail {
+        font-size: 0.69rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .meter {
+        height: 4px;
+        width: 74px;
+        background: #2a3a4f;
+        border-radius: 4px;
+        margin-top: 7px;
+        overflow: hidden;
+      }
+      .meter span {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .latency {
+        white-space: nowrap;
+      }
+      .latency small {
+        display: block;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .latency .workload {
+        white-space: normal;
+        min-width: 145px;
+        max-width: 205px;
+        font-size: 0.7rem;
+      }
+      .table-note {
+        padding: 15px 18px;
+        border-top: 1px solid var(--line);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin: 12px 0;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+        background: var(--muted);
+      }
+      .dot.ok {
+        background: var(--legs);
+      }
+      .dot.error {
+        background: var(--error);
+      }
+      .dot.unsupported {
+        background: var(--knees);
+      }
+      .matrix table {
+        min-width: 700px;
+      }
+      .matrix th:not(:first-child),
+      .matrix td:not(:first-child) {
+        text-align: center;
+        padding: 9px 6px;
+        min-width: 53px;
+      }
+      .matrix td:first-child {
+        padding: 10px 14px;
+      }
+      .trial {
+        min-width: 35px;
+        height: 32px;
+        padding: 3px 5px;
+        border-radius: 6px;
+        background: #a4b3c80b;
+        border-color: #a4b3c825;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .trial.ok {
+        color: var(--legs);
+        background: #73d9a315;
+        border-color: #73d9a330;
+      }
+      .trial.error {
+        color: var(--error);
+        background: #ff9d9715;
+        border-color: #ff9d9730;
+      }
+      .trial.unsupported {
+        color: var(--knees);
+        background: #f5c87315;
+        border-color: #f5c87330;
+      }
+      .trial.selected {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .inspector-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 15px;
+      }
+      .inspector-controls label {
+        display: grid;
+        gap: 7px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .inspector {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+        gap: 20px;
+      }
+      .image-pane {
+        background: #080e17;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 360px;
+        position: relative;
+      }
+      .visual {
+        position: relative;
+        max-width: 100%;
+        max-height: 650px;
+      }
+      .visual img {
+        display: block;
+        max-height: 650px;
+        max-width: 100%;
+        width: auto;
+        height: auto;
+      }
+      .visual svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .visual svg text {
+        paint-order: stroke;
+        stroke: #07111d;
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        fill: white;
+      }
+      .detail-pane {
+        padding: 24px;
+      }
+      .detail-pane h3 {
+        font-size: 1.2rem;
+      }
+      .detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.85rem;
+      }
+      .detail-row:last-child {
+        border: 0;
+      }
+      .detail-row strong {
+        text-align: right;
+      }
+      .feature-list {
+        display: grid;
+        gap: 10px;
+        margin: 20px 0;
+      }
+      .feature-box {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 12px 13px;
+        font-size: 0.8rem;
+      }
+      .feature-box header {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      .feature-box p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.77rem;
+      }
+      .error-box {
+        padding: 12px;
+        border: 1px solid #ff9d9744;
+        background: #ff9d970a;
+        border-radius: 8px;
+        color: var(--error);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.8rem;
+      }
+      .overlay-controls {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+        font-size: 0.8rem;
+      }
+      .overlay-controls label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .overlay-controls input {
+        accent-color: var(--accent);
+      }
+      .caption {
+        padding: 16px 18px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+      .caption p {
+        margin-bottom: 5px;
+      }
+      .caption p:last-child {
+        margin-bottom: 0;
+      }
+      .thumbs {
+        display: flex;
+        gap: 10px;
+        overflow: auto;
+        padding: 5px 3px 14px;
+        margin-top: 14px;
+      }
+      .thumb {
+        flex: 0 0 80px;
+        padding: 5px;
+        background: var(--panel);
+      }
+      .thumb img {
+        height: 76px;
+        width: 66px;
+        object-fit: contain;
+        display: block;
+        margin: auto;
+      }
+      .thumb span {
+        font-size: 0.65rem;
+        display: block;
+        margin: 6px 0 1px;
+        color: var(--muted);
+      }
+      .thumb.selected {
+        border-color: var(--accent);
+      }
+      .method-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .method-card {
+        padding: 24px;
+      }
+      .method-card ul {
+        padding-left: 20px;
+        font-size: 0.88rem;
+        color: var(--muted);
+        margin-bottom: 0;
+      }
+      .method-card li {
+        margin-bottom: 10px;
+      }
+      .method-card p {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 16px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .raw {
+        max-height: 300px;
+        overflow: auto;
+        background: #080e17;
+        padding: 16px;
+        border-radius: 8px;
+        font-size: 0.72rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .empty {
+        padding: 30px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .footer {
+        border-top: 1px solid var(--line);
+        padding: 25px 0 40px;
+        color: var(--muted);
+        font-size: 0.75rem;
+        margin-top: 20px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 1000px) {
+        .shell {
+          padding: 0 22px;
+        }
+        .inspector {
+          grid-template-columns: 1fr;
+        }
+        .image-pane {
+          max-height: 680px;
+        }
+        .cards {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .method-grid {
+          grid-template-columns: 1fr;
+        }
+        .section-head {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .detail-pane {
+          padding: 20px;
+        }
+      }
+      @media (max-width: 600px) {
+        .shell {
+          padding: 0 15px;
+        }
+        .hero {
+          padding-top: 32px;
+        }
+        .topbar {
+          align-items: flex-start;
+        }
+        .topbar nav {
+          gap: 10px;
+          font-size: 0.7rem;
+        }
+        .cards {
+          gap: 8px;
+        }
+        .card {
+          padding: 16px;
+        }
+        .card-value {
+          font-size: 1.7rem;
+        }
+        .inspector-controls {
+          grid-template-columns: 1fr;
+        }
+        .controls {
+          align-items: stretch;
+        }
+        .controls input,
+        .controls select {
+          max-width: 100%;
+          width: 100%;
+        }
+        .controls label {
+          width: 100%;
+        }
+        .image-pane {
+          padding: 8px;
+          min-height: 220px;
+        }
+        .visual img {
+          max-height: 520px;
+        }
+        h1 {
+          font-size: 2.3rem;
+        }
+        .actions button {
+          font-size: 0.8rem;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          color: #172232;
+        }
+        .shell {
+          max-width: none;
+          padding: 0;
+        }
+        nav,
+        .controls,
+        .actions,
+        .inspector-controls,
+        .thumbs,
+        .overlay-controls {
+          display: none;
+        }
+        .panel,
+        .card {
+          background: white;
+          border-color: #ccd2da;
+        }
+        .muted,
+        .subtle,
+        .meta,
+        .card-label {
+          color: #48556a;
+        }
+        th {
+          background: #eee;
+          color: #333;
+        }
+        .table-scroll {
+          overflow: visible;
+        }
+        table {
+          font-size: 8pt;
+        }
+        th,
+        td {
+          padding: 7px;
+        }
+        .matrix table {
+          min-width: 0;
+        }
+        .section {
+          break-inside: avoid;
+        }
+        .callout {
+          background: #fff6df;
+        }
+        .hero {
+          padding-top: 20px;
+        }
+        a {
+          color: #245b8d;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="../index.md"
+          >Second<span>Hands</span>
+          <span class="small muted">/ research</span></a
+        >
+        <nav aria-label="Report sections">
+          <a href="#comparison">Comparison</a><a href="#trials">Trials</a
+          ><a href="#inspector">Image review</a><a href="#method">Method</a>
+        </nav>
+      </header>
+      <main>
+        <section class="hero">
+          <div class="eyebrow">Still-image evaluation</div>
+          <h1 id="title">__TITLE__</h1>
+          <p id="subtitle" class="muted"></p>
+          <div id="run-meta" class="meta"></div>
+          <div
+            id="run-status"
+            class="callout hidden"
+            style="margin: 20px 0"
+          ></div>
+          <div id="cards" class="cards"></div>
+          <div class="callout">
+            <strong>Detection coverage is not accuracy.</strong> These results
+            show whether each model emitted face, hand, knee and leg
+            observations on the supplied photos. Text yes/no answers supply no
+            coordinates and are distinct from spatial localization. There are no
+            independently annotated reference coordinates or correctness scores.
+            A confident prediction can still be misplaced.
+          </div>
+        </section>
+        <section id="comparison" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Model comparison</h2>
+              <p class="muted">
+                Compare completed calls, emitted detections and observed elapsed
+                time. Text presence answers and spatial outputs are distinct
+                observations. Unsupported features and setup failures stay
+                separate.
+              </p>
+            </div>
+            <div class="actions">
+              <button id="download-json" type="button">Download JSON</button
+              ><button id="download-csv" type="button">Download CSV</button>
+            </div>
+          </div>
+          <div class="controls">
+            <input
+              id="search"
+              type="search"
+              placeholder="Find a model or family"
+              aria-label="Find a model or family"
+            /><label
+              >Capability
+              <select id="capability">
+                <option value="all">All models</option>
+                <option value="face">Face observations</option>
+                <option value="hands">Hand observations</option>
+                <option value="knees">Knee observations</option>
+                <option value="legs">Leg observations</option>
+                <option value="all_parts">All four parts observed</option>
+              </select></label
+            ><label
+              >Output type
+              <select id="output-kind">
+                <option value="all">All output types</option>
+                <option value="spatial">Spatial localization</option>
+                <option value="semantic_presence">Text presence answers</option>
+                <option value="classification">Classification</option>
+                <option value="segmentation">Segmentation</option>
+                <option value="unknown">Output type unverified</option>
+              </select></label
+            ><label
+              >Sort
+              <select id="sort">
+                <option value="name">Model name</option>
+                <option value="runtime">Median elapsed time</option>
+                <option value="completed">Completed calls</option>
+                <option value="face">Face coverage within capability</option>
+                <option value="hands">Hand coverage within capability</option>
+                <option value="knees">Knee coverage within capability</option>
+                <option value="legs">Leg coverage within capability</option>
+              </select></label
+            ><span id="filter-count" class="small muted"></span>
+          </div>
+          <div class="panel">
+            <div class="table-scroll">
+              <table aria-label="Per-model result comparison">
+                <thead>
+                  <tr>
+                    <th>Model / capability</th>
+                    <th>Calls</th>
+                    <th>Face</th>
+                    <th>Hands</th>
+                    <th>Knees</th>
+                    <th>Legs</th>
+                    <th>Elapsed time</th>
+                  </tr>
+                </thead>
+                <tbody id="comparison-body"></tbody>
+              </table>
+            </div>
+            <div class="table-note">
+              Spatial fractions are images with emitted detections / images with
+              an explicit valid detection or no-detection observation. Text
+              fractions are yes answers / explicit valid yes-or-no answers; they
+              supply no coordinates or body-part counts. Unsupported, failed,
+              unparsed and unrecorded feature observations are excluded;
+              exclusions are shown. A valid feature answer remains eligible when
+              another feature in that trial is invalid. A proxy is a related
+              keypoint, such as a wrist. Feature sorting groups output types and
+              direct, proxy and text capabilities separately; fractions across
+              those groups are not equivalent measures of performance. Elapsed
+              time covers the whole per-image protocol shown in each row. One
+              task invocation, four question requests and shared image/text
+              scoring perform different work; runtime profiles also differ.
+            </div>
+          </div>
+          <div class="legend" aria-label="Output types">
+            <span>Spatial: coordinates or keypoints</span>
+            <span>Proxy: related spatial keypoint</span>
+            <span>Text presence: yes/no answer only</span>
+            <span
+              >Classification / segmentation: native outputs shown
+              separately</span
+            >
+          </div>
+        </section>
+        <section id="trials" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Every model × image</h2>
+              <p class="muted">
+                Select a cell to inspect its result and overlay. A completed
+                call can contain no detections. Trial errors include runtime
+                failures and returned answers that could not be interpreted.
+              </p>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="dot ok"></i>Completed call</span
+            ><span><i class="dot error"></i>Trial error</span
+            ><span><i class="dot unsupported"></i>Unsupported trial</span
+            ><span><i class="dot"></i>Not run / setup blocked</span>
+          </div>
+          <div class="panel matrix table-scroll">
+            <table aria-label="All model and image trial outcomes">
+              <thead id="matrix-head"></thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="inspector" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Inspect an observation</h2>
+              <p class="muted">
+                Model coordinates are drawn over the original photo. Overlays
+                are predictions, including when body parts are hidden or outside
+                the frame.
+              </p>
+            </div>
+          </div>
+          <div class="inspector-controls">
+            <label>Model<select id="model-select"></select></label
+            ><label>Image<select id="image-select"></select></label>
+          </div>
+          <div id="overlay-controls" class="overlay-controls"></div>
+          <div class="panel">
+            <div class="inspector">
+              <div>
+                <div class="image-pane">
+                  <div class="visual">
+                    <img
+                      id="photo"
+                      alt="Selected seated-person test photograph"
+                    /><svg
+                      id="overlay"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    ></svg>
+                  </div>
+                </div>
+                <div id="image-caption" class="caption"></div>
+              </div>
+              <div class="detail-pane" id="observation"></div>
+            </div>
+          </div>
+          <div id="thumbs" class="thumbs" aria-label="Choose test photo"></div>
+        </section>
+        <section id="method" class="section">
+          <h2>How to read this report</h2>
+          <div class="method-grid">
+            <div class="panel method-card">
+              <h3>Method and limits</h3>
+              <div id="method-summary"></div>
+              <ul id="limitations"></ul>
+            </div>
+            <div class="panel method-card">
+              <h3>Run context</h3>
+              <div id="environment"></div>
+              <h3>Timing</h3>
+              <p id="timing-notes"></p>
+              <p>
+                Timing describes individual calls on these still images. It is
+                not sustained camera frame rate, battery use, NPU throughput or
+                a controlled comparison across runtimes. First calls may include
+                initialization; marked cold calls remain visible.
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>Source credits for all selected photographs</summary>
+            <div id="credits"></div>
+          </details>
+          <details>
+            <summary>Embedded benchmark record</summary>
+            <p class="small muted">
+              The full supplied record is available as JSON above; the preview
+              below preserves model notes, errors, scores and coordinates.
+            </p>
+            <pre id="raw-record" class="raw"></pre>
+          </details>
+        </section>
+      </main>
+      <footer class="footer">
+        SecondHands · Exploratory public-image observations ·
+        <a href="../test%20images/README.md">Image collection and licenses</a> ·
+        This report works offline with its adjacent image folder.
+      </footer>
+    </div>
+    <script id="benchmark-data" type="application/json">
+      __DATA__
+    </script>
+    <script>
+      "use strict";
+      const DATA = JSON.parse(
+        document.getElementById("benchmark-data").textContent,
+      );
+      const PARTS = ["face", "hands", "knees", "legs"];
+      const NAMES = {
+        face: "Face",
+        hands: "Hands",
+        knees: "Knees",
+        legs: "Legs",
+        body: "Other pose",
+      };
+      const COLORS = {
+        face: "#55d5ef",
+        hands: "#c0a5ff",
+        knees: "#f5c873",
+        legs: "#73d9a3",
+        body: "#b9c7dc",
+      };
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) =>
+        String(value ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const text = (value) =>
+        Array.isArray(value)
+          ? value.join(" · ")
+          : typeof value === "object" && value !== null
+            ? JSON.stringify(value)
+            : String(value ?? "");
+      const finite = (value) =>
+        typeof value === "number" && Number.isFinite(value);
+      const ms = (value) =>
+        finite(value)
+          ? `${value < 10 ? value.toFixed(2) : value < 1000 ? value.toFixed(1) : Math.round(value).toLocaleString()} ms`
+          : "Not recorded";
+      const med = (values) => {
+        if (!values.length) return null;
+        const a = [...values].sort((x, y) => x - y),
+          m = Math.floor(a.length / 2);
+        return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+      };
+      const resultMap = new Map(
+        DATA.results.map((r) => [`${r.model_id}\u0000${r.image_id}`, r]),
+      );
+      const getResult = (model, image) =>
+        resultMap.get(`${model}\u0000${image}`);
+      const supported = (cap) => ["direct", "proxy", "semantic"].includes(cap);
+      const OUTPUT_NAMES = {
+        spatial: "Spatial localization",
+        semantic_presence: "Text presence answers",
+        classification: "Classification",
+        segmentation: "Segmentation",
+        unknown: "Output type unverified",
+      };
+      function outputKind(model, result = {}) {
+        if (result.output_kind || model.output_kind)
+          return result.output_kind || model.output_kind;
+        const capabilities = Object.values(model.capabilities);
+        if (capabilities.some((c) => c === "direct" || c === "proxy"))
+          return "spatial";
+        return capabilities.includes("semantic")
+          ? "semantic_presence"
+          : "unknown";
+      }
+      const outputLabel = (model, result = {}) =>
+        OUTPUT_NAMES[outputKind(model, result)] || outputKind(model, result);
+      const statusText = {
+        ok: "Completed",
+        error: "Trial error",
+        unsupported: "Unsupported trial",
+        not_run: "Not run",
+      };
+      const featureText = {
+        detected: "Detection emitted",
+        not_detected: "No detection emitted",
+        unsupported: "Unsupported",
+        error: "Feature error",
+        not_run: "Not run",
+      };
+      const state = {
+        model: DATA.models[0]?.id,
+        image: DATA.images[0]?.id,
+        parts: new Set([...PARTS, "body"]),
+        labels: false,
+        showOverlay: true,
+      };
+      function link(url, label) {
+        try {
+          const u = new URL(url);
+          if (u.protocol === "https:" || u.protocol === "http:")
+            return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+        } catch {}
+        return esc(label);
+      }
+      function badge(label, kind = "") {
+        return `<span class="badge ${kind}">${esc(label)}</span>`;
+      }
+      function notes(value) {
+        return value ? `<p class="small muted">${esc(text(value))}</p>` : "";
+      }
+      function workload(model) {
+        return (
+          model.per_image_workload ||
+          "Per-image protocol: inspect runner configuration."
+        );
+      }
+      function feature(result, part) {
+        return (
+          result.features?.[part] ?? {
+            status:
+              result.status === "error"
+                ? "error"
+                : result.status === "not_run"
+                  ? "not_run"
+                  : "unrecorded",
+          }
+        );
+      }
+      function stats(model) {
+        const rows = DATA.images.map((i) => getResult(model.id, i.id)),
+          valid = rows.filter((r) => r.status === "ok");
+        const times = valid.map((r) => r.duration_ms).filter(finite);
+        const parts = {};
+        for (const part of PARTS) {
+          const eligible = supported(model.capabilities[part])
+            ? rows.filter(
+                (r) =>
+                  ["ok", "error"].includes(r.status) &&
+                  ["detected", "not_detected"].includes(
+                    feature(r, part).status,
+                  ),
+              )
+            : [];
+          parts[part] = {
+            n: eligible.length,
+            detected: eligible.filter(
+              (r) => feature(r, part).status === "detected",
+            ).length,
+            excluded: rows.length - eligible.length,
+          };
+        }
+        return {
+          rows,
+          valid: valid.length,
+          errors: rows.filter((r) => r.status === "error").length,
+          notRun: rows.filter((r) => r.status === "not_run").length,
+          unsupported: rows.filter((r) => r.status === "unsupported").length,
+          times,
+          median: med(times),
+          parts,
+          cold: valid.filter((r) => r.cold || r.cold_start || r.is_cold).length,
+        };
+      }
+      const STATS = new Map(DATA.models.map((m) => [m.id, stats(m)]));
+      function visibleModels() {
+        const query = $("search").value.toLowerCase(),
+          cap = $("capability").value,
+          kind = $("output-kind").value,
+          sort = $("sort").value;
+        const list = DATA.models
+          .filter((m) =>
+            `${m.name} ${m.family ?? ""} ${m.id}`.toLowerCase().includes(query),
+          )
+          .filter((m) => kind === "all" || outputKind(m) === kind)
+          .filter(
+            (m) =>
+              cap === "all" ||
+              (cap === "all_parts"
+                ? PARTS.every((p) => supported(m.capabilities[p]))
+                : supported(m.capabilities[cap])),
+          );
+        list.sort((a, b) => {
+          const sa = STATS.get(a.id),
+            sb = STATS.get(b.id);
+          if (sort === "runtime")
+            return (
+              (sa.median ?? Infinity) - (sb.median ?? Infinity) ||
+              a.name.localeCompare(b.name)
+            );
+          if (sort === "completed")
+            return sb.valid - sa.valid || a.name.localeCompare(b.name);
+          if (PARTS.includes(sort)) {
+            const outputOrder = outputKind(a).localeCompare(outputKind(b));
+            if (outputOrder) return outputOrder;
+            const pa = sa.parts[sort],
+              pb = sb.parts[sort];
+            const classes = {
+              direct: 0,
+              proxy: 1,
+              semantic: 2,
+              unsupported: 3,
+              unknown: 4,
+            };
+            const classOrder =
+              classes[a.capabilities[sort]] - classes[b.capabilities[sort]];
+            if (classOrder) return classOrder;
+            return (
+              (pb.n ? pb.detected / pb.n : -1) -
+                (pa.n ? pa.detected / pa.n : -1) || a.name.localeCompare(b.name)
+            );
+          }
+          return a.name.localeCompare(b.name);
+        });
+        return list;
+      }
+      function renderOverview() {
+        const total = DATA.models.length * DATA.images.length,
+          expected = DATA.expected_model_count ?? DATA.models.length;
+        const planned = expected * DATA.images.length,
+          ok = DATA.results.filter((r) => r.status === "ok").length;
+        const errors = DATA.results.filter((r) => r.status === "error").length,
+          blocked = DATA.results.filter((r) => r.status === "not_run").length;
+        const setup = DATA.models.filter(
+          (m) =>
+            m.setup_error ||
+            ["error", "failed", "blocked"].includes(m.setup_status),
+        ).length;
+        const empty = DATA.models.length === 0;
+        $("title").textContent = DATA.title;
+        $("subtitle").textContent = empty
+          ? `${DATA.images.length} photos selected for ${expected} expected models. No model inventory or performance results are available yet.`
+          : `${DATA.models.length} catalog entries${expected !== DATA.models.length ? ` of ${expected} expected` : ""}, ${DATA.images.length} seated-person photos, ${total} catalog-entry/image pairs. Face, hands, knees and legs are reported separately.`;
+        $("run-meta").textContent = [
+          DATA.generated_at
+            ? `Recorded ${DATA.generated_at}`
+            : "Run date not supplied",
+          DATA.environment.label || DATA.environment.device || "",
+          `${setup} models with setup failures`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        if (empty || DATA.run_status === "awaiting_model_access") {
+          $("run-status").classList.remove("hidden");
+          $("run-status").innerHTML =
+            `<strong>${DATA.run_status === "awaiting_model_access" ? "Awaiting access to the model folder." : "No model results yet."}</strong> ${esc(DATA.blocked_reason || "The selected input images are ready. Model inventory and execution must complete before performance can be reported.")} No model names, detections or timing values have been invented.`;
+        } else if (DATA.run_status === "in_progress") {
+          $("run-status").classList.remove("hidden");
+          $("run-status").innerHTML =
+            `<strong>Run in progress.</strong> This snapshot includes received observations. ${DATA.summary?.models_with_terminal_complete_records ?? 0} of ${DATA.models.length} catalog entries have a finished record for every selected image. Outstanding pairs remain explicitly marked not run.`;
+        } else if (DATA.run_status === "completed_with_limitations") {
+          $("run-status").classList.remove("hidden");
+          $("run-status").innerHTML =
+            `<strong>All ${total} dispositions collected.</strong> Unsupported capabilities, execution or answer errors, resource limits and missing checkpoints are recorded separately. This does not mean every catalog entry performed image inference.`;
+        }
+        const cards = empty
+          ? [
+              [
+                "Catalog entries",
+                `0 / ${expected}`,
+                "Expected count supplied by the user",
+              ],
+              [
+                "Photos selected",
+                DATA.images.length,
+                "Fixed input set with source credits",
+              ],
+              [
+                "Completed calls",
+                `0 / ${planned}`,
+                "Requested pairs; inventory still pending",
+              ],
+              [
+                "Performance results",
+                "Pending",
+                "No model execution results available",
+              ],
+            ]
+          : [
+              [
+                "Catalog entries",
+                expected === DATA.models.length
+                  ? DATA.models.length
+                  : `${DATA.models.length} / ${expected}`,
+                `${DATA.images.length} photos per model`,
+              ],
+              [
+                "Completed calls",
+                `${ok} / ${total}`,
+                "A completed call may emit no detections",
+              ],
+              ["Trial errors", errors, "Runtime failures or unusable outputs"],
+              [
+                "Not run",
+                blocked,
+                `${DATA.results.filter((r) => r.status === "unsupported").length} additional unsupported trials`,
+              ],
+            ];
+        $("cards").innerHTML = cards
+          .map(
+            ([label, value, note]) =>
+              `<div class="card"><div class="card-label">${esc(label)}</div><div class="card-value">${esc(value)}</div><div class="small muted">${esc(note)}</div></div>`,
+          )
+          .join("");
+      }
+      function partCell(model, part) {
+        const cap = model.capabilities[part],
+          p = STATS.get(model.id).parts[part];
+        if (cap === "unsupported")
+          return `${badge("Unsupported")}<div class="feature-detail">Outside model capability</div>`;
+        if (cap === "unknown")
+          return `${badge("Unverified", "warn")}<div class="feature-detail">Capability not established</div>`;
+        if (!p.n)
+          return `${badge("No valid observations", "warn")}<div class="feature-detail">${esc(cap)} · ${p.excluded} excluded</div>`;
+        if (cap === "semantic")
+          return `<div class="feature-value"><strong>${p.detected} / ${p.n}</strong>${badge("Text only", "warn")}</div><div class="feature-detail">yes answers · ${p.excluded} excluded</div>`;
+        return `<div class="feature-value"><strong>${p.detected} / ${p.n}</strong>${cap === "proxy" ? badge("Proxy", "warn") : ""}</div><div class="meter"><span style="width:${(p.detected / p.n) * 100}%;background:${COLORS[part]}"></span></div><div class="feature-detail">${p.excluded} excluded</div>`;
+      }
+      function renderTables() {
+        const models = visibleModels();
+        $("filter-count").textContent =
+          `${models.length} of ${DATA.models.length} models`;
+        $("comparison-body").innerHTML =
+          models
+            .map((m) => {
+              const s = STATS.get(m.id);
+              return `<tr><td><button class="model-button" data-model="${esc(m.id)}">${esc(m.name)}</button><span class="model-family">${esc(m.family || m.id)}</span><span class="model-family">${badge(outputLabel(m), outputKind(m) === "semantic_presence" ? "warn" : "")}</span>${modelStateBadges(m)}</td><td><strong>${s.valid} / ${DATA.images.length}</strong><div class="feature-detail">${s.errors} errors · ${s.notRun} not run${s.unsupported ? ` · ${s.unsupported} unsupported` : ""}</div></td>${PARTS.map((p) => `<td>${partCell(m, p)}</td>`).join("")}<td class="latency"><strong>${s.median === null ? "—" : ms(s.median)}</strong><small>${s.times.length ? `${s.times.length} timed · median` : "No completed timed calls"}</small>${s.times.length ? `<small>${ms(Math.min(...s.times))}–${ms(Math.max(...s.times))}</small>` : ""}${s.cold ? `<small>${s.cold} marked cold</small>` : ""}<small class="workload">Protocol: ${esc(workload(m))}</small></td></tr>`;
+            })
+            .join("") ||
+          `<tr><td colspan="7" class="empty">${DATA.models.length ? "No models match these filters." : "Model inventory is pending. No performance results are available."}</td></tr>`;
+        $("matrix-head").innerHTML =
+          `<tr><th>Model</th>${DATA.images.map((i, n) => `<th title="${esc(i.filename)}">${String(n + 1).padStart(2, "0")}</th>`).join("")}</tr>`;
+        $("matrix-body").innerHTML =
+          models
+            .map(
+              (m) =>
+                `<tr><td><button class="model-button" data-model="${esc(m.id)}">${esc(m.name)}</button></td>${DATA.images
+                  .map((i) => {
+                    const r = getResult(m.id, i.id),
+                      selected = state.model === m.id && state.image === i.id,
+                      label =
+                        r.status === "ok"
+                          ? "✓"
+                          : r.status === "error"
+                            ? "!"
+                            : r.status === "unsupported"
+                              ? "N/A"
+                              : "—";
+                    return `<td><button class="trial ${r.status}${selected ? " selected" : ""}" data-model="${esc(m.id)}" data-image="${esc(i.id)}" title="${esc(`${m.name} · ${i.filename}: ${statusText[r.status]}${finite(r.duration_ms) ? ` · ${ms(r.duration_ms)}` : ""}`)}" aria-label="${esc(`${m.name}, ${i.filename}, ${statusText[r.status]}`)}">${label}</button></td>`;
+                  })
+                  .join("")}</tr>`,
+            )
+            .join("") ||
+          `<tr><td colspan="${DATA.images.length + 1}" class="empty">${DATA.models.length ? "No models match these filters." : "Model inventory is pending. No performance results are available."}</td></tr>`;
+      }
+      function modelStateBadges(model) {
+        const state = model.worker_state;
+        let label = "",
+          kind = "warn";
+        if (state === "resource_limited" || model.resource_limit_reason)
+          label = "Resource limited";
+        else if (
+          ["worker_error", "process_error", "timeout"].includes(state) ||
+          model.run_error
+        ) {
+          label = "Run interrupted";
+          kind = "bad";
+        } else if (
+          model.setup_error ||
+          ["error", "failed", "blocked"].includes(model.setup_status)
+        ) {
+          label = "Setup failed";
+          kind = "bad";
+        } else if (state === "missing_checkpoint")
+          label = "No trained checkpoint";
+        return label
+          ? `<div style="margin-top:7px">${badge(label, kind)}${state === "resource_limited" && model.planned_dtype ? ` ${badge("Planned " + model.planned_dtype)}` : ""}</div>`
+          : "";
+      }
+      function memoryGuardDetails(model) {
+        const plan = model.memory_guard;
+        if (!plan) return notes(model.memory_guard_diagnostic);
+        const gib = (value) =>
+          finite(value)
+            ? `${(value / 1024 ** 3).toFixed(2)} GiB`
+            : "Not recorded";
+        const outcome = plan.fits_guard
+          ? "Memory preflight passed with the RAM available at loading."
+          : "The memory preflight estimate exceeded the RAM available during this run.";
+        return `<div class="memory-guard">${notes(outcome)}<div class="detail-row"><span class="muted">Planned dtype</span><strong>${esc(model.planned_dtype || plan.dtype)}</strong></div><div class="detail-row"><span class="muted">Available physical RAM</span><strong>${gib(plan.free_ram_bytes)}</strong></div><div class="detail-row"><span class="muted">Estimated RAM required</span><strong>${gib(plan.required_free_ram_bytes)}</strong></div>${notes(model.memory_guard_basis || "These are preflight estimates, not measured peak RAM or an observed out-of-memory failure.")}<details><summary>Memory guard calculation</summary><pre class="raw">${esc(JSON.stringify(plan, null, 2))}</pre></details></div>`;
+      }
+      function renderOverlay() {
+        const picture = DATA.images.find((i) => i.id === state.image),
+          result = getResult(state.model, state.image),
+          svg = $("overlay");
+        svg.replaceChildren();
+        if (!picture || !result) return;
+        svg.setAttribute("viewBox", `0 0 ${picture.width} ${picture.height}`);
+        if (!state.showOverlay) return;
+        const scale = Math.max(picture.width, picture.height) / 600,
+          overlay = result.overlay || {};
+        function add(tag, attrs, title) {
+          const element = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            tag,
+          );
+          for (const [key, value] of Object.entries(attrs))
+            element.setAttribute(key, String(value));
+          if (title) {
+            const t = document.createElementNS(element.namespaceURI, "title");
+            t.textContent = title;
+            element.appendChild(t);
+          }
+          svg.appendChild(element);
+          return element;
+        }
+        function include(shape) {
+          return state.parts.has(
+            PARTS.includes(shape.part) ? shape.part : "body",
+          );
+        }
+        function color(shape) {
+          return COLORS[shape.part] || COLORS.body;
+        }
+        for (const line of overlay.lines || []) {
+          if (include(line))
+            add(
+              "line",
+              {
+                x1: line.x1,
+                y1: line.y1,
+                x2: line.x2,
+                y2: line.y2,
+                stroke: color(line),
+                "stroke-width": 2.5 * scale,
+                "stroke-linecap": "round",
+                opacity: 0.9,
+              },
+              line.label,
+            );
+        }
+        for (const box of overlay.boxes || []) {
+          if (include(box))
+            add(
+              "rect",
+              {
+                x: box.x,
+                y: box.y,
+                width: box.width,
+                height: box.height,
+                fill: "none",
+                stroke: color(box),
+                "stroke-width": 2 * scale,
+              },
+              box.label,
+            );
+        }
+        for (const point of overlay.points || []) {
+          if (!include(point)) continue;
+          add(
+            "circle",
+            {
+              cx: point.x,
+              cy: point.y,
+              r: 3.5 * scale,
+              fill: color(point),
+              stroke: "#07111d",
+              "stroke-width": scale,
+            },
+            `${point.label || point.part || "Point"}${finite(point.score) ? ` · score ${point.score.toFixed(3)}` : ""}`,
+          );
+          if (state.labels && point.label) {
+            const label = add("text", {
+              x: point.x + 6 * scale,
+              y: point.y - 5 * scale,
+              "font-size": 10 * scale,
+              "font-family": "system-ui,sans-serif",
+              "stroke-width": 3 * scale,
+            });
+            label.textContent = point.label;
+          }
+        }
+      }
+      function attribution(picture) {
+        const attribution =
+          picture.attribution ||
+          picture.required_attribution ||
+          picture.author ||
+          "Attribution not supplied";
+        return `${esc(text(attribution))} · ${link(picture.source_page, "Source photograph")} · ${link(picture.license_url, picture.license || "License not supplied")}`;
+      }
+      function trialIssue(model, result) {
+        if (result.status !== "error") return "";
+        if (model.setup_error)
+          return "Model setup failed; see the setup error below.";
+        if (result.error)
+          return "Runtime reported an error; see the recorded error below.";
+        if (result.raw_output !== undefined && result.raw_output !== null)
+          return "Model output was returned, but one or more feature observations are unusable or undecided. Inspect the feature notes and raw model output. Timed generation is not a valid answer for every feature.";
+        return "Trial could not produce usable observations; inspect the recorded notes.";
+      }
+      function loadTimeKind(model) {
+        const metadata = model.metadata || {};
+        const adapterOnly =
+          metadata.inference_performed === false ||
+          (metadata.offline === true &&
+            metadata.device == null &&
+            Object.values(metadata.capabilities || {}).length > 0 &&
+            Object.values(metadata.capabilities).every(
+              (c) => c === "unsupported",
+            ));
+        return (
+          model.load_time_kind || (adapterOnly ? "adapter_setup" : "model_load")
+        );
+      }
+      function renderInspector() {
+        const model = DATA.models.find((m) => m.id === state.model),
+          picture = DATA.images.find((i) => i.id === state.image);
+        if (!picture) {
+          $("observation").innerHTML = "<p>No images are available.</p>";
+          $("photo").classList.add("hidden");
+          return;
+        }
+        if (!model) {
+          $("model-select").disabled = true;
+          $("model-select").innerHTML =
+            "<option>Model inventory pending</option>";
+          $("image-select").value = picture.id;
+          $("photo").src = picture.path;
+          $("photo").width = picture.width;
+          $("photo").height = picture.height;
+          $("photo").alt =
+            `Selected seated-person photograph ${picture.filename}`;
+          $("image-caption").innerHTML =
+            `<p><strong>${esc(picture.filename)}</strong> · ${picture.width} × ${picture.height} pixels${picture.framing ? ` · ${esc(picture.framing.replaceAll("_", " "))}` : ""}</p>${notes(picture.notes || picture.visual_notes)}<p>${attribution(picture)}</p>`;
+          $("observation").innerHTML =
+            '<h3>Input image ready</h3><p class="muted">No model result is available for this image. Model access and inventory are pending. Face, hand, knee and leg observations will appear after execution.</p>';
+          $("overlay").replaceChildren();
+          $("overlay-controls").classList.add("hidden");
+          renderThumbs();
+          return;
+        }
+        const result = getResult(model.id, picture.id);
+        $("model-select").value = model.id;
+        $("image-select").value = picture.id;
+        $("photo").src = picture.path;
+        $("photo").alt = `Seated-person test photograph ${picture.filename}`;
+        $("photo").width = picture.width;
+        $("photo").height = picture.height;
+        $("image-caption").innerHTML =
+          `<p><strong>${esc(picture.filename)}</strong> · ${picture.width} × ${picture.height} pixels${picture.framing ? ` · ${esc(picture.framing.replaceAll("_", " "))}` : ""}</p>${notes(picture.notes || picture.visual_notes)}<p>${attribution(picture)}</p>`;
+        const shapes = result.overlay || {},
+          shapeCount = ["points", "lines", "boxes"].reduce(
+            (n, k) => n + (shapes[k]?.length || 0),
+            0,
+          );
+        $("observation").innerHTML =
+          `<h3>${esc(model.name)}</h3>${modelStateBadges(model)}${notes(trialIssue(model, result))}<p>${badge(outputLabel(model, result), outputKind(model, result) === "semantic_presence" ? "warn" : "")}</p><p>${badge(statusText[result.status], result.status === "ok" ? "good" : result.status === "error" ? "bad" : "warn")} ${result.cold || result.cold_start || result.is_cold ? badge("Cold / first call", "warn") : ""}</p><div class="detail-row"><span class="muted">Call elapsed time</span><strong>${ms(result.duration_ms)}</strong></div>${notes("Per-image protocol: " + workload(model))}${memoryGuardDetails(model)}<div class="detail-row"><span class="muted">${loadTimeKind(model) === "adapter_setup" ? "Adapter setup time" : "Model load time"}</span><strong>${ms(result.load_ms ?? model.load_ms)}</strong></div><div class="detail-row"><span class="muted">Overlay elements</span><strong>${shapeCount || "None recorded"}</strong></div><div class="feature-list">${PARTS.map(
+            (part) => {
+              const f = feature(result, part),
+                cap = model.capabilities[part],
+                label =
+                  cap === "unsupported"
+                    ? "Unsupported"
+                    : cap === "semantic" &&
+                        ["detected", "not_detected"].includes(f.status)
+                      ? f.status === "detected"
+                        ? "Text answer: yes"
+                        : "Text answer: no"
+                      : featureText[f.status] ||
+                        "No feature observation recorded";
+              return `<div class="feature-box"><header><strong style="color:${COLORS[part]}">${NAMES[part]}</strong><span>${esc(label)}</span></header><p>${esc(cap === "semantic" ? "Semantic presence only; no location or body-part count" : cap === "proxy" ? "Proxy spatial output" : cap === "direct" ? (outputKind(model, result) === "segmentation" ? "Direct segmentation output; see feature mapping" : "Direct spatial output") : cap === "unsupported" ? "Outside model capability" : "Capability unverified")}${cap !== "semantic" && finite(f.count) ? ` · count ${f.count}` : ""}${finite(f.confidence) ? ` · ${cap === "semantic" ? "uncalibrated score" : "score"} ${f.confidence.toFixed(3)}` : ""}</p>${notes(f.notes)}</div>`;
+            },
+          ).join(
+            "",
+          )}</div>${model.run_error ? `<div class="error-box"><strong>Run interrupted</strong>\n${esc(text(model.run_error))}</div>` : ""}${model.resource_limit_reason ? `<div class="error-box"><strong>Resource limit</strong>\n${esc(text(model.resource_limit_reason))}</div>` : ""}${model.setup_error ? `<div class="error-box"><strong>Setup error</strong>\n${esc(text(model.setup_error))}</div>` : ""}${result.error ? `<div class="error-box">${esc(text(result.error))}</div>` : ""}${notes(result.notes)}${notes(model.notes)}${model.feature_mapping ? `<details><summary>Feature definitions and thresholds</summary><pre class="raw">${esc(JSON.stringify(model.feature_mapping, null, 2))}</pre></details>` : ""}${shapeCount ? "" : '<p class="small muted">No coordinate overlay was recorded for this trial. A textual answer or unsupported capability does not supply a localization.</p>'}${result.raw_output !== undefined ? `<details><summary>Raw model output</summary><pre class="raw">${esc(typeof result.raw_output === "string" ? result.raw_output : JSON.stringify(result.raw_output, null, 2))}</pre></details>` : ""}<details><summary>Raw trial record</summary><pre class="raw">${esc(JSON.stringify(result, null, 2))}</pre></details>`;
+        renderThumbs();
+        renderOverlay();
+      }
+      function renderThumbs() {
+        $("thumbs").innerHTML = DATA.images
+          .map(
+            (i, n) =>
+              `<button class="thumb${state.image === i.id ? " selected" : ""}" data-image="${esc(i.id)}" aria-label="Select ${esc(i.filename)}"><img src="${esc(i.path)}" alt="" loading="lazy"><span>${String(n + 1).padStart(2, "0")} · ${esc(i.id.replace("seated-", ""))}</span></button>`,
+          )
+          .join("");
+      }
+      function renderMethod() {
+        const method = DATA.methodology || {};
+        $("method-summary").innerHTML = notes(
+          method.summary ||
+            "Each listed model was scheduled to process each selected image. Trial status, emitted feature observations and available coordinates are preserved.",
+        );
+        const defaults = [
+          "No independently annotated ground truth: detection coverage or yes-answer frequency cannot establish precision, recall, localization accuracy or the best model.",
+          "Source photographs vary in framing, pose, resolution, occlusion and clothing. Hidden or cropped knees and legs are not automatically model errors.",
+          "Different output types and confidence scales are not interchangeable. A wrist keypoint is a hand-location proxy; a body keypoint near the face is not a face mesh.",
+          "Text presence answers report what a language model said about a body part. A yes answer supplies no location or part count. It is not comparable to a spatial detection; any supplied semantic score is uncalibrated.",
+          "Classification labels and segmentation outputs retain their native meaning. They are not body-part localizations unless an explicit feature mapping establishes that capability.",
+          "The photo collection is exploratory and does not establish performance by race, ethnicity, gender identity, measured height or weight.",
+          "A single pass is sensitive to initialization, provider selection and shared-device load. Repeat controlled timing before choosing a runtime.",
+        ];
+        const limitations = [
+          ...new Set([...defaults, ...(method.limitations || [])]),
+        ];
+        $("limitations").innerHTML = limitations
+          .map((x) => `<li>${esc(text(x))}</li>`)
+          .join("");
+        $("environment").innerHTML =
+          Object.entries(DATA.environment || {})
+            .map(
+              ([key, value]) =>
+                `<div class="detail-row"><span class="muted">${esc(key.replaceAll("_", " "))}</span><strong>${esc(text(value))}</strong></div>`,
+            )
+            .join("") || "<p>No environment metadata supplied.</p>";
+        $("timing-notes").textContent = text(
+          method.timing_notes ||
+            "Elapsed times are reported exactly as supplied. The comparison uses the median of successfully completed timed calls, including marked cold calls. Setup and load times are displayed separately when supplied.",
+        );
+        $("credits").innerHTML = DATA.images
+          .map(
+            (i) =>
+              `<p class="small"><strong>${esc(i.filename)}</strong> — ${attribution(i)}</p>`,
+          )
+          .join("");
+        $("raw-record").textContent = JSON.stringify(DATA, null, 2);
+      }
+      function download(name, body, type) {
+        const blob = new Blob([body], { type }),
+          url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function csv() {
+        const headings = [
+          "model_id",
+          "model_name",
+          "output_kind",
+          "per_image_workload",
+          "image_id",
+          "filename",
+          "status",
+          "duration_ms",
+          "load_ms",
+          "load_time_kind",
+          "cold",
+          "setup_status",
+          "error",
+        ];
+        for (const p of PARTS)
+          headings.push(
+            `${p}_capability`,
+            `${p}_status`,
+            `${p}_observation_kind`,
+            `${p}_count`,
+            `${p}_score`,
+          );
+        const rows = [headings];
+        for (const model of DATA.models)
+          for (const picture of DATA.images) {
+            const r = getResult(model.id, picture.id),
+              row = [
+                model.id,
+                model.name,
+                outputKind(model, r),
+                workload(model),
+                picture.id,
+                picture.filename,
+                r.status,
+                r.duration_ms,
+                r.load_ms ?? model.load_ms,
+                loadTimeKind(model),
+                r.cold || r.cold_start || r.is_cold || false,
+                model.setup_status,
+                r.error,
+              ];
+            for (const p of PARTS) {
+              const f = feature(r, p);
+              const cap = model.capabilities[p];
+              row.push(
+                cap,
+                f.status,
+                cap === "semantic"
+                  ? "text_presence"
+                  : cap === "direct" || cap === "proxy"
+                    ? "spatial"
+                    : "unsupported_or_unknown",
+                cap === "semantic" ? null : f.count,
+                f.confidence,
+              );
+            }
+            rows.push(row);
+          }
+        const cell = (value) => {
+          let s = text(value);
+          if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+          return '"' + s.replaceAll('"', '""') + '"';
+        };
+        download(
+          "seated-benchmark.csv",
+          rows.map((row) => row.map(cell).join(",")).join("\r\n"),
+          "text/csv;charset=utf-8",
+        );
+      }
+      function select(model, image, scroll = false) {
+        if (model) state.model = model;
+        if (image) state.image = image;
+        renderTables();
+        renderInspector();
+        if (scroll)
+          $("inspector").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      $("model-select").innerHTML = DATA.models
+        .map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`)
+        .join("");
+      $("image-select").innerHTML = DATA.images
+        .map(
+          (i, n) =>
+            `<option value="${esc(i.id)}">${String(n + 1).padStart(2, "0")} · ${esc(i.filename)}</option>`,
+        )
+        .join("");
+      $("overlay-controls").innerHTML =
+        `<label><input type="checkbox" id="show-overlay" checked> Show predictions</label>${[...PARTS, "body"].map((p) => `<label style="color:${COLORS[p]}"><input type="checkbox" data-part="${p}" checked> ${NAMES[p]}</label>`).join("")}<label><input type="checkbox" id="show-labels"> Point labels</label>`;
+      for (const id of ["search", "capability", "output-kind", "sort"])
+        $(id).addEventListener(
+          id === "search" ? "input" : "change",
+          renderTables,
+        );
+      $("model-select").addEventListener("change", (e) =>
+        select(e.target.value, null),
+      );
+      $("image-select").addEventListener("change", (e) =>
+        select(null, e.target.value),
+      );
+      for (const id of ["comparison-body", "matrix-body", "thumbs"])
+        $(id).addEventListener("click", (e) => {
+          const button = e.target.closest("button");
+          if (button)
+            select(button.dataset.model, button.dataset.image, id !== "thumbs");
+        });
+      $("overlay-controls").addEventListener("change", (e) => {
+        const p = e.target.dataset.part;
+        if (p) {
+          if (e.target.checked) state.parts.add(p);
+          else state.parts.delete(p);
+        } else if (e.target.id === "show-labels")
+          state.labels = e.target.checked;
+        else if (e.target.id === "show-overlay")
+          state.showOverlay = e.target.checked;
+        renderOverlay();
+      });
+      $("download-json").addEventListener("click", () =>
+        download(
+          "seated-benchmark.json",
+          JSON.stringify(DATA, null, 2),
+          "application/json",
+        ),
+      );
+      $("download-csv").addEventListener("click", csv);
+      $("photo").addEventListener("error", () => {
+        $("image-caption").insertAdjacentHTML(
+          "beforeend",
+          '<p class="error-box">Image file could not be loaded. Keep this report beside the test images directory with its relative paths intact.</p>',
+        );
+      });
+      renderOverview();
+      renderTables();
+      renderInspector();
+      renderMethod();
+    </script>
+  </body>
+</html>

@@ -2,6 +2,8 @@
 
 17 October 2026 · Proposed implementation, not an implemented or tested system.
 
+**Related capture design:** The user's subsequent [5xSTS video and reference-snapshot request](../design/5xsts-camera-assessment.md) is maintained in System design. That page owns the consented recording workflow, crossed-arm seated and standing controls, phase-specific comparisons, and synchronized clinician views. It builds on the locked reference ranges and reviewable events below; the fifth-stand convention remains proposed pending [clinical protocol approval](../design/5xsts-camera-assessment.md#sh-q-008--which-5xsts-protocol-and-adaptations-apply).
+
 ## Scope and build sequence
 
 Primary workflow: supervised 5xSTS → local model-driven event detection → deterministic timing/counting → QC → reviewed result → JSON export. No Arduino, actuators or second assessment are required. Clinical interpretation and physical supervision remain human responsibilities.
