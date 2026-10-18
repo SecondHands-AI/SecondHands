@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-18 — Interactive system map for the full-stack demo
+
+Added [the offline HTML system flowchart](design/demo-system-flow.html) at the user's request, drawing from the maintained plan, runtime contracts, implementation briefs, positioning analytics, capture/review design, MotionVitals decisions, and handoff. The two diagram views show 12 core systems, four model/runtime/data extensions, and nine build stages; selectable boxes explain inputs, outputs, current evidence, completion checks, and links into the single task plan. Kept the CPU integration path distinct from NPU and post-attempt model work, and retained open clinical, camera, retention, and evidence-weight decisions. An independent Claude requirements review informed the map. Browser checks covered every detail panel, both views, extensions, keyboard tabs, zoom, phone and desktop layouts, offline loading, and print rendering; local links and new content were checked. Updated navigation, source SH-S-038, and the plan. No runtime integration or new performance claim is implied.
+
 ## 2026-10-18 — Handoff document added
 
 Added [HANDOFF.md](../HANDOFF.md) at the repository root for teammates, coding agents, and the laptop setup: what the project is now, the sequence of 17 October, the repository map as of this morning, what runs and what does not, how to run the dashboard, the static prototypes, and the checks on a Mac and on the Snapdragon laptop, why GitHub Pages stopped when the repository went private, the open votes and branches, and the rules for agents. Linked from the index. Noted that two team recordings and review screenshots are committed and need a publication decision before the repository is public again.

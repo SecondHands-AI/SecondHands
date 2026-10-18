@@ -1,6 +1,6 @@
 # SecondHands plan
 
-**Updated 2026-10-17, evening.** This is the single task tracker. The project is the on-device movement assessment tracker confirmed by the user on 2026-10-17; the assistive-control work that came first is kept at the end as the previous idea and as a reusable extension. Checked tasks have evidence; unchecked tasks are open work or marked proposals. Every engineering task below has a self-contained specification in [the implementation briefs](design/implementation-briefs.md) so a teammate or a coding agent can pick it up from a fresh checkout.
+**Updated 2026-10-18.** This is the single task tracker. The project is the on-device movement assessment tracker confirmed by the user on 2026-10-17; the assistive-control work that came first is kept at the end as the previous idea and as a reusable extension. Checked tasks have evidence; unchecked tasks are open work or marked proposals. Every engineering task below has a self-contained specification in [the implementation briefs](design/implementation-briefs.md) so a teammate or a coding agent can pick it up from a fresh checkout.
 
 **Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the React/Bun dashboard, the MediaPipe recognition, and the trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale. Not yet verified: any SecondHands code on the laptop, a camera choice, a protocol from the clinicians, the analysis engine, the tracker service and views, the NPU. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
 
@@ -12,9 +12,11 @@
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-086, question SH-Q-020, source SH-S-038. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-087, question SH-Q-020, source SH-S-039. Check again before using them.
 
 ## Dependencies and order
+
+Open [the interactive HTML system map](design/demo-system-flow.html) for the runtime connections, build order, interfaces, and source-linked task details. Its badges describe remaining integration work as of 2026-10-18; this plan remains the live status owner.
 
 ```
 A protocols (clinicians) ──────────────────────────┐
@@ -123,6 +125,7 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 - [x] **SH-T-072 — Document 5xSTS camera capture and clinician review.** Added the [design owner](design/5xsts-camera-assessment.md), reference capture and video alignment, phase-specific differences, synchronized review panels, and links to existing specifications. Verified changed local links, heading targets, and Markdown whitespace; implementation and clinical validation remain open.
 - [ ] **SH-T-042 — Confirm GitHub owner accounts.** Resolve [SH-Q-003](project.md#sh-q-003--github-accounts-for-the-named-owners) so the remaining owners can be assigned.
 - [ ] **SH-T-034 — Expand the design documentation.** Now covered by the tech stack, briefs, and team workflow pages; close by linking them from [the design index](design/index.md) and removing the stale proposal list.
+- [x] **SH-T-086 — Map the systems for a full-stack working demo in HTML.** Created [the interactive flowchart](design/demo-system-flow.html), with system flow, build dependencies, contracts, existing-component limits, and model/runtime extensions. Verified all detail panels, keyboard tabs, zoom, offline desktop/mobile rendering, print output, local links, and sensitive-content patterns. This completes the planning artifact; the linked engineering tasks remain open.
 
 ## Workstream J · Positioning analytics and decision layer
 
