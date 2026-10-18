@@ -1,5 +1,13 @@
 # Wiki change log
 
+## 2026-10-18 — Missing MotionVitals source files restored
+
+Added all 20 missing project documents from the user-supplied MotionVitals AI folder: 13 protocols and output/benchmark documents, the [presentation-readiness brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md), and six [pitch deliverables](MotionVitals%20AI/pitch-deliverables/PITCH_STRATEGY.md). Preserved all 17 existing package files and excluded `.DS_Store` operating-system metadata. Restored pending links in the [index](index.md), this log, and the [plan](plan.md); source SH-S-040 records provenance and import limits. Verified source-copy SHA-256 hashes, existing-file preservation, local links and heading targets, Markdown whitespace, and publication-sensitive content, with independent read-only Claude review. The imported sources remain drafts: their conflicting 5xSTS endpoints and unconfirmed organizer requirements are not resolved by copying them, and their technical, clinical, and commercial claims were not independently reverified.
+
+## 2026-10-18 — Protocol branch merged with current main
+
+Preserved both branches' Wiki navigation, change records, and tasks, including main's handoff, positioning analytics, and interactive system map. Removed committed conflict markers from the incoming log. The [source record SH-S-039](index.md#source-records) identifies 14 referenced documents absent from the checkout and fetched Git history; retained their filenames as pending references and added [SH-T-087](plan.md#workstream-i--documentation-and-pages) for recovery. The presentation checklist now waits for endpoint reconciliation without selecting a clinical protocol. Reviewed with Claude; checked the merged diff, retained content, local links and heading targets, Markdown whitespace, and new publication-sensitive content. This documentation-only merge does not establish clinical validation or application behavior.
+
 ## 2026-10-18 — Tracker session in the service, sessions API, SQLite storage, Home and Clinic views
 
 Implemented briefs [E1](design/implementation-briefs.md#e1--tracker-session-in-the-service-sessions-api-storage) and [F1](design/implementation-briefs.md#f1--home-and-clinic-views) on branch `vp/service-views` (built on `vp/perception-analysis`), not yet merged. `src/secondhands/api/tracker.py` adds a second WebSocket at `/api/tracker` that runs camera frames through the perception backend on one worker thread and through `SessionAnalyzer` on the event loop, streaming `pose` (keypoints, angles, phase; throttled to about 15 Hz, with an optional JPEG preview at about 5 Hz), `phase`, `stand`, `rep_event`, `shallow_attempt`, `session_summary`, and, when `psutil` is importable, a `resources` message every second. The dashboard and tracker sockets share one camera owner; a second `start` is answered with `{"type": "error", "status": 409}`. `src/secondhands/storage/db.py` is a standard-library SQLite store (participants by role label, sessions, rep events, baselines) at `SECONDHANDS_DB_PATH` or `data/secondhands.sqlite`, served by `GET /api/sessions`, `GET /api/sessions/{id}`, `GET /api/sessions/{id}/export` (an assessment record with participant label, protocol, total time, reps, per-rep sit-to-stand and stand-to-sit times, quality, flags, thresholds, model, runtime, median inference time, note; no video), `POST /api/sessions/{id}/baseline`, `POST /api/sessions/{id}/note`, and `GET /api/protocols`. `SECONDHANDS_API_PORT` is honoured by `python -m secondhands.api` and by the Vite proxy; `SECONDHANDS_POSE_BACKEND`, `SECONDHANDS_POSE_MODEL`, and `SECONDHANDS_VIDEO_SOURCE` (a recording in place of the camera, on the file's own clock) select the backend, the model file, and the frame source. `ui/src/tracker/` adds the Home view (one instruction from a mapping table in `messages.ts`, progress dots, no numbers, bigger text, read-aloud, contrast preferences) and the Clinic view (canvas overlay over the service preview or the browser camera, measurements, phase, per-rep table, quality and flags, threshold editor sending `set_thresholds`, runtime badge with the median inference time and process CPU and memory, baseline comparison, clinician note, stored sessions with export), reachable at `/tracker` from `just dev-ui` with a mode switch; the recognition dashboard stays at `/`.
@@ -24,9 +32,49 @@ Added [the offline HTML system flowchart](design/demo-system-flow.html) at the u
 
 Added [HANDOFF.md](../HANDOFF.md) at the repository root for teammates, coding agents, and the laptop setup: what the project is now, the sequence of 17 October, the repository map as of this morning, what runs and what does not, how to run the dashboard, the static prototypes, and the checks on a Mac and on the Snapdragon laptop, why GitHub Pages stopped when the repository went private, the open votes and branches, and the rules for agents. Linked from the index. Noted that two team recordings and review screenshots are committed and need a publication decision before the repository is public again.
 
+## 2026-10-18 — Five Times Sit-to-Stand output specification
+
+Saved [the user's 5xSTS output requirements](MotionVitals%20AI/Protocols/five-times-sit-to-stand-outputs.md) as a separate Protocols file and linked it from the index. Preserved cue-to-fifth-full-stand timing, clarified the four intervening descents, and specified missing values, exploratory metrics, QC, and assessment records. The older administration draft still uses fifth seat contact; its reconciliation remains tracked in the plan. No implementation or clinical validation is claimed.
+
 ## 2026-10-17 — Positioning analytics stack planned
 
 Added [the positioning analytics page](design/positioning-analytics.md) at the user's request: a five-layer plan from MediaPipe capture through ExecuTorch on the NPU, deterministic positioning features and causal filtering, an evidence-weighted decision layer (rules authoritative for count and time; window classifier and Vision-Jev as weighted sources, Jev at zero weight by default because its benchmark answers were uniformly yes at about 41 seconds per image on the laptop CPU), and the measurement table doctors look for behind the 5xSTS, labelled established versus exploratory. Added Workstream J with tasks SH-T-078 to SH-T-085 to [the plan](plan.md#workstream-j--positioning-analytics-and-decision-layer), Questions SH-Q-018 and SH-Q-019 on the new page, source SH-S-037, the direction entry in [Project direction](project.md#established-user-direction), and pointers from the index, design index, tech stack, and capture design. Next free identifiers are SH-T-086, SH-Q-020, and SH-S-038. Changed local links and heading targets were checked; nothing was executed and no clinical, classifier, or NPU result exists.
+
+## 2026-10-17 — Five per-test output specifications
+
+Added separate output specifications in Protocols for TUG, gait speed, two-minute stepping, and both custom balance tasks, following the user's four-part 5xSTS example. Distinguished required outputs from verified implementation, and technical quality from clinical interpretation. The user's new fifth-full-stand endpoint differs from the saved 5xSTS fifth-seat endpoint; reconciliation remains a task in the plan.
+
+## 2026-10-17 — Benchmarks added for all six saved protocols
+
+Added [the benchmark guide](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.
+
+## 2026-10-17 — Two custom balance tasks documented separately
+
+Saved the user-described [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.
+
+## 2026-10-17 — Two-minute step-test instructions saved
+
+Added [the two-minute step-test draft](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) using PhenX and RehabMeasures guidance. Specified the anatomical target, right-sided count, rests within a continuous two-minute window, support documentation, and early-stop handling. Camera logic remains proposed and requires manual-reference verification.
+
+## 2026-10-17 — Four-meter gait-speed instructions saved
+
+Added [the standing-start gait-speed draft](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md), including participant instructions, foot-based timing events, faster-valid-trial selection, safety, documentation, and proposed camera checks. Harvard eFrailty guidance was checked; the previously retrieved Look AHEAD PDF could not be re-fetched. No camera validation or clinician sign-off is claimed.
+
+## 2026-10-17 — Timed Up and Go protocol saved
+
+Added [the TUG administration draft](MotionVitals%20AI/Protocols/timed-up-and-go-protocol.md) from the user-requested written instructions, with CDC and RehabMeasures sources. Linked it from the Wiki index. Camera setup is a proposal, not verified automated scoring.
+
+## 2026-10-17 — Presentation and 1 PM readiness draft
+
+Added the [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) and a linked checklist in the [plan](plan.md#presentation-readiness-by-1-pm). Incorporated the user-selected five demonstration tasks and flagged the fifth-stand versus fifth-seat-contact discrepancy in existing presentation material. The organizer attachment could not be read; its requirements and the deadline date remain unconfirmed. No execution, validation, or submission completion is claimed.
+
+## 2026-10-17 — Main pitch aligned with five-slide demonstration
+
+Replaced the [hackathon pitch guidance](MotionVitals%20AI/04_HACKATHON_PITCH.md) with the user-selected revised copy. It makes the five-slide demo the main presentation, retains the ten-slide narrative as backup, and includes the failure case and device/evaluation evidence in the main demonstration. This updates presentation guidance without claiming demonstrated capabilities or measured results.
+
+## 2026-10-17 — Five Times Sit-to-Stand protocol added
+
+Moved the user-requested [administration protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) into the MotionVitals AI Protocols folder and linked it from the Wiki index. The draft cites published rehabilitation guidance; the supplied video was unavailable for direct review. This records a protocol draft, not clinician approval or implemented test behavior.
 
 ## 2026-10-17 — Capture and benchmark branch reconciled with main
 
