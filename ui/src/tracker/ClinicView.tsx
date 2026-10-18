@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CameraSelect from '../shared/CameraSelect'
 import ClassifierPanel from './ClassifierPanel'
 import Overlay from './Overlay'
 import RepTable from './RepTable'
@@ -68,8 +69,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined, course: undefined })}>
           {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : p.window_s && p.exercise === 'step_test' ? ` · ${p.window_s} s` : p.threshold_s && p.exercise === 'balance' ? ` · hold ${p.threshold_s} s` : ''}</option>)}
         </select></label>
-        <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
-          onChange={e => setOptions({ ...options, camera_index: Number(e.target.value) })} /></label>
+        <label>Camera<CameraSelect value={options.camera_index} disabled={busy}
+          onChange={index => setOptions({ ...options, camera_index: index })} /></label>
         <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
           onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>
       </div>

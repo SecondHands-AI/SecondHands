@@ -8,6 +8,7 @@ from contextlib import suppress
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from secondhands.capture import cameras as camera_list
 from secondhands.storage.db import SessionStore
 
 from .backend import CameraBackend
@@ -50,6 +51,11 @@ def create_app(
     @app.get("/api/health")
     def health():
         return {"status": "ok", "scope": "local exploration; simulated actions only"}
+
+    @app.get("/api/cameras")
+    def cameras():
+        """Cameras this computer can open, named for the UI's camera picker."""
+        return camera_list.list_cameras()
 
     @app.websocket("/api/session")
     async def session_socket(ws: WebSocket):

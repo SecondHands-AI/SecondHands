@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CameraPreview from './CameraPreview'
+import CameraSelect from '../shared/CameraSelect'
 import SignalReadings from './SignalReadings'
 import MappingEditor from './MappingEditor'
 import ExperimentPanel from './ExperimentPanel'
@@ -13,7 +14,7 @@ export default function RecognitionDashboard() {
     <header className="header">
       <div><p className="eyebrow">SECONDHANDS / LOCAL EXPLORATION</p><h1>Movement into possibility.</h1><p>Inspect facial movements, try hand gestures, and compose a simulated command. <a href="/tracker">Open the movement tracker</a> for the Home and Clinic views.</p></div>
       <div className="controls">
-        <label>Camera index <input value={camera} onChange={e => setCamera(Number(e.target.value))} type="number" min="0" max="10" disabled={connected || connecting} /></label>
+        <label>Camera <CameraSelect value={camera} onChange={setCamera} disabled={connected || connecting} /></label>
         <button className="primary" disabled={connected || connecting} onClick={() => start(camera)}>{connecting ? 'Starting…' : 'Start camera'}</button>
         <button disabled={!connected && !connecting} onClick={stop}>Stop</button>
       </div>
