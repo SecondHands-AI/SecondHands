@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>MotionVitals Technology</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #f5f4ee; --card: #fffefa; --ink: #183e39; --muted: #5a6b65; --faint: #8a9993;
+  --green: #275e50; --green-soft: #e0ebe0; --mint: #3f8f75; --amber: #9a6420; --amber-soft: #f8eedb;
+  --line: #dde3d9; --line-strong: #c3cfc5; --npu: #275e50; --cpu: #a3aea8; --code-bg: #eef1ea; --red: #974936;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f1a17; --card: #15221e; --ink: #e2ebe5; --muted: #a4b5ad; --faint: #77887f;
+  --green: #6cbf9f; --green-soft: #1d3830; --mint: #6cbf9f; --amber: #e2b674; --amber-soft: #36291a;
+  --line: #273731; --line-strong: #37493f; --npu: #6cbf9f; --cpu: #5d6c66; --code-bg: #1a2a25; --red: #e79a86; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0f1a17; --card: #15221e; --ink: #e2ebe5; --muted: #a4b5ad; --faint: #77887f;
+  --green: #6cbf9f; --green-soft: #1d3830; --mint: #6cbf9f; --amber: #e2b674; --amber-soft: #36291a;
+  --line: #273731; --line-strong: #37493f; --npu: #6cbf9f; --cpu: #5d6c66; --code-bg: #1a2a25; --red: #e79a86; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; }
+.page { max-width: 1080px; margin: 0 auto; padding-block: 40px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 72px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); line-height: 1.05; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.15; }
+h3 { font-size: 1.15rem; line-height: 1.3; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--green); }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+section { display: grid; gap: 22px; min-width: 0; }
+.sec-head { display: grid; gap: 10px; }
+.num { font-family: var(--mono); font-size: .8rem; color: var(--faint); }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; min-width: 0; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card h3 { margin-bottom: 8px; }
+.card p { color: var(--muted); font-size: .95rem; }
+.fig { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 640px; }
+.fig.narrow svg { min-width: 0; }
+.cap { font-size: .85rem; color: var(--muted); margin-top: 10px; }
+svg text { font-family: var(--sans); fill: var(--ink); }
+svg .t-muted { fill: var(--muted); }
+svg .t-mono { font-family: var(--mono); }
+svg .box { fill: var(--card); stroke: var(--line-strong); stroke-width: 1.2; }
+svg .box-accent { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.6; }
+svg .box-warm { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.4; }
+svg .zone { fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 5 5; }
+svg .wire { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+svg .wire-accent { fill: none; stroke: var(--green); stroke-width: 2; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead-accent { fill: var(--green); }
+svg .grid-line { stroke: var(--line); stroke-width: 1; }
+svg .stick { fill: none; stroke: var(--green); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+svg .prop { fill: none; stroke: var(--faint); stroke-width: 2.5; stroke-linecap: round; }
+svg .joint { fill: var(--amber); }
+
+.hero { display: grid; gap: 22px; padding-top: 12px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.metric { background: var(--card); padding: 18px 18px 16px; display: grid; gap: 4px; }
+.metric b { font-family: var(--serif); font-size: 2rem; font-weight: 600; line-height: 1; color: var(--green); }
+.metric span { font-size: .82rem; color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.toc a { font-size: .82rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line-strong); border-radius: 30px; padding: 5px 12px; background: var(--card); }
+.toc a:hover { border-color: var(--green); color: var(--green); }
+
+.concept { display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: start; }
+.concept svg { width: 92px; height: 92px; }
+@media (max-width: 420px) { .concept { grid-template-columns: 1fr; } }
+
+.tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.test { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 6px; }
+.test svg { width: 100%; height: 110px; }
+.test b { font-size: .92rem; }
+.test span { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.tag { display: inline-block; font-family: var(--mono); font-size: .72rem; padding: 2px 7px; border-radius: 6px; background: var(--green-soft); color: var(--green); width: fit-content; }
+
+.tree { font-family: var(--mono); font-size: .84rem; line-height: 1.75; white-space: pre; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+.tree .d { color: var(--green); font-weight: 500; }
+.tree .c { color: var(--faint); }
+
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.n { font-family: var(--mono); text-align: right; white-space: nowrap; }
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px; }
+
+.novel { counter-reset: n; display: grid; gap: 12px; }
+.novel .card { display: grid; grid-template-columns: 44px 1fr; gap: 14px; }
+.novel .card::before { counter-increment: n; content: counter(n, decimal-leading-zero); font-family: var(--mono); font-size: .9rem; color: var(--green); padding-top: 3px; }
+.limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.limits .card { border-top: 4px solid var(--green); }
+.limits .card.next { border-top-color: var(--amber); }
+.limits .card.not { border-top-color: var(--red); }
+ul.clean { margin: 0; padding-left: 18px; color: var(--muted); font-size: .93rem; display: grid; gap: 6px; }
+footer { font-size: .82rem; color: var(--faint); border-top: 1px solid var(--line); padding-top: 18px; }
+</style>
+</head>
+<body>
+
+<main class="page">
+
+<header class="hero">
+  <p class="eyebrow">Team SecondHands · ExecuTorch Hackathon, Compute Track</p>
+  <h1>MotionVitals AI<br>How it works, end to end</h1>
+  <p class="lede">A chair, a camera and a Snapdragon laptop turn trusted clinical mobility tests into a consistent, private measurement. Every model runs on the laptop, two of them on the Qualcomm Hexagon NPU, and no video ever leaves the device.</p>
+  <div class="metrics">
+    <div class="metric"><b>1.6 ms</b><span>pose per frame on the NPU, live</span></div>
+    <div class="metric"><b>~55×</b><span>faster than the CPU pose path</span></div>
+    <div class="metric"><b>0.5 ms</b><span>phase classifier on the NPU, live</span></div>
+    <div class="metric"><b>7</b><span>clinical protocols, one engine</span></div>
+    <div class="metric"><b>180</b><span>automated tests passing</span></div>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#concepts">Basic concepts</a><a href="#built">What we built</a><a href="#flow">End to end</a><a href="#arch">Architecture</a>
+    <a href="#models">Models</a><a href="#npu">Why the NPU</a><a href="#engine">Analysis engine</a><a href="#ui">Interface</a><a href="#folders">Folders</a>
+    <a href="#testing">Testing</a><a href="#deploy">Deployment</a><a href="#novelty">Novelty</a><a href="#limits">Limits</a>
+  </nav>
+</header>
+
+<!-- 1 CONCEPTS -->
+<section id="concepts">
+  <div class="sec-head"><span class="num">01</span><h2>Basic concepts, from scratch</h2>
+  <p class="lede">Six ideas explain the whole system. If you know these, every later diagram reads at a glance.</p></div>
+  <div class="grid g2">
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><g class="stick" stroke-width="3"><circle cx="46" cy="16" r="8"/><path d="M46 24V54M32 30H60M32 30L26 48M60 30L66 48M38 54H54M38 54L36 86M54 54L56 86"/></g><g class="joint"><circle cx="32" cy="30" r="3.2"/><circle cx="60" cy="30" r="3.2"/><circle cx="26" cy="48" r="3.2"/><circle cx="66" cy="48" r="3.2"/><circle cx="38" cy="54" r="3.2"/><circle cx="54" cy="54" r="3.2"/><circle cx="37" cy="70" r="3.2"/><circle cx="55" cy="70" r="3.2"/><circle cx="36" cy="86" r="3.2"/><circle cx="56" cy="86" r="3.2"/></g></svg>
+      <div><h3>Pose estimation and keypoints</h3><p>A pose model looks at one camera frame and returns 17 body points in the COCO layout: nose, eyes, ears, shoulders, elbows, wrists, hips, knees and ankles. Each point has an x, a y and a confidence. We never use the image after that, only these 51 numbers.</p></div>
+    </div>
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><rect x="10" y="20" width="72" height="46" rx="5" fill="none" stroke="var(--green)" stroke-width="3"/><path d="M4 74H88" stroke="var(--green)" stroke-width="3" stroke-linecap="round"/><path d="M30 44l10 10 22-22" fill="none" stroke="var(--amber)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 8c8 0 14 4 16 10" fill="none" stroke="var(--faint)" stroke-width="2.5" stroke-dasharray="3 4"/><path d="M70 6l12 12" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg>
+      <div><h3>On-device inference</h3><p>The model runs on the same computer that holds the camera. Nothing is uploaded, there is no network delay, and it works offline. For health data this is the privacy promise, not a nice extra.</p></div>
+    </div>
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><rect x="6" y="14" width="30" height="22" rx="4" fill="none" stroke="var(--faint)" stroke-width="2.5"/><rect x="56" y="14" width="30" height="22" rx="4" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><path d="M38 25H54" stroke="var(--muted)" stroke-width="2.5"/><path d="M50 20l5 5-5 5" fill="none" stroke="var(--muted)" stroke-width="2.5"/><text x="21" y="29" font-size="9" text-anchor="middle" class="t-mono">.pt</text><text x="71" y="29" font-size="9" text-anchor="middle" class="t-mono">.pte</text><rect x="22" y="56" width="48" height="26" rx="4" fill="none" stroke="var(--green)" stroke-width="2.5"/><path d="M71 38V48H46V56" fill="none" stroke="var(--green)" stroke-width="2.5"/><text x="46" y="73" font-size="8.5" text-anchor="middle">runtime</text></svg>
+      <div><h3>ExecuTorch</h3><p>PyTorch's runtime for phones and laptops. A trained model is exported once into a <code>.pte</code> file, already planned for a specific chip. A small C++ runtime then loads and runs that file with no Python on the hot path.</p></div>
+    </div>
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><rect x="8" y="10" width="34" height="34" rx="5" fill="none" stroke="var(--faint)" stroke-width="2.5"/><text x="25" y="31" font-size="10" text-anchor="middle" class="t-muted">CPU</text><rect x="50" y="10" width="34" height="34" rx="5" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><text x="67" y="31" font-size="10" text-anchor="middle">NPU</text><path d="M14 58h22" stroke="var(--cpu)" stroke-width="7" stroke-linecap="round"/><path d="M14 72h64" stroke="var(--cpu)" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M56 58h4" stroke="var(--npu)" stroke-width="7" stroke-linecap="round"/></svg>
+      <div><h3>Backends: XNNPACK and QNN</h3><p>ExecuTorch hands the model to a backend. XNNPACK runs it on the CPU and works everywhere. Qualcomm's QNN backend runs it on the Hexagon NPU, a chip built for neural networks, in 16-bit floating point (FP16). Same model, very different speed and power.</p></div>
+    </div>
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><path class="prop" d="M14 58H44M18 58V84M40 58V84M16 58V30"/><g class="stick" stroke-width="3"><circle cx="62" cy="16" r="7"/><path d="M62 23V52M62 52L60 84M62 52L66 84M62 30l10 10-14 2"/></g><path d="M78 60a12 12 0 1 1-1-8" fill="none" stroke="var(--amber)" stroke-width="2.5"/><path d="M78 46v7h-7" fill="none" stroke="var(--amber)" stroke-width="2.5"/></svg>
+      <div><h3>Functional mobility tests</h3><p>Clinicians measure strength and balance with simple, standard tests, such as standing up from a chair five times as fast as possible. A slow time predicts falls and frailty. Today a person counts with a stopwatch, so results vary by who is counting.</p></div>
+    </div>
+    <div class="card concept">
+      <svg viewBox="0 0 92 92" aria-hidden="true"><rect x="6" y="12" width="36" height="28" rx="5" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2.5"/><text x="24" y="30" font-size="9" text-anchor="middle">rules</text><rect x="50" y="12" width="36" height="28" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2.5"/><text x="68" y="30" font-size="9" text-anchor="middle">model</text><path d="M24 42V60H46M68 42V60H46V74" fill="none" stroke="var(--muted)" stroke-width="2.5"/><circle cx="46" cy="80" r="7" fill="none" stroke="var(--green)" stroke-width="2.5"/><path d="M42 80l3 3 5-6" fill="none" stroke="var(--green)" stroke-width="2.2"/></svg>
+      <div><h3>Rules plus a "System 1" model</h3><p>Deterministic rules do the counting, because a clinician can read and audit them. A small learned model, the fast intuitive "System 1", labels each moment beside them. We report how often the two agree. The model never changes a count.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 WHAT -->
+<section id="built">
+  <div class="sec-head"><span class="num">02</span><h2>What we built</h2>
+  <p class="lede">One measurement engine that runs seven standard tests. A person at home follows the Home view. A clinician reviews every repetition in the Clinic view. Each session is stored as a record with no video in it.</p></div>
+  <div class="tests" id="tests"></div>
+  <p class="cap">Thresholds come from the team's clinical protocols: 5xSTS reference 15 s, step test 120 s on the right-knee count, side-by-side stance up to 10 s, custom knee lift and side leg lift 5 s each side.</p>
+</section>
+
+<!-- 3 FLOW -->
+<section id="flow">
+  <div class="sec-head"><span class="num">03</span><h2>End to end: from a camera frame to a clinical result</h2>
+  <p class="lede">Every frame passes through the same seven steps. The two green steps run on the NPU. Everything stays inside the laptop.</p></div>
+  <div class="fig">
+    <svg viewBox="0 0 1000 330" role="img" aria-label="Pipeline from camera frame to stored clinical record">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker>
+      <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead-accent"/></marker></defs>
+      <rect x="8" y="8" width="984" height="314" rx="16" class="zone"/>
+      <text x="26" y="34" font-size="12" font-weight="600" class="t-muted" letter-spacing="1.5">ON THE SNAPDRAGON LAPTOP · NOTHING LEAVES</text>
+      <!-- row 1 -->
+      <g><rect x="30" y="60" width="140" height="84" rx="10" class="box"/><text x="100" y="92" font-size="14" font-weight="600" text-anchor="middle">1 · Camera</text><text x="100" y="112" font-size="12" text-anchor="middle" class="t-muted">640×480, 30 fps</text><text x="100" y="128" font-size="12" text-anchor="middle" class="t-muted">OpenCV, in memory</text></g>
+      <g><rect x="210" y="60" width="150" height="84" rx="10" class="box"/><text x="285" y="92" font-size="14" font-weight="600" text-anchor="middle">2 · Find the person</text><text x="285" y="112" font-size="12" text-anchor="middle" class="t-muted">subject lock keeps</text><text x="285" y="128" font-size="12" text-anchor="middle" class="t-muted">the same person</text></g>
+      <g><rect x="400" y="60" width="160" height="84" rx="10" class="box-accent"/><text x="480" y="92" font-size="14" font-weight="600" text-anchor="middle">3 · Pose model</text><text x="480" y="112" font-size="12" text-anchor="middle">RTMPose-s, NPU</text><text x="480" y="128" font-size="12" text-anchor="middle" class="t-mono">1.6 ms → 17 joints</text></g>
+      <g><rect x="600" y="60" width="160" height="84" rx="10" class="box"/><text x="680" y="92" font-size="14" font-weight="600" text-anchor="middle">4 · Body signals</text><text x="680" y="112" font-size="12" text-anchor="middle" class="t-muted">leg drop, angles,</text><text x="680" y="128" font-size="12" text-anchor="middle" class="t-muted">smoothed by time</text></g>
+      <g><rect x="800" y="60" width="170" height="84" rx="10" class="box"/><text x="885" y="92" font-size="14" font-weight="600" text-anchor="middle">5 · Calibrate</text><text x="885" y="112" font-size="12" text-anchor="middle" class="t-muted">to this person's own</text><text x="885" y="128" font-size="12" text-anchor="middle" class="t-muted">seated and standing</text></g>
+      <path d="M170 102H206" class="wire" marker-end="url(#ah)"/><path d="M360 102H396" class="wire" marker-end="url(#ah)"/><path d="M560 102H596" class="wire" marker-end="url(#ah)"/><path d="M760 102H796" class="wire" marker-end="url(#ah)"/>
+      <!-- row 2 -->
+      <path d="M885 144V176H700V196" class="wire" marker-end="url(#ah)"/>
+      <path d="M885 176H330V196" class="wire"/><path d="M330 176V196" class="wire" marker-end="url(#ah)"/>
+      <g><rect x="600" y="200" width="200" height="94" rx="10" class="box"/><text x="700" y="230" font-size="14" font-weight="600" text-anchor="middle">6a · Rules counter</text><text x="700" y="250" font-size="12" text-anchor="middle" class="t-muted">state machine per protocol</text><text x="700" y="266" font-size="12" text-anchor="middle" class="t-muted">counts, times, quality flags</text><text x="700" y="282" font-size="11" text-anchor="middle" class="t-muted">the source of truth</text></g>
+      <g><rect x="230" y="200" width="200" height="94" rx="10" class="box-accent"/><text x="330" y="230" font-size="14" font-weight="600" text-anchor="middle">6b · Phase classifier</text><text x="330" y="250" font-size="12" text-anchor="middle">System 1 MLP, NPU</text><text x="330" y="266" font-size="12" text-anchor="middle" class="t-mono">0.5 ms, 5 phases</text><text x="330" y="282" font-size="11" text-anchor="middle" class="t-muted">cross-check, never counts</text></g>
+      <path d="M430 247H596" class="wire" stroke-dasharray="5 4"/><text x="513" y="239" font-size="11" text-anchor="middle" class="t-muted">agreement</text>
+      <g><rect x="30" y="200" width="160" height="94" rx="10" class="box-warm"/><text x="110" y="230" font-size="14" font-weight="600" text-anchor="middle">7 · Result</text><text x="110" y="250" font-size="12" text-anchor="middle">live to Home and Clinic</text><text x="110" y="266" font-size="12" text-anchor="middle">stored record, no video</text><text x="110" y="282" font-size="11" text-anchor="middle" class="t-muted">WebSocket + SQLite</text></g>
+      <path d="M600 247H580V310H110V298" class="wire" marker-end="url(#ah)"/><path d="M230 247H194" class="wire" marker-end="url(#ah)"/>
+    </svg>
+    <p class="cap">Steps 1 to 3 run on one worker thread. Steps 4 to 7 run on the server's event loop, so the interface never waits on the camera.</p>
+  </div>
+</section>
+
+<!-- 4 ARCH -->
+<section id="arch">
+  <div class="sec-head"><span class="num">04</span><h2>System architecture</h2>
+  <p class="lede">Three processes on one laptop: a Python service, a native NPU process the service keeps alive, and the web interface. Any browser on the team's private network can open the interface, including a phone.</p></div>
+  <div class="fig">
+    <svg viewBox="0 0 1000 470" role="img" aria-label="Architecture: browsers over a private network to the laptop's web interface, Python service, and NPU process">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+      <!-- clients -->
+      <g><rect x="20" y="40" width="170" height="70" rx="10" class="box"/><text x="105" y="70" font-size="14" font-weight="600" text-anchor="middle">Phone or laptop</text><text x="105" y="90" font-size="12" text-anchor="middle" class="t-muted">any browser</text></g>
+      <g><rect x="20" y="150" width="170" height="70" rx="10" class="box"/><text x="105" y="180" font-size="14" font-weight="600" text-anchor="middle">Tailscale</text><text x="105" y="200" font-size="12" text-anchor="middle" class="t-muted">private network, HTTPS</text></g>
+      <path d="M105 110V146" class="wire" marker-end="url(#ah2)"/>
+      <!-- laptop zone -->
+      <rect x="240" y="20" width="740" height="430" rx="16" class="zone"/>
+      <text x="260" y="46" font-size="12" font-weight="600" letter-spacing="1.5" class="t-muted">SNAPDRAGON X ELITE LAPTOP · WINDOWS ON ARM</text>
+      <g><rect x="270" y="70" width="200" height="110" rx="10" class="box"/><text x="370" y="98" font-size="14" font-weight="600" text-anchor="middle">Web interface</text><text x="370" y="118" font-size="12" text-anchor="middle" class="t-muted">React + TypeScript, Vite</text><text x="370" y="136" font-size="12" text-anchor="middle" class="t-muted">Home · Clinic · Dashboard</text><text x="370" y="160" font-size="11" text-anchor="middle" class="t-mono">:5173</text></g>
+      <path d="M190 185H230V125H266" class="wire" marker-end="url(#ah2)"/>
+      <g><rect x="530" y="70" width="420" height="240" rx="12" class="box"/>
+        <text x="550" y="98" font-size="14" font-weight="600">Python service</text><text x="930" y="98" font-size="11" text-anchor="end" class="t-mono">FastAPI · :8765</text>
+        <rect x="550" y="112" width="180" height="58" rx="8" class="box"/><text x="640" y="136" font-size="12.5" font-weight="600" text-anchor="middle">Tracker socket</text><text x="640" y="154" font-size="11" text-anchor="middle" class="t-mono">/api/tracker</text>
+        <rect x="750" y="112" width="180" height="58" rx="8" class="box"/><text x="840" y="136" font-size="12.5" font-weight="600" text-anchor="middle">REST</text><text x="840" y="154" font-size="10" text-anchor="middle" class="t-mono">protocols, sessions, cameras</text>
+        <rect x="550" y="182" width="180" height="58" rx="8" class="box"/><text x="640" y="206" font-size="12.5" font-weight="600" text-anchor="middle">Perception worker</text><text x="640" y="224" font-size="11" text-anchor="middle" class="t-muted">camera + subject lock</text>
+        <rect x="750" y="182" width="180" height="58" rx="8" class="box"/><text x="840" y="206" font-size="12.5" font-weight="600" text-anchor="middle">Analysis engine</text><text x="840" y="224" font-size="11" text-anchor="middle" class="t-muted">signals · counters · flags</text>
+        <rect x="550" y="252" width="380" height="44" rx="8" class="box-warm"/><text x="740" y="279" font-size="12.5" font-weight="600" text-anchor="middle">SQLite session store · role labels only, no video</text>
+      </g>
+      <path d="M470 125H526" class="wire" marker-end="url(#ah2)"/><text x="498" y="117" font-size="10.5" text-anchor="middle" class="t-muted">WS</text>
+      <path d="M730 211H746" class="wire" marker-end="url(#ah2)"/>
+      <!-- npu process -->
+      <g><rect x="530" y="340" width="260" height="90" rx="12" class="box-accent"/><text x="660" y="368" font-size="14" font-weight="600" text-anchor="middle">Native NPU process</text><text x="660" y="388" font-size="12" text-anchor="middle">C++ · ExecuTorch + QNN</text><text x="660" y="406" font-size="11" text-anchor="middle" class="t-mono">RTMPose · phase MLP</text></g>
+      <g><rect x="820" y="340" width="130" height="90" rx="12" class="box-accent"/><text x="885" y="378" font-size="14" font-weight="600" text-anchor="middle">Hexagon</text><text x="885" y="398" font-size="12" text-anchor="middle">NPU, FP16</text></g>
+      <path d="M640 240V336" class="wire" marker-end="url(#ah2)"/><path d="M660 336V244" class="wire" marker-end="url(#ah2)" opacity="0"/>
+      <text x="300" y="372" font-size="11.5" class="t-muted">frames in, joints out over</text><text x="300" y="388" font-size="11.5" class="t-muted">stdin / stdout, model stays</text><text x="300" y="404" font-size="11.5" class="t-muted">loaded between frames</text>
+      <path d="M790 385H816" class="wire" marker-end="url(#ah2)"/>
+    </svg>
+    <p class="cap">The NPU process speaks a tiny binary protocol: a start-up header, then per frame a float count plus the data. The reply carries every model output and the inference time. Keeping it resident avoids reloading the model on every frame.</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Message</th><th>Direction</th><th>What it carries</th></tr></thead>
+    <tbody>
+      <tr><td><code>start</code></td><td>UI to service</td><td>protocol, role label, camera index, optional thresholds, <code>hands_free</code></td></tr>
+      <tr><td><code>arming</code></td><td>service to UI</td><td>hands-free countdown: three, two, one, go</td></tr>
+      <tr><td><code>pose</code></td><td>service to UI</td><td>17 joints, angles, phase, count, inference ms, about 15 per second</td></tr>
+      <tr><td><code>stand</code> · <code>rep_event</code></td><td>service to UI</td><td>each repetition with rise and sit times and quality flags</td></tr>
+      <tr><td><code>classifier</code></td><td>service to UI</td><td>System 1 label, confidence, agreement with the rules</td></tr>
+      <tr><td><code>session_summary</code></td><td>service to UI</td><td>count, total time, status, median inference, stored id</td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- 5 MODELS -->
+<section id="models">
+  <div class="sec-head"><span class="num">05</span><h2>Models and the on-device runtime</h2>
+  <p class="lede">We began with a CPU pose model to prove the loop, then moved perception and the phase classifier onto the Hexagon NPU through ExecuTorch's Qualcomm backend.</p></div>
+  <div class="fig">
+    <svg viewBox="0 0 1000 250" role="img" aria-label="Export path from trained model to .pte file to on-device runtime">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+      <text x="20" y="28" font-size="13" font-weight="600">RTMPose reached ExecuTorch without its original training framework</text>
+      <g><rect x="20" y="50" width="150" height="70" rx="10" class="box"/><text x="95" y="80" font-size="13.5" font-weight="600" text-anchor="middle">RTMPose-s</text><text x="95" y="99" font-size="11.5" text-anchor="middle" class="t-muted">ONNX, Apache-2.0</text></g>
+      <g><rect x="200" y="50" width="150" height="70" rx="10" class="box"/><text x="275" y="80" font-size="13.5" font-weight="600" text-anchor="middle">onnx2torch</text><text x="275" y="99" font-size="11.5" text-anchor="middle" class="t-muted">back to PyTorch</text></g>
+      <g><rect x="380" y="50" width="150" height="70" rx="10" class="box"/><text x="455" y="80" font-size="13.5" font-weight="600" text-anchor="middle">torch.export</text><text x="455" y="99" font-size="11.5" text-anchor="middle" class="t-muted">one static graph</text></g>
+      <g><rect x="560" y="50" width="190" height="70" rx="10" class="box-accent"/><text x="655" y="80" font-size="13.5" font-weight="600" text-anchor="middle">QNN partitioner</text><text x="655" y="99" font-size="11.5" text-anchor="middle">HTP, FP16, SC8380XP</text></g>
+      <g><rect x="780" y="50" width="200" height="70" rx="10" class="box-accent"/><text x="880" y="80" font-size="13.5" font-weight="600" text-anchor="middle">rtmpose_qnn.pte</text><text x="880" y="99" font-size="11.5" text-anchor="middle">loaded by the NPU process</text></g>
+      <path d="M170 85H196" class="wire" marker-end="url(#ah3)"/><path d="M350 85H376" class="wire" marker-end="url(#ah3)"/><path d="M530 85H556" class="wire" marker-end="url(#ah3)"/><path d="M750 85H776" class="wire" marker-end="url(#ah3)"/>
+      <text x="20" y="168" font-size="13" font-weight="600">The phase classifier is trained here, then exported both ways</text>
+      <g><rect x="20" y="186" width="200" height="50" rx="10" class="box"/><text x="120" y="216" font-size="12.5" text-anchor="middle">rules label recordings</text></g>
+      <g><rect x="250" y="186" width="200" height="50" rx="10" class="box"/><text x="350" y="216" font-size="12.5" text-anchor="middle">MLP, 180 inputs → 5 phases</text></g>
+      <g><rect x="480" y="186" width="230" height="50" rx="10" class="box-accent"/><text x="595" y="216" font-size="12.5" text-anchor="middle">phase_qnn.pte on the NPU</text></g>
+      <g><rect x="740" y="186" width="240" height="50" rx="10" class="box"/><text x="860" y="216" font-size="12.5" text-anchor="middle">XNNPACK .pte as the CPU fallback</text></g>
+      <path d="M220 211H246" class="wire" marker-end="url(#ah3)"/><path d="M450 211H476" class="wire" marker-end="url(#ah3)"/><path d="M710 211H736" class="wire"/>
+    </svg>
+  </div>
+  <div class="fig narrow">
+    <svg id="latency" viewBox="0 0 760 300" role="img" aria-label="Moving pose to the NPU cut per-frame time from about 89 ms to 1.6 ms"></svg>
+    <p class="cap">Measured on the Snapdragon laptop. Log scale: each grid line is ten times the one before. "Live" includes the round trip through the NPU process inside the running tracker.</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th>Job</th><th>Runtime</th><th>Input → output</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><b>RTMPose-s</b></td><td>body joints</td><td>ExecuTorch QNN, Hexagon NPU</td><td>person crop → 17 joints (SimCC decode)</td><td>live default</td></tr>
+      <tr><td><b>Phase MLP</b></td><td>System 1 phase label</td><td>ExecuTorch QNN, NPU</td><td>30 frames × 6 features → seated, rising, standing, sitting, invalid</td><td>live, cross-check; retrain on real recordings pending</td></tr>
+      <tr><td><b>YOLO11n-pose</b></td><td>person box + joints</td><td>ExecuTorch XNNPACK, CPU</td><td>frame → people with 17 joints</td><td>first path, CPU fallback</td></tr>
+      <tr><td><b>MediaPipe</b></td><td>face and hand signals</td><td>MediaPipe CPU</td><td>frame → blendshapes, gestures</td><td>exploration dashboard only</td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- NPU -->
+<section id="npu">
+  <div class="sec-head"><span class="num">06</span><h2>Why the NPU and ExecuTorch matter, and where it runs next</h2>
+  <p class="lede">At 30 frames a second, each frame has a 33 ms budget. The CPU pose model alone needs 89 ms, so it cannot keep up. On the NPU, both models fit in about 2 ms and leave the CPU free for everything else.</p></div>
+  <div class="fig narrow">
+    <svg id="budget" viewBox="0 0 760 250" role="img" aria-label="Per-frame budget: CPU pose overflows the 33 ms frame, NPU models use about 2 ms"></svg>
+    <p class="cap">Budget for one frame at 30 frames a second. Times are the live measurements from the Snapdragon laptop.</p>
+  </div>
+  <div class="grid g4">
+    <div class="card"><h3>Real time</h3><p>The CPU path tops out near 11 frames a second. The NPU path is no longer the limit: camera capture and Python are.</p></div>
+    <div class="card"><h3>Room for more</h3><p>About 94% of each frame's budget is left after both models, for a second camera view, more tests or richer models.</p></div>
+    <div class="card"><h3>CPU stays free</h3><p>Analysis, the interface and the server run on CPU cores the pose model no longer occupies, so the screen stays smooth.</p></div>
+    <div class="card"><h3>Built for battery</h3><p>An NPU does neural-network maths with far less energy than a CPU. That is what makes a phone or tablet practical. We have not measured energy yet.</p></div>
+  </div>
+  <h3 style="margin-top:8px">Why ExecuTorch</h3>
+  <div class="grid g4">
+    <div class="card"><h3>Straight from PyTorch</h3><p>Our models are trained and adapted in PyTorch. <code>torch.export</code> and ExecuTorch take them to the device with no rewrite in another framework.</p></div>
+    <div class="card"><h3>One runtime, many chips</h3><p>The same <code>.pte</code> format runs on the CPU through XNNPACK or on the Hexagon NPU through QNN. Switching was a backend choice at export, not new application code.</p></div>
+    <div class="card"><h3>Small and Python-free</h3><p>A compact C++ runtime loads the planned model and runs it. Our native NPU process links it directly, so the hot path has no Python and no per-frame model load.</p></div>
+    <div class="card"><h3>Safe fallback</h3><p>Operators the NPU cannot run are partitioned to the CPU automatically. CPU exports through XNNPACK stay as a working fallback if the NPU is unavailable.</p></div>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 1000 300" role="img" aria-label="The same pipeline runs on Snapdragon laptops today and Snapdragon tablets and phones next">
+      <defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+      <text x="20" y="30" font-size="15" font-weight="600">One pipeline, every Snapdragon device with a Hexagon NPU</text>
+      <g><rect x="20" y="56" width="290" height="150" rx="12" class="box-accent"/>
+        <rect x="120" y="78" width="90" height="56" rx="5" fill="none" stroke="var(--green)" stroke-width="2.5"/><path d="M104 142H226" stroke="var(--green)" stroke-width="3" stroke-linecap="round"/>
+        <text x="165" y="168" font-size="14" font-weight="600" text-anchor="middle">Laptop · today</text>
+        <text x="165" y="188" font-size="12" text-anchor="middle">Snapdragon X Elite, Windows</text></g>
+      <g><rect x="355" y="56" width="290" height="150" rx="12" class="box"/>
+        <rect x="462" y="76" width="76" height="60" rx="7" fill="none" stroke="var(--muted)" stroke-width="2.5"/>
+        <text x="500" y="168" font-size="14" font-weight="600" text-anchor="middle">Tablet · next</text>
+        <text x="500" y="188" font-size="12" text-anchor="middle" class="t-muted">clinic room or home, on a stand</text></g>
+      <g><rect x="690" y="56" width="290" height="150" rx="12" class="box"/>
+        <rect x="815" y="72" width="40" height="70" rx="7" fill="none" stroke="var(--muted)" stroke-width="2.5"/>
+        <text x="835" y="168" font-size="14" font-weight="600" text-anchor="middle">Phone · next</text>
+        <text x="835" y="188" font-size="12" text-anchor="middle" class="t-muted">the camera people already own</text></g>
+      <path d="M310 131H351" class="wire" marker-end="url(#ah5)"/><path d="M645 131H686" class="wire" marker-end="url(#ah5)"/>
+      <rect x="20" y="226" width="960" height="58" rx="10" class="box"/>
+      <text x="40" y="250" font-size="12.5" font-weight="600">Stays the same</text><text x="40" y="270" font-size="12" class="t-muted">models, export scripts, analysis engine, protocols, instructions</text>
+      <text x="520" y="250" font-size="12.5" font-weight="600">Changes per device</text><text x="520" y="270" font-size="12" class="t-muted">the chip target at export, the camera API, an Android app shell</text>
+    </svg>
+    <p class="cap">ExecuTorch's Qualcomm backend targets Android phones and tablets on Snapdragon as well as Windows laptops. A QNN <code>.pte</code> is compiled for one chip, so each device family gets its own export from the same script.</p>
+  </div>
+</section>
+
+<!-- 6 ENGINE -->
+<section id="engine">
+  <div class="sec-head"><span class="num">07</span><h2>The analysis engine: how a stand is counted</h2>
+  <p class="lede">The engine turns joints into one body signal, scales it to this person, and runs a small state machine. The same engine, with a different counter, runs every protocol.</p></div>
+  <div class="fig narrow">
+    <svg id="signal" viewBox="0 0 760 330" role="img" aria-label="Leg-drop signal over five stands crossing the seated and standing thresholds"></svg>
+    <p class="cap">Synthetic five-stand trace for illustration. The leg drop is how far the knees sit below the hips, in torso lengths. Calibration maps this person's seated level to 0 and standing level to 1.</p>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>1 · One robust signal</h3><p>Leg drop uses hips and knees, the joints the camera sees best from the front or the side. A median of three frames removes single-frame glitches, then smoothing over 60 ms of time, not frames, keeps it steady at any frame rate.</p></div>
+    <div class="card"><h3>2 · Self-calibration</h3><p>The engine watches the person seated and standing and takes robust medians of each. Thresholds are fractions of that personal range, so camera distance, height and body size drop out.</p></div>
+    <div class="card"><h3>3 · State machine</h3><p>Seated, rising, standing, sitting. A stand counts when the signal crosses the standing line and holds. Short flickers are debounced by time. Rising without reaching standing becomes a flagged shallow attempt.</p></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Protocol</th><th>Counter</th><th>What is measured</th><th>Reference</th></tr></thead>
+    <tbody>
+      <tr><td><code>5xsts</code></td><td>sit to stand</td><td>time to the fifth full stand</td><td>15 s</td></tr>
+      <tr><td><code>cs-30</code></td><td>sit to stand</td><td>stands in 30 s</td><td>30 s window</td></tr>
+      <tr><td><code>step-2min</code></td><td>step</td><td>right-knee lifts to the hip-knee midpoint</td><td>120 s window</td></tr>
+      <tr><td><code>balance-sbs</code></td><td>balance</td><td>hold time, feet together</td><td>up to 10 s</td></tr>
+      <tr><td><code>balance-knee-lift</code></td><td>balance</td><td>hold time each side</td><td>5 s each</td></tr>
+      <tr><td><code>balance-side-leg</code></td><td>balance</td><td>hold time each side</td><td>5 s each</td></tr>
+      <tr><td><code>gait-4m</code></td><td>gait</td><td>time and speed over the marked course, two trials</td><td>4 m</td></tr>
+      <tr><td><code>tug</code></td><td>timed up and go</td><td>from the "Go" cue to seated, with phase times</td><td>3 m course</td></tr>
+    </tbody></table></div>
+  <p class="cap">Quality flags travel with every result: person not visible, shallow stand, low confidence, timing taken from first movement because no cue was given. A flagged result is shown for review, never hidden.</p>
+</section>
+
+<!-- 7 UI -->
+<section id="ui">
+  <div class="sec-head"><span class="num">08</span><h2>The interface</h2>
+  <p class="lede">Two views read one live session. Home tells the person one thing at a time. Clinic shows the clinician everything.</p></div>
+  <div class="grid g2">
+    <div class="card"><h3>Home view, for the person</h3><ul class="clean">
+      <li>One large instruction, such as "Stand up", with progress as dots and no numbers.</li>
+      <li>A looping demo figure for each test. Sit-to-stand shows side and front, so the folded arms read clearly.</li>
+      <li>Bigger text, read aloud, more contrast, and a break button at all times.</li>
+    </ul></div>
+    <div class="card"><h3>Clinic view, for the clinician</h3><ul class="clean">
+      <li>Live skeleton overlay, the repetition table with rise and sit times, and measurements.</li>
+      <li>The System 1 panel with its label and agreement with the rules.</li>
+      <li>Threshold editor, camera picker by name, saved sessions, baseline and notes.</li>
+    </ul></div>
+  </div>
+  <div class="fig narrow">
+    <svg viewBox="0 0 760 190" role="img" aria-label="Hands-free start: press Start, sit, raise a hand, countdown, test begins">
+      <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs>
+      <text x="20" y="26" font-size="14" font-weight="600">Hands-free start: a person testing alone never has to reach the laptop</text>
+      <g transform="translate(20 46)"><rect width="120" height="110" rx="10" class="box"/><text x="60" y="30" font-size="12.5" font-weight="600" text-anchor="middle">Press Start</text><text x="60" y="50" font-size="11" text-anchor="middle" class="t-muted">camera on,</text><text x="60" y="65" font-size="11" text-anchor="middle" class="t-muted">analysis waits</text></g>
+      <g transform="translate(168 46)"><rect width="120" height="110" rx="10" class="box"/><path class="prop" d="M30 80H62M34 80V100M58 80V100M32 80V54"/><g class="stick" stroke-width="3"><circle cx="72" cy="40" r="6"/><path d="M70 47L66 78H88V100M70 54l10 10"/></g><text x="60" y="22" font-size="12.5" font-weight="600" text-anchor="middle">Sit down</text></g>
+      <g transform="translate(316 46)"><rect width="120" height="110" rx="10" class="box-accent"/><path class="prop" d="M30 80H62M34 80V100M58 80V100M32 80V54"/><g class="stick" stroke-width="3"><circle cx="72" cy="40" r="6"/><path d="M70 47L66 78H88V100M70 54L84 30"/></g><text x="60" y="22" font-size="12.5" font-weight="600" text-anchor="middle">Raise a hand</text><text x="60" y="106" font-size="10.5" text-anchor="middle">held 0.8 s</text></g>
+      <g transform="translate(464 46)"><rect width="120" height="110" rx="10" class="box"/><text x="60" y="30" font-size="12.5" font-weight="600" text-anchor="middle">Countdown</text><text x="60" y="62" font-size="18" font-family="Source Serif 4, Georgia, serif" text-anchor="middle">Three</text><text x="60" y="84" font-size="12" text-anchor="middle" class="t-muted">Two · One</text></g>
+      <g transform="translate(612 46)"><rect width="128" height="110" rx="10" class="box-warm"/><text x="64" y="30" font-size="12.5" font-weight="600" text-anchor="middle">Go</text><text x="64" y="52" font-size="11" text-anchor="middle">fresh analyzer:</text><text x="64" y="67" font-size="11" text-anchor="middle">the raised arm</text><text x="64" y="82" font-size="11" text-anchor="middle">never counts</text></g>
+      <path d="M140 101H164" class="wire" marker-end="url(#ah4)"/><path d="M288 101H312" class="wire" marker-end="url(#ah4)"/><path d="M436 101H460" class="wire" marker-end="url(#ah4)"/><path d="M584 101H608" class="wire" marker-end="url(#ah4)"/>
+      <text x="20" y="182" font-size="11.5" class="t-muted">To stop, both hands above the head for 1.5 s. Both gestures reuse the pose joints already on the NPU. No extra model, no microphone.</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 8 FOLDERS -->
+<section id="folders">
+  <div class="sec-head"><span class="num">09</span><h2>Folder structure</h2>
+  <p class="lede">One repository holds the service, the interface, the model experiments, the tests and the team wiki.</p></div>
+<div class="tree"><span class="d">SecondHands/</span>
+├── <span class="d">src/secondhands/</span>            <span class="c"># the Python service</span>
+│   ├── <span class="d">capture/</span>                <span class="c"># camera access, camera names for the picker</span>
+│   ├── <span class="d">perception/</span>             <span class="c"># pose backends: XNNPACK, QNN RTMPose, decode, subject lock</span>
+│   ├── <span class="d">analysis/</span>               <span class="c"># signals, calibration, counters, protocols, phase classifier, hands-free start</span>
+│   │   ├── session.py          <span class="c"># protocol table and the session analyzer</span>
+│   │   ├── reps.py · steps.py · balance.py · gait.py · tug.py
+│   │   └── phase_features.py · phase_classifier.py · start_gesture.py
+│   ├── <span class="d">api/</span>                    <span class="c"># FastAPI app, tracker WebSocket, REST endpoints</span>
+│   ├── <span class="d">storage/</span>                <span class="c"># SQLite session store, role labels only</span>
+│   ├── <span class="d">recognition/</span> · <span class="d">decisions/</span>  <span class="c"># MediaPipe exploration dashboard</span>
+│   └── <span class="d">training/</span>
+├── <span class="d">ui/src/</span>                     <span class="c"># React + TypeScript interface</span>
+│   ├── <span class="d">tracker/</span>                <span class="c"># Home, Clinic, demo figures, message reducer, session hook</span>
+│   ├── <span class="d">shared/</span>                 <span class="c"># camera picker</span>
+│   └── <span class="d">dashboard/</span>              <span class="c"># recognition dashboard</span>
+├── <span class="d">experiments/</span>                <span class="c"># model export and benchmarks</span>
+│   ├── <span class="d">qnn/</span>                    <span class="c"># QNN export scripts, C++ stream process, build script</span>
+│   ├── <span class="d">phase_classifier/</span>       <span class="c"># dataset, training, XNNPACK and QNN export</span>
+│   └── rtmpose_onnx_executorch.py · yolo_pose_executorch.py
+├── <span class="d">models/phase_mlp/</span>           <span class="c"># trained classifier weights and metadata</span>
+├── <span class="d">tests/</span>                      <span class="c"># 16 pytest files, synthetic traces, fixtures</span>
+├── <span class="d">docs/</span>                       <span class="c"># prototypes published to GitHub Pages</span>
+├── <span class="d">Wiki/</span>                       <span class="c"># protocols, decisions, plan, sources</span>
+├── <span class="d">scripts/</span>                    <span class="c"># laptop setup</span>
+├── justfile                    <span class="c"># one-word commands: dev-api, dev-ui, tests</span>
+└── pyproject.toml · uv.lock    <span class="c"># pinned Python environment</span></div>
+</section>
+
+<!-- 9 TESTING -->
+<section id="testing">
+  <div class="sec-head"><span class="num">10</span><h2>Testing and verification</h2>
+  <p class="lede">Four layers, from fast checks on every change to live runs on the laptop's NPU. Synthetic traces let us test every protocol without a person in front of the camera.</p></div>
+  <div class="fig narrow">
+    <svg viewBox="0 0 760 250" role="img" aria-label="Four layers of testing from unit tests to live runs on the NPU">
+      <text x="20" y="26" font-size="14" font-weight="600">Each layer catches what the one below cannot</text>
+      <g><rect x="200" y="44" width="360" height="40" rx="8" class="box-accent"/><text x="380" y="69" font-size="12.5" font-weight="600" text-anchor="middle">Live on the laptop NPU</text></g>
+      <g><rect x="150" y="92" width="460" height="40" rx="8" class="box"/><text x="380" y="117" font-size="12.5" font-weight="600" text-anchor="middle">Real recordings replayed through the tracker</text></g>
+      <g><rect x="100" y="140" width="560" height="40" rx="8" class="box"/><text x="380" y="165" font-size="12.5" font-weight="600" text-anchor="middle">End-to-end WebSocket tests with synthetic movement traces</text></g>
+      <g><rect x="50" y="188" width="660" height="40" rx="8" class="box"/><text x="380" y="213" font-size="12.5" font-weight="600" text-anchor="middle">Unit tests: signals, counters, decoders, reducer, interface</text></g>
+      <text x="580" y="69" font-size="11" class="t-muted">camera, NPU timing</text><text x="630" y="117" font-size="11" class="t-muted">counts vs video</text>
+    </svg>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Area</th><th>Where</th><th>What it proves</th><th style="text-align:right">Tests</th></tr></thead>
+    <tbody>
+      <tr><td>Tracker end to end</td><td><code>test_tracker_api.py</code></td><td>five stands then a summary, threshold resets, camera ownership, hands-free start and stop, demo replay</td><td class="n">25</td></tr>
+      <tr><td>Chair stand engine</td><td><code>test_analysis.py</code></td><td>leg drop, calibration, counting at 10 to 60 fps, shallow attempts</td><td class="n">16</td></tr>
+      <tr><td>Step test and balance</td><td><code>test_steps_balance.py</code></td><td>knee counts, hold timing per side</td><td class="n">15</td></tr>
+      <tr><td>Perception</td><td><code>test_perception.py</code></td><td>subject lock with bystanders, pose decoding</td><td class="n">14</td></tr>
+      <tr><td>NPU process</td><td><code>test_qnn_rtmpose.py</code></td><td>binary protocol, SimCC decode, error handling</td><td class="n">14</td></tr>
+      <tr><td>Gait and TUG</td><td><code>test_gait_tug.py</code></td><td>course crossing, trials, cue timing, phase times</td><td class="n">10</td></tr>
+      <tr><td>Phase classifier</td><td><code>test_phase_classifier.py</code></td><td>feature windows, sentinel frames, model loading</td><td class="n">8</td></tr>
+      <tr><td>Hands-free start and stop, cameras</td><td><code>test_start_gesture.py</code> · <code>test_cameras.py</code></td><td>raised hand, countdown, both-hands stop, camera names and fallback</td><td class="n">8</td></tr>
+      <tr><td>Dashboard and others</td><td>5 more files</td><td>recognition dashboard, triggers, command line</td><td class="n">29</td></tr>
+      <tr><td>Interface</td><td><code>ui/src/**/*.test.ts(x)</code></td><td>Home, Clinic, reducer, demo and gesture figures, camera picker</td><td class="n">33</td></tr>
+    </tbody></table></div>
+  <p class="cap">Python: 147 passed and 8 skipped (model files needed). Interface: 33 passed, plus the typecheck and production build. The 5xSTS counts on two team recordings match the video at 10 to 60 frames a second.</p>
+</section>
+
+<!-- 10 DEPLOY -->
+<section id="deploy">
+  <div class="sec-head"><span class="num">11</span><h2>Deployment</h2>
+  <p class="lede">The laptop is the product. The team reaches it over a private network to develop and to demo, and a phone can open the interface from anywhere on that network.</p></div>
+  <div class="grid g3">
+    <div class="card"><h3>Private network</h3><p>Tailscale joins team devices into one encrypted network. Its serve feature publishes the interface over HTTPS to that network only, never to the public internet.</p></div>
+    <div class="card"><h3>Key-only access</h3><p>Remote administration uses SSH keys only. Passwords and keyboard sign-in are switched off on the laptop.</p></div>
+    <div class="card"><h3>Survives restarts</h3><p>A scheduled task starts the service and interface in the laptop's own session, so they keep running when a remote connection drops.</p></div>
+  </div>
+</section>
+
+<!-- 11 NOVELTY -->
+<section id="novelty">
+  <div class="sec-head"><span class="num">12</span><h2>What is new here</h2>
+  <p class="lede">Each piece exists somewhere. What we have not seen elsewhere is all of them together, on one consumer laptop, for clinical tests.</p></div>
+  <div class="novel">
+    <div class="card"><div><h3>Perception and decision both on the NPU, through ExecuTorch</h3><p>The pose model and the phase classifier both run on the Hexagon NPU from <code>.pte</code> files. A resident native process keeps them loaded, so each frame costs about 2 ms of NPU time, not a model load.</p></div></div>
+    <div class="card"><div><h3>RTMPose brought to ExecuTorch without its training stack</h3><p>We converted the public ONNX model back to PyTorch with onnx2torch, exported it with <code>torch.export</code> and lowered it to QNN. That path avoids installing mmpose and works for other ONNX-only models.</p></div></div>
+    <div class="card"><div><h3>Auditable rules with a learned cross-check</h3><p>Rules a clinician can read decide every count. The learned System 1 model runs beside them, and their agreement is part of the record. Disagreement points the reviewer at the moments worth checking.</p></div></div>
+    <div class="card"><div><h3>Signals that calibrate to the person and ignore frame rate</h3><p>Every threshold is a fraction of this person's own seated-to-standing range, measured with robust medians. Smoothing and debouncing run on time, so counts hold from 10 to 60 frames a second.</p></div></div>
+    <div class="card"><div><h3>One engine, seven protocols</h3><p>A protocol table selects the counter, the thresholds, the instructions and the demo figure. Adding a test is a new table row and a counter, not a new application.</p></div></div>
+    <div class="card"><div><h3>Ready for the phone in your pocket</h3><p>Because both models run on the Hexagon NPU through ExecuTorch, the same pipeline moves to Snapdragon tablets and phones with a new chip target, not a rewrite. The camera people already own becomes the clinic.</p></div></div>
+    <div class="card"><div><h3>Built for testing alone, privately</h3><p>Hands-free start and stop from pose gestures, spoken countdown, demo figures and no stored video. The record holds numbers and flags a clinician can review remotely.</p></div></div>
+  </div>
+</section>
+
+<!-- 12 LIMITS -->
+<section id="limits">
+  <div class="sec-head"><span class="num">13</span><h2>Limits and the path to validation</h2>
+  <p class="lede">A working prototype, labelled honestly.</p></div>
+  <div class="limits">
+    <div class="card"><h3>Demonstrated</h3><ul class="clean"><li>Full loop on the laptop with both models on the NPU.</li><li>5xSTS counts and times on two recordings match the video.</li><li>The system reports when it cannot see the person.</li></ul></div>
+    <div class="card next"><h3>Next</h3><ul class="clean"><li>Retrain the phase classifier on real recordings at the live frame rate. Live agreement is 29% today.</li><li>Real recordings for the six other tests, now checked on synthetic movement.</li><li>Timing against an independent stopwatch on held-out recordings.</li></ul></div>
+    <div class="card not"><h3>Not claimed</h3><ul class="clean"><li>Not a medical device and not validated on patients.</li><li>Published cut-offs are references for older adults, not for this camera.</li><li>No diagnosis is made. A clinician reads the record.</li></ul></div>
+  </div>
+</section>
+
+<footer>MotionVitals AI · Team SecondHands · Technology document, 18 October 2026. Measurements are from the team's Snapdragon X Elite laptop.</footer>
+</main>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg'
+  const el = (name, attrs, text) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e }
+
+  // ---- Latency chart (log scale) ----
+  const rows = [
+    { name: 'YOLO11n-pose', where: 'CPU · XNNPACK · live', ms: 89, npu: false },
+    { name: 'RTMPose-s', where: 'NPU · QNN · live', ms: 1.6, npu: true },
+    { name: 'RTMPose-s', where: 'NPU · standalone', ms: 0.8, npu: true },
+    { name: 'Phase MLP', where: 'NPU · live', ms: 0.5, npu: true },
+    { name: 'Phase MLP', where: 'NPU · standalone', ms: 0.035, npu: true },
+  ]
+  const lat = document.getElementById('latency')
+  const left = 210, right = 700, lo = Math.log10(0.01), hi = Math.log10(100)
+  const X = v => left + (Math.log10(v) - lo) / (hi - lo) * (right - left)
+  lat.appendChild(el('text', { x: 20, y: 28, 'font-size': 15, 'font-weight': 600 }, 'Pose on the NPU takes 1.6 ms a frame, down from 89 ms on the CPU'))
+  lat.appendChild(el('text', { x: 20, y: 48, 'font-size': 12, class: 't-muted' }, 'Milliseconds per inference, log scale'))
+  ;[0.01, 0.1, 1, 10, 100].forEach(v => {
+    lat.appendChild(el('line', { x1: X(v), x2: X(v), y1: 66, y2: 262, class: 'grid-line' }))
+    lat.appendChild(el('text', { x: X(v), y: 282, 'font-size': 11.5, 'text-anchor': 'middle', class: 't-muted' }, v < 1 ? String(v) : v + ' ms'))
+  })
+  rows.forEach((r, i) => {
+    const y = 78 + i * 38
+    lat.appendChild(el('text', { x: 20, y: y + 13, 'font-size': 13, 'font-weight': 600 }, r.name))
+    lat.appendChild(el('text', { x: 20, y: y + 28, 'font-size': 11, class: 't-muted' }, r.where))
+    const bar = el('rect', { x: left, y: y + 4, width: Math.max(X(r.ms) - left, 3), height: 18, rx: 4, fill: r.npu ? 'var(--npu)' : 'var(--cpu)' })
+    bar.appendChild(el('title', {}, `${r.name}, ${r.where}: ${r.ms} ms`))
+    lat.appendChild(bar)
+    lat.appendChild(el('text', { x: X(r.ms) + 8, y: y + 18, 'font-size': 12.5, class: 't-mono' }, r.ms + ' ms'))
+  })
+
+
+  // ---- Frame budget at 30 fps ----
+  const bud = document.getElementById('budget')
+  const bL = 210, bR = 720, bMax = 100
+  const BX = v => bL + v / bMax * (bR - bL)
+  bud.appendChild(el('text', { x: 20, y: 28, 'font-size': 15, 'font-weight': 600 }, 'On the NPU, both models use about 2 ms of a 33 ms frame'))
+  bud.appendChild(el('text', { x: 20, y: 48, 'font-size': 12, class: 't-muted' }, 'Milliseconds per frame, live, at 30 frames a second'))
+  ;[0, 25, 50, 75, 100].forEach(v => {
+    bud.appendChild(el('line', { x1: BX(v), x2: BX(v), y1: 66, y2: 206, class: 'grid-line' }))
+    bud.appendChild(el('text', { x: BX(v), y: 224, 'font-size': 11.5, 'text-anchor': 'middle', class: 't-muted' }, v + ' ms'))
+  })
+  const budgetX = BX(33.3)
+  bud.appendChild(el('rect', { x: bL, y: 66, width: budgetX - bL, height: 140, fill: 'var(--green-soft)', opacity: 0.55 }))
+  bud.appendChild(el('line', { x1: budgetX, x2: budgetX, y1: 60, y2: 210, stroke: 'var(--amber)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }))
+  bud.appendChild(el('text', { x: budgetX + 6, y: 76, 'font-size': 11.5, fill: 'var(--amber)' }, '33 ms frame budget'))
+  const brow = [
+    { name: 'CPU path', sub: 'YOLO11n-pose, XNNPACK', parts: [[89, 'var(--cpu)', 'pose 89 ms']] },
+    { name: 'NPU path', sub: 'RTMPose-s + phase MLP, QNN', parts: [[1.6, 'var(--npu)', 'pose 1.6'], [0.5, 'var(--mint)', 'classifier 0.5']] },
+  ]
+  brow.forEach((r, i) => {
+    const y = 96 + i * 56
+    bud.appendChild(el('text', { x: 20, y: y + 12, 'font-size': 13, 'font-weight': 600 }, r.name))
+    bud.appendChild(el('text', { x: 20, y: y + 28, 'font-size': 11, class: 't-muted' }, r.sub))
+    let x0 = bL, total = 0
+    r.parts.forEach(([v, c, label]) => {
+      const w = Math.max(BX(v) - bL, 3)
+      const rect = el('rect', { x: x0, y: y, width: w, height: 24, rx: 3, fill: c })
+      rect.appendChild(el('title', {}, label + ' ms'))
+      bud.appendChild(rect); x0 += w; total += v
+    })
+    const small = total < 10
+    bud.appendChild(el('text', { x: small ? budgetX + 10 : x0 - 8, y: y + 17, 'font-size': 12.5, class: 't-mono', 'text-anchor': small ? 'start' : 'end', fill: small ? 'var(--ink)' : 'var(--card)' }, small ? `${total.toFixed(1)} ms, ${(total / 33.3 * 100).toFixed(0)}% of the budget` : `${total} ms, ${(total / 33.3).toFixed(1)} frames' worth`))
+  })
+
+  // ---- Leg-drop signal with thresholds and states ----
+  const sig = document.getElementById('signal')
+  const L = 60, R = 730, T = 70, B = 270
+  const pts = []
+  const seat = 0.02, stand = 0.98
+  let t = 0
+  const push = v => { pts.push([t, v]); t += 1 / 30 }
+  const ramp = (a, b, s) => { const n = Math.round(s * 30); for (let i = 1; i <= n; i++) push(a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * i / n))) }
+  const hold = (v, s) => { const n = Math.round(s * 30); for (let i = 0; i < n; i++) push(v + 0.015 * Math.sin(i * 1.7)) }
+  hold(seat, 0.5)
+  for (let k = 0; k < 5; k++) { ramp(seat, stand, 0.55); hold(stand, 0.2); ramp(stand, seat, 0.6); hold(seat, 0.15) }
+  const dur = t
+  const SX = s => L + s / dur * (R - L), SY = v => B - v * (B - T)
+  sig.appendChild(el('text', { x: 20, y: 28, 'font-size': 15, 'font-weight': 600 }, 'A stand counts each time the signal crosses the standing line'))
+  sig.appendChild(el('text', { x: 20, y: 48, 'font-size': 12, class: 't-muted' }, 'Leg drop as a fraction of this person’s seated-to-standing range'))
+  ;[[0, 'seated 0'], [1, 'standing 1']].forEach(([v, label]) => {
+    sig.appendChild(el('line', { x1: L, x2: R, y1: SY(v), y2: SY(v), class: 'grid-line' }))
+    sig.appendChild(el('text', { x: L - 8, y: SY(v) + 4, 'font-size': 11, 'text-anchor': 'end', class: 't-muted' }, v))
+  })
+  const lines = [[0.65, 'standing line 0.65', 'var(--green)'], [0.5, 'seated line 0.5', 'var(--amber)']]
+  lines.forEach(([v, label, c]) => {
+    sig.appendChild(el('line', { x1: L, x2: R, y1: SY(v), y2: SY(v), stroke: c, 'stroke-width': 1.4, 'stroke-dasharray': '6 5' }))
+  })
+  sig.appendChild(el('text', { x: R, y: SY(0.65) - 6, 'font-size': 11, 'text-anchor': 'end', fill: 'var(--green)' }, 'standing line 0.65'))
+  sig.appendChild(el('text', { x: R, y: SY(0.5) + 15, 'font-size': 11, 'text-anchor': 'end', fill: 'var(--amber)' }, 'seated line 0.5'))
+  sig.appendChild(el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${SX(p[0]).toFixed(1)} ${SY(p[1]).toFixed(1)}`).join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }))
+  // mark each upward crossing of 0.65
+  let n = 0
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i - 1][1] < 0.65 && pts[i][1] >= 0.65) {
+      n++
+      const x = SX(pts[i][0]), y = SY(0.65)
+      sig.appendChild(el('circle', { cx: x, cy: y, r: 6, fill: 'var(--green)', stroke: 'var(--card)', 'stroke-width': 2 }))
+      sig.appendChild(el('text', { x, y: T - 6, 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle', fill: 'var(--green)' }, 'stand ' + n))
+    }
+  }
+  const sec = [0, 2, 4, 6, 8]
+  sec.forEach(s => { if (s <= dur) sig.appendChild(el('text', { x: SX(s), y: B + 20, 'font-size': 11, 'text-anchor': 'middle', class: 't-muted' }, s + ' s')) })
+  // state legend under the chart
+  const states = ['seated', 'rising', 'standing', 'sitting']
+  states.forEach((s, i) => {
+    const x = L + i * 150
+    sig.appendChild(el('rect', { x, y: 300, width: 120, height: 22, rx: 11, fill: 'var(--green-soft)' }))
+    sig.appendChild(el('text', { x: x + 60, y: 315, 'font-size': 11.5, 'text-anchor': 'middle' }, s))
+    if (i < 3) sig.appendChild(el('path', { d: `M${x + 124} 311H${x + 146}`, stroke: 'var(--muted)', 'stroke-width': 1.4, fill: 'none' }))
+  })
+
+  // ---- Seven tests with small figures ----
+  const tests = [
+    { id: '5xsts', name: 'Five-times sit to stand', what: 'Time to stand up five times, arms crossed.', fig: 'sts' },
+    { id: 'cs-30', name: '30-second chair stand', what: 'Full stands in 30 seconds.', fig: 'sts2' },
+    { id: 'step-2min', name: 'Two-minute step test', what: 'Knee lifts to a marker for 120 s.', fig: 'step' },
+    { id: 'balance-sbs', name: 'Side-by-side stance', what: 'Feet together, hold up to 10 s.', fig: 'sbs' },
+    { id: 'balance-knee-lift', name: 'Forward knee lift', what: 'One knee up, 5 s each side.', fig: 'knee' },
+    { id: 'balance-side-leg', name: 'Side leg lift', what: 'Leg out to the side, 5 s each side.', fig: 'side' },
+    { id: 'gait-4m', name: 'Four-metre gait speed', what: 'Normal walk over a marked course, twice.', fig: 'walk' },
+    { id: 'tug', name: 'Timed up and go', what: 'Stand, walk 3 m, turn, return, sit.', fig: 'tug' },
+  ]
+  const figs = {
+    sts: '<path class="prop" d="M18 70H48M22 70V96M44 70V96M20 70V40"/><g class="stick"><circle cx="40" cy="38" r="7"/><path d="M40 45L36 70H62V96M38 52l10 8-10 2"/></g><g class="stick"><circle cx="86" cy="14" r="7"/><path d="M86 21V58L84 96M86 58L90 96M86 28l10 8-10 2"/></g>',
+    sts2: '<path class="prop" d="M18 70H48M22 70V96M44 70V96M20 70V40"/><g class="stick"><circle cx="60" cy="14" r="7"/><path d="M60 21V58L58 96M60 58L64 96M60 28l10 8-10 2"/></g><path d="M86 30a16 16 0 1 1-6-12" fill="none" stroke="var(--amber)" stroke-width="2.5"/><path d="M86 30V18" stroke="var(--amber)" stroke-width="2.5" fill="none"/>',
+    step: '<path class="prop" d="M30 62H90" stroke-dasharray="5 5"/><g class="stick"><circle cx="60" cy="14" r="7"/><path d="M60 21V56M48 26H72M48 26L45 52M72 26L75 52M54 56L52 62L54 82M66 56L66 96"/></g>',
+    sbs: '<g class="stick"><circle cx="60" cy="14" r="7"/><path d="M60 21V56M48 26H72M48 26L45 52M72 26L75 52M56 56L56 96M64 56L64 96"/></g><path d="M44 99H76" stroke="var(--amber)" stroke-width="2.5" stroke-linecap="round"/>',
+    knee: '<g class="stick"><circle cx="60" cy="14" r="7"/><path d="M60 21V56M48 26H72M48 26L45 52M72 26L75 52M54 56L50 66L52 84M66 56L66 96"/></g>',
+    side: '<g class="stick"><circle cx="60" cy="14" r="7"/><path d="M60 21V56M48 26H72M48 26L38 48M72 26L75 52M56 56L40 92M64 56L64 96"/></g>',
+    walk: '<path class="prop" d="M20 76V98M100 76V98"/><g class="stick"><circle cx="62" cy="14" r="7"/><path d="M62 21V58L70 96M62 58L52 94M62 28L54 50M62 28L70 48"/></g>',
+    tug: '<path class="prop" d="M8 70H34M12 70V96M30 70V96M10 70V44"/><path class="prop" d="M100 98L106 80L112 98"/><g class="stick"><circle cx="64" cy="14" r="7"/><path d="M64 21V58L72 96M64 58L54 94M64 28L56 50M64 28L72 48"/></g><path d="M80 36q10-8 14 4" fill="none" stroke="var(--amber)" stroke-width="2.2"/>',
+  }
+  const host = document.getElementById('tests')
+  tests.forEach(tst => {
+    const card = document.createElement('div')
+    card.className = 'test'
+    card.innerHTML = `<svg viewBox="0 0 120 104" aria-hidden="true">${figs[tst.fig]}</svg><span class="tag">${tst.id}</span><b>${tst.name}</b><span>${tst.what}</span>`
+    host.appendChild(card)
+  })
+})()
+</script>
+
+</body>
+</html>
