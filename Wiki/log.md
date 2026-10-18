@@ -1,5 +1,13 @@
 # Wiki change log
 
+## 2026-10-18 — Five Times Sit-to-Stand output specification
+
+Saved the user's [5xSTS output requirements](MotionVitals%20AI/Protocols/five-times-sit-to-stand-outputs.md) as a separate Protocols file and linked it from the index. Preserved cue-to-fifth-full-stand timing, clarified the four intervening descents, and specified missing values, exploratory metrics, QC, and assessment records. The older administration draft still uses fifth seat contact; its reconciliation remains tracked in the plan. No implementation or clinical validation is claimed.
+
+## 2026-10-17 — Five per-test output specifications
+
+Added separate output specifications in Protocols for TUG, gait speed, two-minute stepping, and both custom balance tasks, following the user's four-part 5xSTS example. Distinguished required outputs from verified implementation, and technical quality from clinical interpretation. The user's new fifth-full-stand endpoint differs from the saved 5xSTS fifth-seat endpoint; reconciliation remains a task in the plan.
+
 ## 2026-10-17 — Benchmarks added for all six saved protocols
 
 Added the [benchmark guide](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.

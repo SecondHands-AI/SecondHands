@@ -1,5 +1,7 @@
 # SecondHands plan
 
+- [ ] Reconcile the user's latest 5xSTS endpoint direction (finish at the fifth fully completed stand) with the [saved fifth-seat-contact protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) and [benchmark compatibility notes](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md#1-five-times-sit-to-stand), then version the change and align scoring, slides, and exports. Do not pool results across endpoints.
+
 ## Presentation readiness by 1 PM
 
 Working checklist for the user-requested deadline; [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) owns the proposed schedule, evidence requirements, and source limitations. Deadline date and organizer instructions remain unconfirmed because the new attachment was inaccessible.

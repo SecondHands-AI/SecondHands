@@ -8,6 +8,8 @@ This Wiki holds maintained project knowledge. **Current direction (2026-10-17):*
 
 ## Plan and experiments
 
+- [Five Times Sit-to-Stand output specification](MotionVitals%20AI/Protocols/five-times-sit-to-stand-outputs.md) — user-requested core measurements, exploratory movement outputs, quality checks, and trial records, with the fifth-full-stand endpoint explicit.
+- Test output specifications: [TUG](MotionVitals%20AI/Protocols/timed-up-and-go-outputs.md), [four-meter gait](MotionVitals%20AI/Protocols/four-meter-gait-speed-outputs.md), [two-minute stepping](MotionVitals%20AI/Protocols/two-minute-step-test-outputs.md), [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance-outputs.md), and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance-outputs.md). Proposed core measurements, exploratory metrics, quality checks, and assessment records.
 - [Protocol benchmarks and synthetic example data](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) — reference values for four established tests and completion examples for two custom tasks; separates screening, protocol validity, and missing measurements.
 - Custom five-second balance demonstrations: [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md). Separate user-designed tasks, not validated clinical instruments; sideways lift angle remains unspecified.
 - [Two-minute step-test administration protocol](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) — anatomical knee-height target, right-knee counting, continuous timer, safety, and proposed camera checks.
