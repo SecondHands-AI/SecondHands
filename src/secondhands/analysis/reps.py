@@ -176,6 +176,7 @@ class _Counter:
         self.reps = 0
         self.last_ms: float | None = None
         self.trace = _RepTrace()
+        self._debounce = _Debounce(min_phase_ms)
         self._gap_start: float | None = None
         self._from: str | None = None
         self._changed_ms: float | None = None
