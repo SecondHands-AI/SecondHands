@@ -1,5 +1,13 @@
 # Wiki change log
 
+## 2026-10-18 — Missing MotionVitals source files restored
+
+Added all 20 missing project documents from the user-supplied MotionVitals AI folder: 13 protocols and output/benchmark documents, the [presentation-readiness brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md), and six [pitch deliverables](MotionVitals%20AI/pitch-deliverables/PITCH_STRATEGY.md). Preserved all 17 existing package files and excluded `.DS_Store` operating-system metadata. Restored pending links in the [index](index.md), this log, and the [plan](plan.md); source SH-S-040 records provenance and import limits. Verified source-copy SHA-256 hashes, existing-file preservation, local links and heading targets, Markdown whitespace, and publication-sensitive content, with independent read-only Claude review. The imported sources remain drafts: their conflicting 5xSTS endpoints and unconfirmed organizer requirements are not resolved by copying them, and their technical, clinical, and commercial claims were not independently reverified.
+
+## 2026-10-18 — Protocol branch merged with current main
+
+Preserved both branches' Wiki navigation, change records, and tasks, including main's handoff, positioning analytics, and interactive system map. Removed committed conflict markers from the incoming log. The [source record SH-S-039](index.md#source-records) identifies 14 referenced documents absent from the checkout and fetched Git history; retained their filenames as pending references and added [SH-T-087](plan.md#workstream-i--documentation-and-pages) for recovery. The presentation checklist now waits for endpoint reconciliation without selecting a clinical protocol. Reviewed with Claude; checked the merged diff, retained content, local links and heading targets, Markdown whitespace, and new publication-sensitive content. This documentation-only merge does not establish clinical validation or application behavior.
+
 ## 2026-10-18 — Tier 0 stood up on the Snapdragon laptop over Tailscale
 
 Recorded the first SecondHands run on the laptop: the Mac reached it over Tailscale with key-based SSH (SH-T-036 done), the checkout at `C:\sh\SecondHands` on `main`, the locked x64 Python 3.12 environment, Bun, `just test-vision`, the dashboard build, both ExecuTorch smoke checks, and the API and UI reached through port forwarding. Numbers and the four laptop quirks (uv's venv launcher fails in SSH sessions, the ExecuTorch Windows wheel ships no `flatc`, winget does not run over SSH, servers outlive the SSH session) are in [the Snapdragon observation](experiments-before-saturday.md#tier-0-on-the-snapdragon-laptop-observation). Updated [the runbook](runbooks/mac-and-snapdragon-development.md#access-the-snapdragon-laptop-over-tailscale) with the verified access procedure and the quirks, [the laptop page](hardware/snapdragon-x-elite.md) with observed hardware facts, [the plan](plan.md#workstream-b--laptop-and-environments) under SH-T-036 and SH-T-051, [HANDOFF](../HANDOFF.md), and `scripts/laptop-setup.ps1` (flatc install and a standard-library venv when run over SSH). The 60-second live run still waits for brief C1; no camera was opened and the NPU was not used. Windows account names and tailnet credentials stay out of Git.
@@ -12,6 +20,10 @@ Added [the offline HTML system flowchart](design/demo-system-flow.html) at the u
 
 Added [HANDOFF.md](../HANDOFF.md) at the repository root for teammates, coding agents, and the laptop setup: what the project is now, the sequence of 17 October, the repository map as of this morning, what runs and what does not, how to run the dashboard, the static prototypes, and the checks on a Mac and on the Snapdragon laptop, why GitHub Pages stopped when the repository went private, the open votes and branches, and the rules for agents. Linked from the index. Noted that two team recordings and review screenshots are committed and need a publication decision before the repository is public again.
 
+## 2026-10-18 — Five Times Sit-to-Stand output specification
+
+Saved [the user's 5xSTS output requirements](MotionVitals%20AI/Protocols/five-times-sit-to-stand-outputs.md) as a separate Protocols file and linked it from the index. Preserved cue-to-fifth-full-stand timing, clarified the four intervening descents, and specified missing values, exploratory metrics, QC, and assessment records. The older administration draft still uses fifth seat contact; its reconciliation remains tracked in the plan. No implementation or clinical validation is claimed.
+
 ## 2026-10-17 — Tier 0 laptop setup script added and rehearsed
 
 Added [`scripts/laptop-setup.ps1`](../scripts/laptop-setup.ps1) for [brief B6](design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop): tool installation under `C:\sh\tools`, x64 Python 3.12 through uv, clone, locked sync, baseline tests, both ExecuTorch smoke checks, and the UI install, with outputs kept outside Git. Documented it in a new [runbook section](runbooks/mac-and-snapdragon-development.md#set-up-tier-0-on-the-snapdragon-laptop), noted the `.venv` and `C:\sh\tools` layout beside the proposed layout in [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop), added a pointer in [the handoff](../HANDOFF.md), and recorded the status and the access blocker under SH-T-051 in [the plan](plan.md#workstream-b--laptop-and-environments). Recorded the [Windows x64 rehearsal](experiments-before-saturday.md#tier-0-setup-rehearsal-on-windows-x64-observation) on the experiments page: every step passed on the steward's Intel workstation, which verifies the lock files on Windows x64 and not the laptop. Nothing ran on the Snapdragon laptop; it is unreachable from that workstation because the workstation is not on the tailnet. Changed local links and heading targets were checked. No identifiers were allocated.
@@ -20,6 +32,42 @@ Added [`scripts/laptop-setup.ps1`](../scripts/laptop-setup.ps1) for [brief B6](d
 ## 2026-10-17 — Positioning analytics stack planned
 
 Added [the positioning analytics page](design/positioning-analytics.md) at the user's request: a five-layer plan from MediaPipe capture through ExecuTorch on the NPU, deterministic positioning features and causal filtering, an evidence-weighted decision layer (rules authoritative for count and time; window classifier and Vision-Jev as weighted sources, Jev at zero weight by default because its benchmark answers were uniformly yes at about 41 seconds per image on the laptop CPU), and the measurement table doctors look for behind the 5xSTS, labelled established versus exploratory. Added Workstream J with tasks SH-T-078 to SH-T-085 to [the plan](plan.md#workstream-j--positioning-analytics-and-decision-layer), Questions SH-Q-018 and SH-Q-019 on the new page, source SH-S-037, the direction entry in [Project direction](project.md#established-user-direction), and pointers from the index, design index, tech stack, and capture design. Next free identifiers are SH-T-086, SH-Q-020, and SH-S-038. Changed local links and heading targets were checked; nothing was executed and no clinical, classifier, or NPU result exists.
+
+## 2026-10-17 — Five per-test output specifications
+
+Added separate output specifications in Protocols for TUG, gait speed, two-minute stepping, and both custom balance tasks, following the user's four-part 5xSTS example. Distinguished required outputs from verified implementation, and technical quality from clinical interpretation. The user's new fifth-full-stand endpoint differs from the saved 5xSTS fifth-seat endpoint; reconciliation remains a task in the plan.
+
+## 2026-10-17 — Benchmarks added for all six saved protocols
+
+Added [the benchmark guide](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.
+
+## 2026-10-17 — Two custom balance tasks documented separately
+
+Saved the user-described [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.
+
+## 2026-10-17 — Two-minute step-test instructions saved
+
+Added [the two-minute step-test draft](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) using PhenX and RehabMeasures guidance. Specified the anatomical target, right-sided count, rests within a continuous two-minute window, support documentation, and early-stop handling. Camera logic remains proposed and requires manual-reference verification.
+
+## 2026-10-17 — Four-meter gait-speed instructions saved
+
+Added [the standing-start gait-speed draft](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md), including participant instructions, foot-based timing events, faster-valid-trial selection, safety, documentation, and proposed camera checks. Harvard eFrailty guidance was checked; the previously retrieved Look AHEAD PDF could not be re-fetched. No camera validation or clinician sign-off is claimed.
+
+## 2026-10-17 — Timed Up and Go protocol saved
+
+Added [the TUG administration draft](MotionVitals%20AI/Protocols/timed-up-and-go-protocol.md) from the user-requested written instructions, with CDC and RehabMeasures sources. Linked it from the Wiki index. Camera setup is a proposal, not verified automated scoring.
+
+## 2026-10-17 — Presentation and 1 PM readiness draft
+
+Added the [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) and a linked checklist in the [plan](plan.md#presentation-readiness-by-1-pm). Incorporated the user-selected five demonstration tasks and flagged the fifth-stand versus fifth-seat-contact discrepancy in existing presentation material. The organizer attachment could not be read; its requirements and the deadline date remain unconfirmed. No execution, validation, or submission completion is claimed.
+
+## 2026-10-17 — Main pitch aligned with five-slide demonstration
+
+Replaced the [hackathon pitch guidance](MotionVitals%20AI/04_HACKATHON_PITCH.md) with the user-selected revised copy. It makes the five-slide demo the main presentation, retains the ten-slide narrative as backup, and includes the failure case and device/evaluation evidence in the main demonstration. This updates presentation guidance without claiming demonstrated capabilities or measured results.
+
+## 2026-10-17 — Five Times Sit-to-Stand protocol added
+
+Moved the user-requested [administration protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) into the MotionVitals AI Protocols folder and linked it from the Wiki index. The draft cites published rehabilitation guidance; the supplied video was unavailable for direct review. This records a protocol draft, not clinician approval or implemented test behavior.
 
 ## 2026-10-17 — Capture and benchmark branch reconciled with main
 

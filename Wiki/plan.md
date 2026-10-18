@@ -1,5 +1,20 @@
 # SecondHands plan
 
+- [ ] Reconcile the user's latest 5xSTS endpoint direction (finish at the fifth fully completed stand) with [the saved fifth-seat-contact protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) and [benchmark compatibility notes](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md#1-five-times-sit-to-stand), then version the change and align scoring, slides, and exports. Do not pool results across endpoints.
+
+## Presentation readiness by 1 PM
+
+Working checklist for the user-requested deadline; [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) owns the proposed schedule, evidence requirements, and source limitations. Deadline date and organizer instructions remain unconfirmed because the new attachment was inaccessible.
+
+- [ ] Obtain the organizer notes and confirm deadline date, presentation length, submission requirements, and permitted fallback.
+- [ ] Assign presentation, clinical/protocol, application, runtime, and evaluation roles; identify implemented versus planned tasks.
+- [ ] Align 5xSTS slides, software, manual reference, and export with the reconciled timing endpoint once the endpoint task above is resolved.
+- [ ] Verify one end-to-end assessment and matching export on the presentation device.
+- [ ] Assemble measured device/runtime evidence and manual-reference comparisons, including failures.
+- [ ] Prepare a labeled backup and tracking-loss example; keep private recordings outside public Git.
+- [ ] Finish the five-part presentation and rehearse within the confirmed duration.
+- [ ] Freeze assets, review publishable files, commit/push, and complete the confirmed event submission by the required cutoff.
+
 **Updated 2026-10-18.** This is the single task tracker. The project is the on-device movement assessment tracker confirmed by the user on 2026-10-17; the assistive-control work that came first is kept at the end as the previous idea and as a reusable extension. Checked tasks have evidence; unchecked tasks are open work or marked proposals. Every engineering task below has a self-contained specification in [the implementation briefs](design/implementation-briefs.md) so a teammate or a coding agent can pick it up from a fresh checkout.
 
 **Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the React/Bun dashboard, the MediaPipe recognition, and the trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale. Verified on the laptop on 2026-10-17: the Tier 0 environment, the test suite, both ExecuTorch smoke checks, and the dashboard servers over Tailscale ([observation](experiments-before-saturday.md#tier-0-on-the-snapdragon-laptop-observation)). Not yet verified: a live camera run on the laptop, a camera choice, a protocol from the clinicians, the analysis engine, the tracker service and views, the NPU. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
@@ -12,7 +27,7 @@
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-087, question SH-Q-020, source SH-S-039. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-088, question SH-Q-020, source SH-S-040. Check again before using them.
 
 ## Dependencies and order
 
@@ -119,6 +134,7 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 
 **Owner: Vishwa; anyone may contribute.** Brief [I](design/implementation-briefs.md#i--documentation-sync). GitHub: [issue #26](https://github.com/SecondHands-AI/SecondHands/issues/26).
 
+- [x] **SH-T-087 — Recover the protocol and presentation source files.** Restored the 14 missing documents and six additional pitch deliverables from the supplied folder; [source SH-S-040](index.md#source-records) records scope and limits. Verified source-copy SHA-256 hashes, preservation of existing package files, local links and heading targets, Markdown whitespace, and publication-sensitive content; restored index, log, and presentation-checklist links. Clinical endpoint reconciliation remains open.
 - [ ] **SH-T-048 — Update the Wiki, README, proposal, and issues to the tracker direction.** Keep the assistive story as an extension; update [issues #1 to #7](https://github.com/davidmoshal/SecondHands/issues) descriptions.
 - [ ] **SH-T-069 — Close the MotionVitals decisions.** Collect the votes from [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33), record each answer under [SH-Q-007 to SH-Q-013](motionvitals-decision.md#questions), then update the plan, briefs D1, D2, E1, Workstream G acceptance, and Workstream H with the adopted items and the outcomes.
 - [ ] **SH-T-055 — Link the teammates' documents.** PRD, TDD, frontend document, from [the document map](design/tech-stack.md#document-map-for-the-team) and the index.
