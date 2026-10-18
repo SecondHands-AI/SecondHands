@@ -23,3 +23,16 @@ test('without the list it still offers the current index', () => {
   expect(screen.getByRole('option', { name: 'Camera 5' })).toBeInTheDocument()
   expect(screen.getByRole('option', { name: 'Camera 0' })).toBeInTheDocument()
 })
+
+test('starts on the saved camera by name, else the preferred one, else the first', async () => {
+  const { pickCamera } = await import('./CameraSelect')
+  const list = [
+    { index: 0, name: 'Orbbec Femto Bolt RGB Camera', label: 'Orbbec Femto Bolt RGB Camera' },
+    { index: 1, name: 'QC Front Camera', label: 'Front camera (built-in)', preferred: true },
+  ]
+  expect(pickCamera(list, null)).toBe(1)
+  expect(pickCamera(list, 'Orbbec Femto Bolt RGB Camera')).toBe(0)
+  expect(pickCamera(list, 'Unplugged webcam')).toBe(1)
+  expect(pickCamera([{ index: 3, name: 'USB', label: 'USB' }], null)).toBe(3)
+  expect(pickCamera([], null)).toBeNull()
+})

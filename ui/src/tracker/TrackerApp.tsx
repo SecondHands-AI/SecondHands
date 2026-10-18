@@ -7,6 +7,7 @@ import './tracker.css'
 import BrandLogo from '../shared/BrandLogo'
 import HardwareGauge from '../shared/HardwareGauge'
 import { REPLAY } from '../replay'
+import { fetchCameras, pickCamera, savedCameraName } from '../shared/CameraSelect'
 import { cameraSocketFactory } from '../camera/cameraSocket'
 import CameraPanel from '../camera/CameraPanel'
 
@@ -29,6 +30,15 @@ export default function TrackerApp() {
   useEffect(() => {
     try { localStorage.setItem('sh-tracker-mode', mode) } catch { /* optional */ }
   }, [mode])
+  useEffect(() => {
+    // Start on this browser's last camera or the service's preferred one, not index 0:
+    // with a second camera plugged in, index 0 may be a sensor that gives no picture.
+    if (REPLAY) return
+    fetchCameras().then(list => {
+      const index = pickCamera(list, savedCameraName())
+      if (index !== null) setOptions(o => ({ ...o, camera_index: index }))
+    }).catch(() => undefined)
+  }, [])
   useEffect(() => {
     fetch(REPLAY ? 'replays/protocols.json' : '/api/protocols').then(async response => {
       if (response.ok) setProtocols(await response.json() as ProtocolInfo[])

@@ -83,6 +83,8 @@ from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
 from secondhands.analysis.start_gesture import StartGesture, StopGesture
 from secondhands.analysis.tug import TugThresholds
 from secondhands.api.observability import EventLog, HardwareFeed, Metrics
+from secondhands.capture.camera import CameraError
+from secondhands.capture.cameras import list_cameras
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -524,6 +526,15 @@ def protocol_description(protocol: Protocol) -> dict[str, Any]:
 def new_session_id() -> str:
     now = datetime.now(UTC)
     return f"s-{now.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}"
+
+
+def _camera_label(index: int) -> str:
+    """The camera's name as the picker shows it, for messages."""
+    try:
+        cameras = list_cameras()
+    except Exception:
+        cameras = []
+    return next((c["label"] for c in cameras if c["index"] == index), f"Camera {index}")
 
 
 class TrackerSession:
@@ -1098,6 +1109,10 @@ def register_tracker(
                 )
                 with suppress(Exception):
                     await ws.close(code=1011)
+                # The browser may never answer that close (a sleeping tab, a dropped
+                # link), so clean up now instead of waiting for its disconnect: store what
+                # was measured and free the camera for the next person.
+                asyncio.ensure_future(finish(True))
 
         async def monitor_resources():
             try:
@@ -1115,9 +1130,12 @@ def register_tracker(
         async def finish(store_session: bool):
             nonlocal backend, classifier, session, owns_camera, producer, monitor, last_stored
             current = session
+            session = None  # claimed here, so a second, concurrent cleanup stores nothing
             if current:
                 current.stop()
-            tasks = [task for task in (producer, monitor) if task]
+            tasks = [
+                task for task in (producer, monitor) if task and task is not asyncio.current_task()
+            ]
             for task in tasks:
                 task.cancel()
             if tasks:
@@ -1160,8 +1178,14 @@ def register_tracker(
                     trace_file=current.trace_file,
                 )
             if backend:
-                await asyncio.shield(loop.run_in_executor(executor, backend.close))
-                backend = None
+                closing, backend = backend, None
+                # A camera or NPU process stuck mid-frame keeps the executor busy; never
+                # let that hold the camera lock forever.
+                with suppress(Exception):
+                    await asyncio.wait_for(
+                        asyncio.shield(loop.run_in_executor(executor, closing.close)),
+                        timeout=10,
+                    )
             if classifier is not None:
                 with suppress(Exception):
                     classifier.close()
@@ -1209,12 +1233,21 @@ def register_tracker(
                         except Exception as exc:
                             metrics.count("start_failures")
                             await finish(False)
-                            await error(
-                                "Cannot start the tracker. Check the camera index, camera "
-                                f"access, and the pose model ({POSE_MODEL_ENV}): "
-                                f"{type(exc).__name__}",
-                                status=503,
-                            )
+                            if isinstance(exc, CameraError):
+                                events.add("warning", "camera_no_picture", str(exc))
+                                await error(
+                                    f"{_camera_label(index)} gave no picture. It may be in "
+                                    "use by another program, or not be a colour camera. "
+                                    "Pick another camera in Clinic, then start again.",
+                                    status=503,
+                                )
+                            else:
+                                await error(
+                                    "Cannot start the tracker. Check the camera index, camera "
+                                    f"access, and the pose model ({POSE_MODEL_ENV}): "
+                                    f"{type(exc).__name__}",
+                                    status=503,
+                                )
                             continue
                         classifier = None
                         classifier_error = None

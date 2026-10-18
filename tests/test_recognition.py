@@ -69,6 +69,7 @@ def test_failed_camera_open_releases_device(monkeypatch):
 def test_camera_read_failure_releases_device(monkeypatch):
     cv2 = pytest.importorskip("cv2", reason="Install the vision extra for camera tests")
 
+    from secondhands.capture import camera as camera_module
     from secondhands.capture.camera import Camera
 
     device = NS(
@@ -77,7 +78,9 @@ def test_camera_read_failure_releases_device(monkeypatch):
         release=lambda: setattr(device, "closed", True),
     )
     monkeypatch.setattr(cv2, "VideoCapture", lambda index: device)
-    with pytest.raises(RuntimeError, match="frame"):
+    monkeypatch.setattr(camera_module, "FIRST_FRAME_S", 0.2)
+    # A camera that never delivers a frame now fails at open, and is still released.
+    with pytest.raises(RuntimeError, match="no picture"):
         with Camera(0) as camera:
             camera.read()
     assert device.closed
