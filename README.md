@@ -1,93 +1,46 @@
-> **Direction change, 2026-10-17:** the team is now building a camera-based fitness tracker on the Snapdragon laptop with ExecuTorch; see [the movement tracker tech stack](Wiki/design/tech-stack.md). The text below describes the previous assistive-control idea and will be rewritten.
->
-> **Status:** Previous proposal, supplied by the user on 2026-10-14. Its camera selection was updated to Orbbec Femto Bolt at the user's request on 2026-10-17. It describes intended capabilities, not verified implementation. Technical and market-size claims have not been independently checked in this documentation update. See [Project direction](Wiki/project.md) for the relation to earlier decisions and remaining evidence gaps.
+<p align="center"><img src="docs/brand/motionvitals-logo.png" alt="MotionVitals AI" width="460"></p>
 
-Development: see [Python and UI setup](Wiki/project.md#development-setup) for installation, commands, and package responsibilities.
+**MotionVitals AI** turns a chair, a camera and a Snapdragon device into a consistent, private measurement of trusted clinical mobility tests. A pose model and a movement-phase model run on the Qualcomm Hexagon NPU through ExecuTorch; a rules engine turns body points into repetitions, timings and quality flags; nothing leaves the device and no video is stored.
+
+A product of **SecondHands**, built for the ExecuTorch Hackathon, Compute Track. A research prototype, not a medical device.
+
+## At a glance
+
+| | |
+| --- | --- |
+| Tests | Five-times sit-to-stand, 30-second chair stand, two-minute step test, side-by-side stance, forward knee lift, side leg lift, four-metre gait speed, timed up and go |
+| On-device models | RTMPose-s (body points) and a phase classifier, as ExecuTorch `.pte` files on the Hexagon NPU; YOLO11n-pose and XNNPACK as the CPU path |
+| Measured on the Snapdragon X Elite laptop | Pose 1.6 ms per frame live on the NPU, about 55 times faster than the CPU path |
+| Interface | Home view for the person (one instruction, demo figures, hands-free start and stop) and Clinic view for the clinician; a data dashboard with live metrics, automated analysis and logs at `/ops` |
 
 ## Documentation
 
-The published site in [`docs/`](docs/index.html) has three documentation pages:
+The published site in [`docs/`](docs/index.html) holds the overview video, a browser replay of the app, the pitch deck and these pages:
 
-- [Help](docs/help.html): how to run each of the eight movement tests, camera placement, hands-free start and stop, quality flags, troubleshooting, and privacy. For testers and clinicians.
-- [Code reference](docs/reference.html): repository map, `just` recipes, every `SECONDHANDS_*` setting, the service architecture, the tracker WebSocket and REST interfaces, the analysis engine, models, data formats, the UI, tests, CI, and deployment. For developers.
-- [About](docs/about.html): what MotionVitals AI is, the team by role, the hackathon, project status, and the licences of key components.
+- [Help](docs/help.html): how to run each test, camera placement, hands-free start and stop, the data-collection day, troubleshooting and privacy. For testers and clinicians.
+- [Code reference](docs/reference.html): repository map, `just` recipes, every `SECONDHANDS_*` setting, the service architecture, the WebSocket and REST interfaces, the analysis engine, models, data formats, the UI, tests, CI and deployment. For developers.
+- [Technology](docs/technology.html), [healthcare case](docs/healthcare.html) and [benchmarks](docs/benchmarks.html).
+- [About](docs/about.html): the team by role, the hackathon, status and the licences of key components.
 
-### Example applications
+## Quick start
 
-The confirmed hackathon direction is the [camera-based fitness tracker](Wiki/design/tech-stack.md). The same local pose pipeline can watch other movement tasks. One example is a [field sobriety observation](Wiki/requirements/field-sobriety.md): the camera describes the walk-and-turn and the one-leg stand. That page is an example. It does not determine impairment, and it does not replace the fitness-tracker demonstration.
+Requires [uv](https://docs.astral.sh/uv/), [bun](https://bun.sh/) and [just](https://just.systems/).
 
-The sections below are the previous assistive-control proposal.
+```sh
+just setup-dashboard   # Python environment with the vision, dashboard and pose extras
+just setup-ui          # interface packages
+just dev-api           # the service on 127.0.0.1:8765
+just dev-ui            # the interface on 127.0.0.1:5173; open /tracker, or /ops for the data dashboard
+just test-dashboard    # Python tests, interface tests and the production build
+```
 
-# SecondHands
-**Making the Physical World Accessible Through AI**
+The pose model, the NPU runtime and the environment settings are described in the [code reference](docs/reference.html). Every pull request runs lint, the Python tests and the interface tests and build in CI.
 
-*ExecuTorch Hackathon 2026 — Compute Track*
+## Repository
 
-### The Vision
-
-What if, instead of requiring people with disabilities to adapt to their environment, we could make the physical world adapt to them?
-
-SecondHands is an affordable, adaptable AI-powered system that enables people with limited mobility to interact with everyday objects using whatever voluntary movements they can still perform.
-
-For someone living with paralysis, ALS, or another mobility-limiting condition, a small head movement, facial gesture, or hand motion could become a way to switch on a lamp, open a curtain, operate an appliance, or request assistance.
-
-**The goal is simple: translate remaining physical abilities into greater independence.**
-
-### How It Works
-
-SecondHands combines depth sensing, local AI decision-making, and modular physical controls.
-
-1. **Sense:** An [Orbbec Femto Bolt camera](Wiki/hardware/femto-bolt.md) supplies RGB and depth data for movement recognition. Validate capture on the x86 Windows laptop before the Dell Snapdragon PC.
-2. **Personalize:** The system guides each user through a short calibration process, identifying movements they can perform comfortably and consistently.
-3. **Decide:** Lightweight PyTorch models running through ExecuTorch recognize movements in real time. Clef-Flash, an open-weight multimodal decision model, provides a potential higher-level decision layer for interpreting user-specific actions and configurable choices.
-4. **Act:** A connected Arduino or other microcontroller operates a physical mechanism, translating the recognized intention into a real-world action.
-
-All sensing and AI processing are designed to run locally, without transmitting personal camera data to cloud services.
-
-### The Hackathon Demonstration
-
-We will demonstrate a person controlling a physical object—such as a small lamp or model curtain—using a personalized gesture.
-
-The key differentiator will be **adaptive calibration**.
-
-Two volunteers will use different intentional movements to perform the same action. One might tilt their head; the other might raise a hand or make a small facial movement.
-
-SecondHands will demonstrate how different physical abilities can be mapped to the same everyday control.
-
-A live interface will display the detected movement, selected action, confirmation status, and measured response latency.
-
-### Technical Innovation
-
-SecondHands brings together:
-
-- **Meta ExecuTorch:** Efficient on-device PyTorch inference for continuous sensing and gesture recognition.
-- **Qualcomm Snapdragon X Elite:** Local AI processing on the Copilot+ PC, with supported hardware acceleration where available.
-- **Clef-Flash:** Experimental schema-driven multimodal decisions, enabling flexible interpretation of different users' movements and contextual choices.
-- **[Orbbec Femto Bolt](Wiki/hardware/femto-bolt.md):** Color and depth input; hardware capture and gesture recognition require separate validation.
-- **Arduino and modular actuators:** Physical interaction with ordinary objects.
-
-The architecture separates fast, continuous movement recognition from higher-level decision-making, allowing the system to remain responsive while supporting personalized controls.
-
-### The Opportunity
-
-The need is substantial. Research has estimated approximately 5.4 million Americans living with paralysis, while the World Health Organization estimates that more than 2.5 billion people worldwide need at least one form of assistive technology.
-
-SecondHands would initially focus on people with significant mobility limitations, with potential applications in independent living, rehabilitation, aged care, and eventually mainstream touchless control.
-
-Rather than requiring expensive replacement devices, the longer-term vision is a platform of affordable, modular attachments that can make existing household objects more accessible.
-
-### Beyond the Hackathon
-
-SecondHands could eventually support:
-
-- Personalized controls that adapt as physical abilities change.
-- Modular attachments for household objects.
-- Rehabilitation and assistive-technology partnerships.
-- Affordable independent-living solutions.
-- Everyday touchless interfaces for broader consumer markets.
-
-### Our Mission
-
-**People shouldn't have to adapt to technology. Technology should adapt to what people can do.**
-
-SecondHands gives people a new way to interact with the physical world—using the movements they have, rather than the movements technology traditionally demands.
+- `src/secondhands/`: the Python service (capture, perception, analysis, API, storage). The package keeps the project's original code name.
+- `ui/`: the React and TypeScript interface.
+- `experiments/`: model export (ExecuTorch, QNN) and benchmarks.
+- `tests/`: the Python test suite.
+- `docs/`: the published site.
+- `Wiki/`: protocols, decisions, plan and sources. The project's earlier assistive-control proposal is kept in [Wiki/previous-proposal-assistive-control.md](Wiki/previous-proposal-assistive-control.md).

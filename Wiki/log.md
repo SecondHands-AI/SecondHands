@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-18 — README for MotionVitals AI; earlier proposal archived
+
+The repository README now describes MotionVitals AI, the product, made by SecondHands, the organisation: the eight tests, the on-device models, the documentation pages, quick start and repository layout, with the new logo. The previous README text, the assistive-control proposal, moved word for word to [previous-proposal-assistive-control.md](previous-proposal-assistive-control.md). No plan changes.
+
 ## 2026-10-18 — Tracker views follow the 5xSTS prototype's visual design
 
 On branch `vp/tracker-restyle`, the Home and Clinic views in `ui/src/tracker/` now use the visual design of the 5xSTS HTML prototype in `docs/5xsts/` (described in [the camera assessment design page](design/5xsts-camera-assessment.md)), pending review by the team member who designed it. `tracker.css` takes her colour tokens (paper, card, deep green ink, mint, amber, red), her Georgia display type over a Segoe UI / Arial body, her panel, button, chip, segmented-control, metric-strip, repetition-table, and observation-callout styles, and a dark mode derived from the same palette (under `prefers-color-scheme` and `data-theme`). The Home view places the single instruction in a step card with a persistent control bar for the break and stop buttons; the Clinic view follows her review layout, with playback and the per-rep table on the left and measurements, thresholds, and the clinician note on the right, collapsing to one column at phone width. Styling and layout only: logic, messages, data shown, and the Home view's no-digits rule are unchanged. No plan changes.
