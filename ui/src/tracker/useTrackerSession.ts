@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { attemptComplete, initialTrackerState, reduceTracker, type TrackerState } from './messages'
 import type { Course, StartOptions, TrackerMessage } from './types'
 import { REPLAY, replaySocketFactory } from '../replay'
@@ -19,6 +19,8 @@ export interface TrackerControls {
   cue: () => void
   markBaseline: () => void
   note: (text: string) => void
+  /** Someone else holds the laptop's camera: Start stays disabled until it is free. */
+  inUse: boolean
 }
 
 /**
@@ -93,11 +95,28 @@ export function useTrackerSession(factory: () => SocketLike = REPLAY ? replaySoc
     }
   }, [state, stop])
 
+  // One camera, one session: while idle, ask the service every few seconds whether another
+  // browser holds the camera, so Start can be disabled before anyone presses it.
+  const [inUse, setInUse] = useState(false)
+  const idle = state.connection !== 'running' && state.connection !== 'connecting' && state.connection !== 'stopping'
+  useEffect(() => {
+    if (REPLAY || !idle) { setInUse(false); return }
+    let live = true
+    const check = () => {
+      fetch('/api/tracker/status')
+        .then(async response => { if (live && response.ok) setInUse(Boolean((await response.json() as { busy?: boolean }).busy)) })
+        .catch(() => undefined)
+    }
+    check()
+    const timer = window.setInterval(check, 3000)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [idle])
+
   useEffect(() => () => {
     const current = socket.current
     socket.current = null
     current?.close()
   }, [])
 
-  return { state, start, stop, setThresholds, cue, markBaseline, note }
+  return { state, start, stop, setThresholds, cue, markBaseline, note, inUse }
 }

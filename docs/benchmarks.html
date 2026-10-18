@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>MotionVitals Model Benchmarks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of measurement panels, summary tiles first, charts drawn to scale, tables for the record. */
+:root{
+  --bg:#f7f8f7; --surface:#fcfcfb; --fg:#0b0b0b; --fg-2:#52514e; --fg-3:#7a7975; --line:#dcdbd6; --grid:#e8e7e2;
+  --cpu:#2a78d6; --npu:#eb6834; --before:#9a9994; --good:#0ca30c;
+  --display:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#141413; --surface:#1a1a19; --fg:#f0efec; --fg-2:#c3c2b7; --fg-3:#8f8e88; --line:#34332f; --grid:#2a2a27; --cpu:#3987e5; --npu:#d95926; --before:#7a7975; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#141413; --surface:#1a1a19; --fg:#f0efec; --fg-2:#c3c2b7; --fg-3:#8f8e88; --line:#34332f; --grid:#2a2a27; --cpu:#3987e5; --npu:#d95926; --before:#7a7975; color-scheme:dark }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--display);line-height:1.5;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.15;margin:0;letter-spacing:-.5px;text-wrap:balance}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.2px}
+p{margin:0;max-width:72ch;color:var(--fg-2)}
+.eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--fg-3);font-weight:600}
+.lede{font-size:16px;color:var(--fg-2);max-width:72ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .k{font-size:12px;color:var(--fg-3);letter-spacing:.6px;text-transform:uppercase;font-weight:600}
+.tile .v{font-family:var(--mono);font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.tile .v small{font-size:16px;color:var(--fg-2);letter-spacing:0;margin-left:4px}
+.tile .d{font-size:13px;color:var(--fg-2)}
+.tile .mark{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--fg-2)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block}
+.sw.line{height:0;border-top:2px solid var(--before);width:18px}
+.sw.line.after{border-top-color:var(--cpu)}
+.chart{position:relative;width:100%;min-width:0}
+svg{width:100%;height:auto;display:block;font-family:var(--display)}
+svg text{fill:var(--fg-2);font-size:12px}
+svg text.lab{fill:var(--fg);font-size:13px}
+svg text.val{fill:var(--fg);font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:var(--line);stroke-width:1}
+svg .bar{rx:0}
+svg .hit{fill:transparent;cursor:default}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--fg-3);font-weight:600}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.wrap{overflow-x:auto;min-width:0}
+.ok{color:var(--good);font-weight:600}
+.note{font-size:13px;color:var(--fg-3)}
+.table-toggle{align-self:flex-start;font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--fg-2);border-radius:6px;padding:5px 10px;cursor:pointer}
+.table-toggle:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <div class="eyebrow">SecondHands · MotionVitals AI · measured 17–18 October 2026</div>
+    <h1>Every model we ran, how fast, and how right</h1>
+    <p class="lede">Speed per inference for each perception and System 1 model on the hardware we actually have, the frame rate the counting engine tolerates, and the numeric agreement of each exported model with its PyTorch original. Nothing here is estimated.</p>
+  </header>
+
+  <section class="tiles" aria-label="Headline numbers">
+    <div class="tile"><div class="k"><span class="mark" style="background:var(--npu)"></span>Body points on the NPU</div><div class="v">0.80<small>ms</small></div><div class="d">RTMPose‑s, Hexagon NPU, native runner, 50 iterations</div></div>
+    <div class="tile"><div class="k"><span class="mark" style="background:var(--cpu)"></span>Body points on the CPU</div><div class="v">88<small>ms</small></div><div class="d">YOLO11n‑pose, XNNPACK, x64 emulated on the same laptop</div></div>
+    <div class="tile"><div class="k"><span class="mark" style="background:var(--npu)"></span>Our phase model on the NPU</div><div class="v">0.035<small>ms</small></div><div class="d">180‑input MLP, seated / rising / standing / sitting / invalid</div></div>
+    <div class="tile"><div class="k">NPU over CPU, same laptop</div><div class="v">110<small>×</small></div><div class="d">RTMPose on the Hexagon against YOLO on the emulated CPU</div></div>
+  </section>
+
+  <section class="panel" aria-labelledby="live-title">
+    <div><h2 id="live-title">One live session in the app, both models on the NPU</h2><p>The tracker service on the laptop, driven over its WebSocket for 20 seconds with the first recording as input: RTMPose finds the body points, the rules count and time, and the phase model runs beside them. Times include the round trip to the native NPU process.</p></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Measure</th><th class="num">Result</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>Pose model in the pipeline</td><td class="num">1.6 ms</td><td>RTMPose‑s, Hexagon NPU, median per frame</td></tr>
+        <tr><td>Phase model in the pipeline</td><td class="num">0.5 ms</td><td>Hexagon NPU, median per call</td></tr>
+        <tr><td>Stands counted, total time</td><td class="num">5, 5.61 s</td><td class="ok">quality pass, same as the offline replay</td></tr>
+        <tr><td>Messages to the screen</td><td class="num">241 pose, 92 phase‑model</td><td>about 12 and 5 per second</td></tr>
+        <tr><td>Phase model agreement with the rules</td><td class="num">29%</td><td>Low: trained on YOLO points at 60 fps, live input is RTMPose at about 12 fps. Retraining on real recordings at the live rate is the fix. Counts never depend on it.</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="cov-title">
+    <div><h2 id="cov-title">Seven tests on one engine</h2><p>Every test reads the same 17 body points. What differs is the rule set from the clinical protocol. Only the chair‑stand tests have been checked on real people so far.</p></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Test</th><th>Signal</th><th>Output</th><th>Checked on</th><th class="num">Tests</th></tr></thead>
+      <tbody>
+        <tr><td>Five‑times sit‑to‑stand</td><td>Hip and knee height</td><td>Total s, each rise and sit</td><td class="ok">2 real recordings, CPU and NPU, 10–60 fps</td><td class="num">live</td></tr>
+        <tr><td>30‑second chair stand</td><td>Same</td><td>Stands in 30 s</td><td>Same engine</td><td class="num">live</td></tr>
+        <tr><td>Two‑minute step test</td><td>Each knee vs target height</td><td>Right‑knee raises, per minute</td><td>Synthetic movement</td><td class="num">15</td></tr>
+        <tr><td>Balance: feet together</td><td>Ankle gap vs hip width</td><td>Seconds held, end reason</td><td>Synthetic movement</td><td class="num">incl.</td></tr>
+        <tr><td>Balance: knee lift, side leg lift</td><td>Lifted knee or ankle, stance foot</td><td>Seconds held per side</td><td>Synthetic movement</td><td class="num">incl.</td></tr>
+        <tr><td>Four‑metre gait speed</td><td>Ankles crossing two floor lines</td><td>m/s, faster of two trials</td><td>Synthetic movement</td><td class="num">10</td></tr>
+        <tr><td>Timed up and go</td><td>Stand, walk, turn, return, sit</td><td>Total s and phase times</td><td>Synthetic movement</td><td class="num">incl.</td></tr>
+      </tbody></table></div>
+    <p class="note">Whole repository: 152 Python tests and 35 interface tests pass, checked on every pull request by CI; the suite also passes on the laptop.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="lat-title">
+    <div><h2 id="lat-title">Latency per inference, log scale</h2><p>Median milliseconds for one forward pass. Lower is faster. The scale is logarithmic because the models span four orders of magnitude.</p></div>
+    <div class="legend"><span><i class="sw" style="background:var(--cpu)"></i>CPU, ExecuTorch XNNPACK</span><span><i class="sw" style="background:var(--npu)"></i>Hexagon NPU, ExecuTorch QNN</span></div>
+    <div class="chart" id="latency"></div>
+    <button class="table-toggle" type="button" id="lat-toggle" aria-expanded="false" aria-controls="lat-table">Show as table</button>
+    <div class="wrap" id="lat-table" hidden>
+      <table><thead><tr><th>Model</th><th>Runtime</th><th>Machine</th><th class="num">Median ms</th><th>Conditions</th></tr></thead><tbody id="lat-rows"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="e2e-title">
+    <div><h2 id="e2e-title">Whole pipeline on the Snapdragon laptop</h2><p>One recorded five‑times sit‑to‑stand session, 453 frames at 1728×1116, decoded, run through the pose model, the rules, and the record. Wall‑clock time for the whole clip.</p></div>
+    <div class="chart" id="e2e"></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Pose model</th><th>Where it ran</th><th class="num">Wall time</th><th class="num">Frames / s</th><th class="num">Stands</th><th class="num">Total s</th><th>Quality</th></tr></thead>
+      <tbody>
+        <tr><td>YOLO11n‑pose</td><td>Snapdragon CPU (XNNPACK)</td><td class="num">49.2 s</td><td class="num">9.2</td><td class="num">5</td><td class="num">5.62</td><td class="ok">pass</td></tr>
+        <tr><td>RTMPose‑s</td><td>Snapdragon NPU (QNN)</td><td class="num">4.0 s</td><td class="num">113</td><td class="num">5</td><td class="num">5.63</td><td class="ok">pass</td></tr>
+      </tbody></table></div>
+    <p class="note">Frames per second here include video decoding and the Python pipeline, not just the model; the RTMPose figure is bounded by decoding, not by the NPU.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="fps-title">
+    <div><h2 id="fps-title">Stands counted against frame rate, before and after the counting fix</h2><p>The same two 60 fps recordings replayed with every 2nd, 3rd, 4th, 5th and 6th frame to emulate slower cameras. The target is 5 stands on the first recording and 6 on the second, which includes the walk‑off at the end.</p></div>
+    <div class="legend"><span><i class="sw line"></i>Before, smoothing tuned at 60 fps</span><span><i class="sw line after"></i>After, frame‑rate‑aware counting</span></div>
+    <div class="multiples" id="fps"></div>
+    <p class="note">After the fix, totals at every rate stay within 0.1 s of the 60 fps result. The laptop's CPU path runs near 10 fps, which is why this mattered.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="acc-title">
+    <div><h2 id="acc-title">Does the exported model still give the same answer?</h2><p>Agreement of each ExecuTorch artefact with the PyTorch model it came from, on the same input.</p></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Model</th><th>Export</th><th>Check</th><th class="num">Result</th><th>Reads as</th></tr></thead>
+      <tbody>
+        <tr><td>YOLO11n‑pose</td><td>XNNPACK, FP32</td><td>Max abs diff of the raw output vs PyTorch</td><td class="num">2.8e‑3</td><td class="ok">identical for practical purposes</td></tr>
+        <tr><td>RTMPose‑s</td><td>ONNX → PyTorch (onnx2torch)</td><td>Max abs diff vs onnxruntime</td><td class="num">1.4e‑5</td><td class="ok">identical</td></tr>
+        <tr><td>RTMPose‑s</td><td>XNNPACK, FP32, Mac</td><td>Decoded keypoints vs PyTorch</td><td class="num">0.0 px</td><td class="ok">identical</td></tr>
+        <tr><td>RTMPose‑s</td><td>QNN HTP, FP16, laptop NPU</td><td>Decoded keypoints vs PyTorch, real crop</td><td class="num">1.21 px mean, 4.55 max</td><td class="ok">15 of 17 joints within 2 px</td></tr>
+        <tr><td>Phase MLP</td><td>XNNPACK, Mac</td><td>Max abs diff of logits, 20 windows</td><td class="num">6.7e‑6</td><td class="ok">identical</td></tr>
+        <tr><td>Phase MLP</td><td>QNN HTP, FP16, laptop NPU</td><td>Max abs diff of logits, same class</td><td class="num">3e‑3</td><td class="ok">same decision</td></tr>
+        <tr><td>Phase MLP</td><td>held‑out accuracy</td><td>Train on one recording, test on the other</td><td class="num">0.66 / 0.60</td><td>0.82 / 0.71 within 100 ms of a phase boundary; shown beside the rules, never the count</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="src-title">
+    <div><h2 id="src-title">Where each number comes from</h2></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Figure</th><th>How it was measured</th></tr></thead>
+      <tbody>
+        <tr><td>Laptop CPU latencies</td><td><code>experiments/yolo_pose_executorch.py</code> and the analysis replay on the Dell Latitude 7455, Snapdragon X Elite, x64 Python 3.12 under emulation, ExecuTorch 1.5.1</td></tr>
+        <tr><td>Laptop NPU latencies</td><td><code>qnn_executor_runner.exe</code> with warm‑up, QAIRT 2.37, SC8380XP, FP16; in‑pipeline figure from the tracker's own timer around the native stream process</td></tr>
+        <tr><td>Mac latencies</td><td>Same scripts on an Apple‑silicon MacBook, ExecuTorch XNNPACK</td></tr>
+        <tr><td>Counting tables</td><td><code>python -m secondhands.analysis replay … --every N</code> on the two team recordings; Wiki log entries of 18 October</td></tr>
+      </tbody></table></div>
+    <p class="note">Two recordings by team members, not patients. Counts were checked against the video by eye; an independent stopwatch comparison is the next step.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  const latency = [
+    {model:'YOLO11n-pose', rt:'cpu', where:'Linux x86 container', ms:34.1, cond:'640 px, 10 repeats'},
+    {model:'YOLO11n-pose', rt:'cpu', where:'MacBook, Apple silicon', ms:41.5, cond:'replay median, 640 px'},
+    {model:'YOLO11n-pose', rt:'cpu', where:'Snapdragon laptop, x64 emulated', ms:88, cond:'84–92 across runs'},
+    {model:'RTMPose-s', rt:'cpu', where:'MacBook, Apple silicon', ms:6.7, cond:'256×192, 10 repeats'},
+    {model:'RTMPose-s', rt:'npu', where:'Snapdragon NPU, native runner', ms:0.80, cond:'5 warm-up, 50 timed'},
+    {model:'RTMPose-s', rt:'npu', where:'Snapdragon NPU, inside the tracker', ms:1.6, cond:'live session, includes the pipe round trip'},
+    {model:'Phase MLP (ours)', rt:'cpu', where:'MacBook, XNNPACK', ms:0.011, cond:'180-float window'},
+    {model:'Phase MLP (ours)', rt:'npu', where:'Snapdragon NPU', ms:0.035, cond:'10 warm-up, 200 timed'},
+    {model:'Phase MLP (ours)', rt:'npu', where:'Snapdragon NPU, inside the tracker', ms:0.5, cond:'includes the pipe round trip'},
+    {model:'Gesture MLP (Qualcomm sample)', rt:'npu', where:'Snapdragon NPU', ms:1.4, cond:'the recipe’s first run, 17 Oct'}
+  ];
+  const css = getComputedStyle(document.documentElement);
+  const color = rt => rt === 'npu' ? 'var(--npu)' : 'var(--cpu)';
+  const fmt = ms => ms >= 10 ? ms.toFixed(0) : ms >= 1 ? ms.toFixed(1) : ms >= 0.1 ? ms.toFixed(2) : ms.toFixed(3);
+
+  // Latency: horizontal bars on a log axis
+  (function(){
+    const W = 960, labelW = 300, left = labelW, right = 60, rowH = 30, top = 28, bottom = 36;
+    const H = top + latency.length * rowH + bottom;
+    const min = 0.01, max = 100;
+    const x = v => left + (Math.log10(v) - Math.log10(min)) / (Math.log10(max) - Math.log10(min)) * (W - left - right);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Latency per inference for each model and runtime, log scale">`;
+    [0.01, 0.1, 1, 10, 100].forEach(t => { s += `<line class="grid" x1="${x(t)}" y1="${top-8}" x2="${x(t)}" y2="${H-bottom+4}"/><text x="${x(t)}" y="${H-bottom+20}" text-anchor="middle">${t} ms</text>`; });
+    s += `<line class="axis" x1="${left}" y1="${top-8}" x2="${left}" y2="${H-bottom+4}"/>`;
+    latency.forEach((d, i) => {
+      const y = top + i * rowH, h = rowH - 8, x1 = x(d.ms);
+      s += `<text class="lab" x="${left-12}" y="${y+h/2+4}" text-anchor="end">${d.model} · ${d.where}</text>`;
+      s += `<rect class="bar" x="${left}" y="${y}" width="${Math.max(2, x1-left)}" height="${h}" fill="${color(d.rt)}"/>`;
+      s += `<text class="val" x="${x1+8}" y="${y+h/2+4}">${fmt(d.ms)}</text>`;
+      s += `<rect class="hit" data-i="${i}" x="0" y="${y-4}" width="${W}" height="${rowH}"/>`;
+    });
+    s += `</svg><div class="tip" id="lat-tip"></div>`;
+    const host = document.getElementById('latency'); host.innerHTML = s;
+    const tip = document.getElementById('lat-tip');
+    host.querySelectorAll('.hit').forEach(r => {
+      r.addEventListener('mousemove', e => { const d = latency[+r.dataset.i]; tip.textContent = `${d.model} · ${d.where}: ${fmt(d.ms)} ms (${d.cond})`; const b = host.getBoundingClientRect(); tip.style.left = (e.clientX - b.left) + 'px'; tip.style.top = (e.clientY - b.top) + 'px'; tip.classList.add('on'); });
+      r.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    });
+    document.getElementById('lat-rows').innerHTML = latency.map(d => `<tr><td>${d.model}</td><td>${d.rt==='npu'?'QNN HTP (NPU)':'XNNPACK (CPU)'}</td><td>${d.where}</td><td class="num">${fmt(d.ms)}</td><td>${d.cond}</td></tr>`).join('');
+    const btn = document.getElementById('lat-toggle'), tbl = document.getElementById('lat-table');
+    btn.addEventListener('click', () => { const open = tbl.hidden; tbl.hidden = !open; btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Hide table' : 'Show as table'; });
+  })();
+
+  // End to end: two bars, linear seconds
+  (function(){
+    const rows = [{name:'YOLO11n-pose on the CPU', s:49.2, rt:'cpu'}, {name:'RTMPose-s on the NPU', s:4.0, rt:'npu'}];
+    const W = 960, left = 260, right = 70, rowH = 34, top = 12, bottom = 34, H = top + rows.length*rowH + bottom, max = 60;
+    const x = v => left + v / max * (W-left-right);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wall time to process one recording, CPU versus NPU">`;
+    [0,15,30,45,60].forEach(t => { s += `<line class="grid" x1="${x(t)}" y1="${top-4}" x2="${x(t)}" y2="${H-bottom+4}"/><text x="${x(t)}" y="${H-bottom+20}" text-anchor="middle">${t} s</text>`; });
+    rows.forEach((d,i) => { const y = top+i*rowH, h = rowH-10; s += `<text class="lab" x="${left-12}" y="${y+h/2+4}" text-anchor="end">${d.name}</text><rect class="bar" x="${left}" y="${y}" width="${x(d.s)-left}" height="${h}" fill="${color(d.rt)}"/><text class="val" x="${x(d.s)+8}" y="${y+h/2+4}">${d.s.toFixed(1)} s</text>`; });
+    s += '</svg>';
+    document.getElementById('e2e').innerHTML = s;
+  })();
+
+  // Frame-rate robustness: two small multiples
+  (function(){
+    const fps = [60,30,20,15,12,10];
+    const sets = [
+      {title:'Recording 1 (target 5)', before:[5,4,4,1,1,1], after:[5,5,5,5,5,5], target:5},
+      {title:'Recording 2 (target 6, includes walk-off)', before:[6,6,6,3,3,3], after:[6,6,6,6,6,6], target:6}
+    ];
+    const W = 460, H = 230, left = 44, right = 16, top = 28, bottom = 36;
+    const x = i => left + i/(fps.length-1)*(W-left-right);
+    const y = v => top + (6-v)/6*(H-top-bottom);
+    const host = document.getElementById('fps');
+    host.innerHTML = sets.map(set => {
+      let s = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${set.title}: stands counted at each frame rate, before and after the fix">`;
+      s += `<text class="lab" x="${left}" y="16">${set.title}</text>`;
+      [0,2,4,6].forEach(v => { s += `<line class="grid" x1="${left}" y1="${y(v)}" x2="${W-right}" y2="${y(v)}"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`; });
+      s += `<line class="axis" x1="${left}" y1="${y(0)}" x2="${W-right}" y2="${y(0)}"/>`;
+      fps.forEach((f,i) => { s += `<text x="${x(i)}" y="${H-bottom+20}" text-anchor="middle">${f} fps</text>`; });
+      s += `<line x1="${left}" y1="${y(set.target)}" x2="${W-right}" y2="${y(set.target)}" stroke="var(--good)" stroke-dasharray="2 4" stroke-width="1.5"/>`;
+      const path = arr => arr.map((v,i) => `${i?'L':'M'}${x(i)},${y(v)}`).join(' ');
+      s += `<path d="${path(set.before)}" fill="none" stroke="var(--before)" stroke-width="2" stroke-dasharray="6 4"/>`;
+      s += `<path d="${path(set.after)}" fill="none" stroke="var(--cpu)" stroke-width="2.5"/>`;
+      set.before.forEach((v,i) => { s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--before)"/>`; });
+      set.after.forEach((v,i) => { s += `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="var(--cpu)" stroke="var(--surface)" stroke-width="2"/>`; });
+      s += `<text class="val" x="${x(fps.length-1)}" y="${y(set.after[5])-10}" text-anchor="end">after: ${set.after[5]}</text>`;
+      s += `<text class="val" x="${x(fps.length-1)}" y="${y(set.before[5])+16}" text-anchor="end">before: ${set.before[5]}</text>`;
+      return s + '</svg></div>';
+    }).join('');
+  })();
+})();
+</script>
+
+</body>
+</html>

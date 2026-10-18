@@ -16,7 +16,7 @@ function controls(state: TrackerState): TrackerControls & { calls: string[] } {
     state, calls,
     start: () => calls.push('start'), stop: () => calls.push('stop'),
     setThresholds: () => calls.push('thresholds'), cue: () => calls.push('cue'),
-    markBaseline: () => calls.push('baseline'), note: () => calls.push('note'),
+    markBaseline: () => calls.push('baseline'), note: () => calls.push('note'), inUse: false,
   }
 }
 const started: TrackerMessage = {
@@ -85,4 +85,11 @@ test('preferences persist per browser and read-aloud uses the Web Speech API whe
   expect((speak.mock.calls[0]![0] as { text: string }).text).toBe('Sit')
   vi.unstubAllGlobals()
   localStorage.clear()
+})
+
+test('while another session holds the camera, Start is disabled and says why', () => {
+  const busy = { ...controls(initialTrackerState), inUse: true }
+  render(<HomeView controls={busy} options={options} />)
+  expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+  expect(screen.getByRole('status')).toHaveTextContent('Someone else is using the laptop camera')
 })

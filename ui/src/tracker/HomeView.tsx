@@ -73,8 +73,9 @@ export default function HomeView({ controls, options }: Props) {
           {target === null && running && <i className={state.phase === 'rising' || state.phase === 'standing' ? 'active' : ''} />}
         </div>}
       {state.error && <p className="flag bad" role="alert">{state.error}</p>}
+      {!running && controls.inUse && <p className="flag" role="status">Someone else is using the laptop camera right now. Start becomes available as soon as their session ends.</p>}
       {!running && <div className="home-actions">
-        <button type="button" className="big primary" onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
+        <button type="button" className="big primary" disabled={controls.inUse} onClick={() => start({ ...options, hands_free: handsFree })}>{state.connection === 'stopped' ? 'Start again' : 'Start'}</button>
       </div>}
     </div>
     <div className="control-bar card">

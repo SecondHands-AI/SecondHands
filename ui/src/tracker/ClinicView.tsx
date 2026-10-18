@@ -96,7 +96,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       </div>
       <div className="row">
         <div className="actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
+          <button type="button" className="primary" disabled={busy || controls.inUse} title={controls.inUse ? 'The camera is in use by another session' : undefined} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
+          {controls.inUse && !busy && <span className="pill warm">In use by someone else</span>}
           <button type="button" disabled={!running} onClick={stop}>Stop and save</button>
           {exercise === 'tug' && <button type="button" className="primary" disabled={!running || state.cueMs !== null || state.tugResult !== null} onClick={cue}>
             {state.cueMs !== null ? 'Go given' : 'Go (start cue)'}
