@@ -304,6 +304,32 @@ The repository's lockfile was inspected on 2026-10-16. Its PyTorch 2.14.1 and to
 
 A later index check on 2026-10-17 found native Windows ARM64 PyTorch 2.14.1 CPU wheels on the PyTorch package index, but no Windows ARM64 wheel for ExecuTorch 1.5.1 or OpenCV; see [the package availability table](../design/tech-stack.md#runtime-on-the-snapdragon-laptop). The Mac PyTorch extra is therefore verified only on the Mac. A supported Windows inference runtime or an x64 Python environment under emulation remains an investigation; neither path has been verified for SecondHands. Do not treat the Mac installation as proof of Windows or Qualcomm NPU support. The [Compute Track summary](../hackathon-compute.md#compute-deployment-and-verification) owns the supplied ExecuTorch baseline procedure. [SH-Q-001](../project.md#sh-q-001--model-and-runtime-selection) remains open for model and runtime selection.
 
+## Run RTMPose on the NPU in the tracker
+
+The pose backend `executorch-qnn-rtmpose` runs RTMPose-s on the Snapdragon NPU (Hexagon HTP). The ExecuTorch Python runtime cannot load the Qualcomm delegate on Windows ARM64, so the backend starts the native stream process `secondhands_qnn_stream.exe` (built by `experiments/qnn/build-stream.ps1` from `qnn_stream.cpp` on the laptop branch) as a child, hands it the `rtmpose_qnn.pte` once, and exchanges one `(1, 3, 256, 192)` float32 tensor and the two SimCC output tensors per frame over the process's standard input and output. The backend code is `src/secondhands/perception/executorch_qnn_rtmpose.py`; the SimCC decoding is `src/secondhands/perception/rtmpose_decode.py`. RTMPose is a top-down model without a person detector, so the backend crops the frame itself: the `--roi` region when one is given, else the previous frame's joints padded by 1.25 like mmpose, else the middle 60 % of the frame; after 10 frames with a mean joint score below 0.3 it returns to the default crop.
+
+The process needs the Qualcomm AI Runtime SDK libraries on `PATH` and the DSP skeleton folder in `ADSP_LIBRARY_PATH`; the backend sets both from the SDK root. The process is started with the model's folder as its working directory, because the runner resolves files relative to it. Its standard error goes to `data/qnn_stream.log`.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `SECONDHANDS_POSE_BACKEND` | Backend name for the service: `executorch-qnn-rtmpose` | `executorch-xnnpack` |
+| `SECONDHANDS_QNN_SDK` | Qualcomm AI Runtime SDK root, the folder that contains `lib\aarch64-windows-msvc` and `lib\hexagon-v73\unsigned` | `artifacts/qnn/qairt/2.37.0.250724` |
+| `SECONDHANDS_QNN_STREAM_EXE` | The native stream process; `qnn_executorch_backend.dll` must be next to it or on `PATH` | `artifacts/qnn/build-stream/secondhands_qnn_stream.exe` |
+| `SECONDHANDS_RTMPOSE_PTE` | The RTMPose-s QNN `.pte` (input `(1, 3, 256, 192)`, outputs `(1, 17, 384)` and `(1, 17, 512)`) | `artifacts/qnn/rtmpose/rtmpose_qnn.pte` |
+
+`SECONDHANDS_POSE_MODEL`, when set, overrides the `.pte` path for this backend too. On the laptop, in PowerShell from the checkout, with the paths adjusted to where the SDK, the build, and the model live:
+
+```powershell
+$env:SECONDHANDS_POSE_BACKEND = "executorch-qnn-rtmpose"
+$env:SECONDHANDS_QNN_SDK = "artifacts\qnn\qairt\2.37.0.250724"
+$env:SECONDHANDS_QNN_STREAM_EXE = "artifacts\qnn\build-stream\secondhands_qnn_stream.exe"
+$env:SECONDHANDS_RTMPOSE_PTE = "artifacts\qnn\rtmpose\rtmpose_qnn.pte"
+just recognize-pose-camera --backend executorch-qnn-rtmpose --max-frames 100
+just dev-api
+```
+
+The first command prints one JSON line per frame with `"runtime": "executorch-qnn-htp"` and `"model": "rtmpose-s"`; `inference_ms` there is the round trip through the pipes, not the forward time alone. The second starts the service for `just dev-ui`; the Clinic view's runtime badge shows the same runtime name. The same variables work with `uv run --locked --extra vision pytest -q tests/test_qnn_rtmpose.py`, whose last test runs on the NPU only when the stream process and `.pte` exist and skips otherwise. This is a procedure to test on the laptop, not a recorded result: on 2026-10-18 the `.pte` ran through `qnn_executor_runner.exe` at 0.80 ms per inference with keypoints within 1.2 px of PyTorch, and the Python backend was verified on the Mac only against a fake stream process that speaks the same protocol.
+
 ## Check a change
 
 For Python package changes, run the relevant behavior tests when present, plus:
