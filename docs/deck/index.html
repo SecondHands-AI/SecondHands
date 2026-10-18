@@ -30,32 +30,71 @@
 <div id="canvas">
 <div class="frame"><section id="biology" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
 <p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">01 · The biology</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Weight loss changes more than fat</h2>
-<div style="display:flex;align-items:center;gap:16px">
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:4px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">01</p><p style="font-size:30px;font-weight:500;line-height:1.2">GLP-1–based therapy</p></div>
-<svg aria-hidden="true" width="48" height="20" viewBox="0 0 48 20" style="flex:none"><path d="M0 10H46M38 4L46 10L38 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:4px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">02</p><p style="font-size:30px;font-weight:500;line-height:1.2">Less appetite</p></div>
-<svg aria-hidden="true" width="48" height="20" viewBox="0 0 48 20" style="flex:none"><path d="M0 10H46M38 4L46 10L38 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:4px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">03</p><p style="font-size:30px;font-weight:500;line-height:1.2">Less food</p></div>
-<svg aria-hidden="true" width="48" height="20" viewBox="0 0 48 20" style="flex:none"><path d="M0 10H46M38 4L46 10L38 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1.25;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:4px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">04</p><p style="font-size:30px;font-weight:500;line-height:1.2">Energy out exceeds energy in</p></div>
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Less food in: the body draws on fat and muscle</h2>
+<div style="display:block">
+<svg role="img" aria-label="When food intake falls, fat tissue releases fatty acids and glycerol and muscle releases amino acids. The liver turns glycerol and amino acids into glucose and fatty acids into ketones." viewBox="0 0 1664 500" width="1664" height="500" style="display:block;font-family:'IBM Plex Sans', Arial, sans-serif">
+<defs>
+<marker id="bio-ah-fat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c98a1e"/></marker>
+<marker id="bio-ah-muscle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b2473f"/></marker>
+<marker id="bio-ah-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1f5fa8"/></marker>
+</defs>
+<!-- Fat tissue -->
+<rect x="2" y="10" width="420" height="210" rx="10" fill="#fdf6e7" stroke="#e7c47a" stroke-width="2"/>
+<g stroke="#d9a441" stroke-width="2" fill="#f6d488">
+<circle cx="56" cy="78" r="30"/><circle cx="110" cy="70" r="26"/><circle cx="82" cy="126" r="30"/><circle cx="40" cy="146" r="22"/><circle cx="128" cy="124" r="22"/><circle cx="64" cy="186" r="20"/><circle cx="110" cy="174" r="24"/>
+</g>
+<g fill="#c98a1e"><circle cx="64" cy="70" r="4"/><circle cx="116" cy="64" r="4"/><circle cx="90" cy="118" r="4"/><circle cx="44" cy="140" r="3"/><circle cx="132" cy="118" r="3"/><circle cx="68" cy="180" r="3"/><circle cx="116" cy="168" r="3"/></g>
+<text x="172" y="88" font-size="34" font-weight="600" fill="#0c2340">Fat tissue</text>
+<text x="172" y="128" font-size="24" fill="#3a4a62">~75% of weight lost</text>
+<text x="172" y="162" font-size="24" fill="#5f6f86">stored triglyceride</text>
+<!-- Muscle -->
+<rect x="2" y="280" width="420" height="210" rx="10" fill="#fbeeed" stroke="#e2a7a1" stroke-width="2"/>
+<g stroke="#9c3a33" stroke-width="2" fill="#d77a70">
+<rect x="24" y="318" width="128" height="26" rx="13"/><rect x="24" y="350" width="128" height="26" rx="13"/><rect x="24" y="382" width="128" height="26" rx="13"/><rect x="24" y="414" width="128" height="26" rx="13"/><rect x="24" y="446" width="128" height="26" rx="13"/>
+</g>
+<g stroke="#f4c2bc" stroke-width="2"><path d="M50 322V340M74 322V340M98 322V340M122 322V340M50 354V372M74 354V372M98 354V372M122 354V372M50 386V404M74 386V404M98 386V404M122 386V404M50 418V436M74 418V436M98 418V436M122 418V436M50 450V468M74 450V468M98 450V468M122 450V468"/></g>
+<text x="172" y="340" font-size="34" font-weight="600" fill="#0c2340">Muscle</text>
+<text x="172" y="380" font-size="24" fill="#3a4a62">~25% lean tissue</text>
+<text x="172" y="414" font-size="24" fill="#5f6f86">includes muscle,</text>
+<text x="172" y="444" font-size="24" fill="#5f6f86">water, other tissue</text>
+<!-- Flows into the liver -->
+<path d="M424 80C540 80 600 150 668 196" fill="none" stroke="#c98a1e" stroke-width="12" stroke-linecap="round" marker-end="url(#bio-ah-fat)"/>
+<text x="470" y="64" font-size="24" font-weight="500" fill="#a06b12">fatty acids</text>
+<path d="M424 176C530 190 590 230 660 246" fill="none" stroke="#c98a1e" stroke-width="4" stroke-linecap="round" marker-end="url(#bio-ah-fat)"/>
+<text x="470" y="222" font-size="24" font-weight="500" fill="#a06b12">glycerol</text>
+<path d="M424 386C540 386 600 340 680 300" fill="none" stroke="#b2473f" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-muscle)"/>
+<text x="470" y="420" font-size="24" font-weight="500" fill="#9c3a33">amino acids</text>
+<!-- Liver -->
+<path d="M690 182C740 128 900 118 1004 140C1040 148 1036 196 1004 228C944 292 846 344 762 336C708 330 676 296 676 254C676 224 680 196 690 182Z" fill="#9b4a3c" stroke="#6e2f25" stroke-width="3"/>
+<path d="M902 134C890 190 880 250 860 330" fill="none" stroke="#6e2f25" stroke-width="2" opacity=".6"/>
+<g fill="none" stroke="#fbfcfe" stroke-width="5" stroke-linecap="round">
+<path d="M808 210A42 42 0 0 1 880 196"/><path d="M890 252A42 42 0 0 1 818 266"/>
+</g>
+<path d="M872 182L886 198L866 206Z" fill="#fbfcfe"/><path d="M826 280L812 264L832 256Z" fill="#fbfcfe"/>
+<text x="840" y="392" font-size="34" font-weight="600" fill="#0c2340" text-anchor="middle">Liver</text>
+<text x="840" y="428" font-size="24" fill="#5f6f86" text-anchor="middle">processes the released fuel</text>
+<!-- Flows out of the liver -->
+<path d="M1006 170C1090 130 1160 112 1234 112" fill="none" stroke="#1f5fa8" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-navy)"/>
+<path d="M990 250C1080 320 1160 384 1234 384" fill="none" stroke="#1f5fa8" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-navy)"/>
+<!-- Glucose -->
+<rect x="1244" y="10" width="420" height="210" rx="10" fill="#eef3f9" stroke="#1f5fa8" stroke-width="2"/>
+<g fill="none" stroke="#1f5fa8" stroke-width="4" stroke-linejoin="round"><path d="M1310 64L1352 88V136L1310 160L1268 136V88Z"/></g>
+<circle cx="1310" cy="64" r="11" fill="#eef3f9" stroke="#b2473f" stroke-width="3"/><text x="1310" y="70" font-size="16" font-weight="600" fill="#b2473f" text-anchor="middle">O</text>
+<text x="1386" y="88" font-size="34" font-weight="600" fill="#0c2340">Glucose</text>
+<text x="1386" y="128" font-size="24" fill="#3a4a62">from glycerol and</text>
+<text x="1386" y="158" font-size="24" fill="#3a4a62">amino acids</text>
+<text x="1386" y="192" font-size="22" fill="#5f6f86">not from fatty acids</text>
+<!-- Ketones and energy -->
+<rect x="1244" y="280" width="420" height="210" rx="10" fill="#eef3f9" stroke="#1f5fa8" stroke-width="2"/>
+<path d="M1322 318L1282 392H1312L1298 452L1346 370H1314Z" fill="#1f5fa8"/>
+<text x="1386" y="340" font-size="34" font-weight="600" fill="#0c2340">Ketones</text>
+<text x="1386" y="380" font-size="24" fill="#3a4a62">from fatty acids</text>
+<text x="1386" y="414" font-size="24" fill="#5f6f86">fat is also burned</text>
+<text x="1386" y="444" font-size="24" fill="#5f6f86">directly for energy</text>
+</svg>
 </div>
-<div style="display:flex;flex-direction:column;gap:12px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#5f6f86">Composition of weight lost · tirzepatide, 72 weeks</p>
-<div style="display:flex;height:112px;border:2px solid #0c2340;border-radius:6px;overflow:hidden">
-<div style="flex:75;background:#0c2340;display:flex;align-items:center;padding:0 32px"><p style="font-size:36px;font-weight:500;color:#fbfcfe">Fat mass · ~75%</p></div>
-<div style="flex:25;background:#dbe7f5;border-left:2px solid #fbfcfe;display:flex;align-items:center;padding:0 28px"><p style="font-size:32px;font-weight:500;color:#0c2340">Lean tissue · ~25%</p></div>
-</div>
-<div style="display:flex;justify-content:space-between"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">0%</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">25%</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">50%</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">75%</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">100%</p></div>
-</div>
-<div style="display:flex;align-items:center;gap:20px">
-<div style="flex:1;border-top:2px solid #0c2340;padding:18px 4px 0;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:34px;font-weight:600">Lean mass</h3><p style="font-size:24px;color:#5f6f86">Body composition · DXA, bioimpedance</p></div>
-<p style="font-size:64px;font-weight:300;color:#1f5fa8">≠</p>
-<div style="flex:1;border-top:2px solid #0c2340;padding:18px 4px 0;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:34px;font-weight:600">Strength</h3><p style="font-size:24px;color:#5f6f86">Force · handgrip, knee extension</p></div>
-<p style="font-size:64px;font-weight:300;color:#1f5fa8">≠</p>
-<div style="flex:1;border-top:4px solid #1f5fa8;padding:16px 4px 0;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:34px;font-weight:600;color:#1f5fa8">Function</h3><p style="font-size:24px;color:#3a4a62">Performance · chair stands, gait, balance</p></div>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Source: Look et al. 2025, SURMOUNT-1 DXA substudy. Lean tissue includes muscle, water and other tissue; its loss does not by itself mean weakness.</p>
+<p style="font-size:34px;font-weight:500;line-height:1.3;color:#1f5fa8">Losing muscle can affect strength and function, so measure function.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Weight-loss split: Look et al. 2025, SURMOUNT-1 DXA substudy (tirzepatide, 72 weeks). GLP-1 drugs reduce appetite; the body then draws on its own stores. Fatty acids cannot be made into glucose in humans; glycerol and most amino acids can.</p>
 </section>
 </div>
 <div class="frame"><section id="scale" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">

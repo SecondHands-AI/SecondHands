@@ -173,7 +173,6 @@ The pose model, the runtime options and the environment settings are described i
 - `experiments/`: model export (ExecuTorch, QNN) and benchmarks.
 - `tests/`: the Python test suite.
 - `docs/`: the published site.
-- `presentation/Slidev/`: the Slidev slide deck.
 - `Wiki/`: protocols, decisions, plan and sources. The project's earlier assistive-control proposal is kept in [Wiki/previous-proposal-assistive-control.md](Wiki/previous-proposal-assistive-control.md).
 
 ## Sources
