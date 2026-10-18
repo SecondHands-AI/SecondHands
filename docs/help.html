@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Help · MotionVitals AI</title>
+<meta name="description" content="How to run the eight MotionVitals movement tests: camera placement, hands-free start and stop, the Home and Clinic views, quality flags, troubleshooting and privacy.">
+<link rel="icon" href="deck/motionvitals-mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="top">
+    <a class="brand" href="index.html"><img src="deck/motionvitals-mark.svg" alt="">MotionVitals <span>AI</span></a>
+    <div class="links"><a href="index.html">Home</a><a href="help.html" aria-current="page">Help</a><a href="reference.html">Docs</a><a href="about.html">About</a></div>
+  </nav>
+
+  <header class="intro">
+    <p class="eyebrow">Help · for testers and clinicians</p>
+    <h1>Running a test, <em>step by step</em></h1>
+    <p class="lede">Everything you need to set up the camera, start and stop a test without touching the laptop, read the results, and fix the common problems. No technical knowledge needed.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Contents">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#before">Before you start</a></li>
+        <li><a href="#views">Home and Clinic views</a></li>
+        <li><a href="#handsfree">Hands-free start and stop</a></li>
+        <li><a href="#tests">The eight tests</a></li>
+        <li><a href="#clinic">Clinic tools</a></li>
+        <li><a href="#flags">What the flags mean</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </aside>
+
+    <main>
+      <section class="doc" id="before">
+        <h2>Before you start</h2>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><h3>Whole body in view</h3><p>Head to feet, with a little space all round. The camera finds 17 points on the body; it needs the hips, knees and ankles.</p></div>
+          <div class="step"><div class="n">2</div><h3>Good, even light</h3><p>Light the person from the front. Avoid a bright window behind them, which turns them into a silhouette.</p></div>
+          <div class="step"><div class="n">3</div><h3>One person in frame</h3><p>Ask helpers and onlookers to step out of view. The app follows the largest, most central person.</p></div>
+          <div class="step"><div class="n">4</div><h3>Right camera angle</h3><p>Front view for chair, step and balance tests. Side view for the two walking tests.</p></div>
+        </div>
+        <div class="note warm"><p><b>Safety first.</b> These are clinical movement tests. Have a stable chair without wheels, clear the floor, and stay close to anyone at risk of falling. If the person feels dizzy or unsteady, stop and let them sit down.</p></div>
+      </section>
+
+      <section class="doc" id="views">
+        <h2>Home and Clinic views</h2>
+        <p>Open the tracker and use the <b>Home</b> / <b>Clinic</b> switch at the top. Both views show the same session.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Home view: for the person doing the test</h3>
+            <ul>
+              <li>One instruction at a time in large type ("Stand up", "Sit down", "Hold still").</li>
+              <li>A small moving figure shows the movement.</li>
+              <li>Progress as dots (stands) or a bar (timed tests), no numbers.</li>
+              <li>Buttons: <b>Bigger text</b>, <b>Read aloud</b>, <b>More contrast</b>, and <b>Hands-free start</b> (on by default).</li>
+              <li><b>I need a break</b> and <b>Stop for today</b> both stop the test and save it.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Clinic view: for the clinician</h3>
+            <ul>
+              <li>Choose the <b>participant</b> (a role label such as <code>P&#8209;A</code>, never a name), the <b>protocol</b> (the test) and the <b>camera</b>.</li>
+              <li>See the live skeleton, counts and times, each repetition in a table, and any flags.</li>
+              <li>Adjust thresholds and the walking course, enter a stopwatch time, add a note, mark a baseline, and browse stored sessions.</li>
+            </ul>
+          </div>
+        </div>
+        <h3>Picking a test and a camera</h3>
+        <ol>
+          <li>Switch to <b>Clinic</b>.</li>
+          <li>Type the participant's role label.</li>
+          <li>Choose the test from <b>Protocol</b>. The list shows the eight tests below.</li>
+          <li>Choose the <b>Camera</b>. Names come from the laptop ("Front camera (built-in)", or a USB webcam's name).</li>
+          <li>Press <b>Start</b> here, or switch to <b>Home</b> and start from there (Home is where hands-free start works).</li>
+        </ol>
+        <p>Your choice of test and camera carries over to the Home view.</p>
+      </section>
+
+      <section class="doc" id="handsfree">
+        <h2>Hands-free start and stop</h2>
+        <p>A person testing alone cannot press Start and already be sitting in the chair. With <b>Hands-free start</b> switched on in the Home view, they can start and stop with their arms.</p>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><h3>Press Start, get in position</h3><p>The camera runs but nothing is counted yet. The screen says "Raise your hand".</p></div>
+          <div class="step"><div class="n">2</div><h3>Raise one hand</h3><p>Hold one hand above your head for about a second (0.8 s).</p></div>
+          <div class="step"><div class="n">3</div><h3>Countdown</h3><p>"Three, Two, One". Lower your hand and get ready. The test begins after the countdown; the raised arm never counts.</p></div>
+          <div class="step"><div class="n">4</div><h3>To stop: both hands up</h3><p>Hold both hands above your head for 1.5 seconds. The test stops and is saved, just like the Stop button.</p></div>
+        </div>
+        <p class="muted">Raising both hands never starts a test, and none of the tests asks you to raise both hands, so the two signals cannot be confused.</p>
+      </section>
+
+      <section class="doc" id="tests">
+        <h2>The eight tests</h2>
+        <p>The Home view tells the person what to do at every moment. These cards are for the person setting up.</p>
+        <div class="tests">
+          <article class="test">
+            <h3>Five times sit to stand</h3><p class="id">5xsts</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, chair facing the camera, whole body and chair in frame.</dd>
+              <dt>Do</dt><dd>Arms crossed on the chest. Stand all the way up, then sit all the way down, five times.</dd>
+              <dt>Result</dt><dd>Time from first leaving the seat to the fifth full stand. Longer than 15 s is flagged.</dd>
+              <dt>Ends</dt><dd>On its own once the fifth stand is done and the person is back on the seat.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>30-second chair stand</h3><p class="id">cs-30</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, as for the five-times test.</dd>
+              <dt>Do</dt><dd>Stand up fully and sit down, as many times as is safe, for 30 seconds.</dd>
+              <dt>Result</dt><dd>The number of full stands within 30 seconds.</dd>
+              <dt>Ends</dt><dd>Press Stop (or both hands up) when the time is over.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Two-minute step test</h3><p class="id">step-2min</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, standing, whole body in view.</dd>
+              <dt>Do</dt><dd>Stand still for a moment so the camera can measure you, then march in place, starting with the right leg, lifting each knee to the marker (halfway between knee and hip).</dd>
+              <dt>Result</dt><dd>The number of right-knee raises that reach the target in 2 minutes. Rests are allowed; the clock keeps going.</dd>
+              <dt>Ends</dt><dd>On its own when the two minutes are up.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Side-by-side stance</h3><p class="id">balance-sbs</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, standing, feet clearly visible.</dd>
+              <dt>Do</dt><dd>Feet together, side by side. Stand as still as you can.</dd>
+              <dt>Result</dt><dd>Hold time, up to 10 seconds.</dd>
+              <dt>Ends</dt><dd>At 10 seconds, or when a foot moves.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Forward knee-lift balance</h3><p class="id">balance-knee-lift</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, standing.</dd>
+              <dt>Do</dt><dd>Lift the right knee so the foot leaves the floor and balance on the left leg; then the left knee.</dd>
+              <dt>Result</dt><dd>Hold time per side, up to 5 seconds each. A hold ends when the foot touches down or the standing foot steps.</dd>
+              <dt>Ends</dt><dd>When both sides are done.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Side leg-lift balance</h3><p class="id">balance-side-leg</p>
+            <dl>
+              <dt>Camera</dt><dd>Front view, standing, feet together and heels touching.</dd>
+              <dt>Do</dt><dd>Lift the right leg a little out to the side, just clearing the floor; then the left.</dd>
+              <dt>Result</dt><dd>Hold time per side, up to 5 seconds each.</dd>
+              <dt>Ends</dt><dd>When both sides are done.</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Four-metre gait speed</h3><p class="id">gait-4m</p>
+            <dl>
+              <dt>Camera</dt><dd><b>Side view</b>: the person walks across the frame, left to right. Mark a start and a finish line on the floor 4 metres apart and make sure both are in frame.</dd>
+              <dt>Do</dt><dd>Stand with both feet at the start line. Walk at a normal pace until past the finish line. Walk back and do it a second time.</dd>
+              <dt>Result</dt><dd>Two timed walks; the faster one is kept, as walking speed in metres per second. 0.8 m/s or slower is flagged.</dd>
+              <dt>Set-up</dt><dd>In the Clinic view, set the course lines to where the floor marks appear in the picture (see <a href="#trouble-walking">walking tests</a>).</dd>
+            </dl>
+          </article>
+          <article class="test">
+            <h3>Timed up and go</h3><p class="id">tug</p>
+            <dl>
+              <dt>Camera</dt><dd><b>Side view</b> of the chair and a marker 3 metres away, both in frame.</dd>
+              <dt>Do</dt><dd>Sit back in the chair. On "Go": stand up, walk to the marker, turn, walk back and sit down.</dd>
+              <dt>Clinician</dt><dd>Press <b>Go (start cue)</b> in the Clinic view as you say "Go". Without it the clock starts at the first movement and the result is flagged.</dd>
+              <dt>Result</dt><dd>Total time from "Go" to sitting back down, with the time of each part. 12 seconds or longer is flagged.</dd>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc" id="clinic">
+        <h2>Clinic tools</h2>
+        <h3>One person at a time</h3>
+        <p>The laptop has one camera, so only one test can run at a time, from any browser. While someone else is testing, Start is disabled: the Home view says "Someone else is using the laptop camera right now" and the Clinic view shows <b>In use by someone else</b>. Start comes back as soon as their session ends. If you press Start at the wrong moment you will see "Camera busy: another session is running."</p>
+        <h3>Saving a movement trace</h3>
+        <p>Tick <b>Save movement trace (joints only, no video)</b> before pressing Start. The laptop then saves the 17 body points of every frame to a file, for checking the results later and for training. No pictures are saved.</p>
+        <h3>Entering a stopwatch time</h3>
+        <p>To check the app against a stopwatch, time the test by hand. After the test stops, type the time in seconds under <b>Reference time</b> and press <b>Save reference</b>. The app shows its own time and the difference, and keeps both with the session.</p>
+        <h3>Baseline and notes</h3>
+        <p><b>Mark last session as baseline</b> makes the session you just finished the reference for this participant and test; later sessions show the change against it. <b>Clinician note</b> attaches free text (for example "chair with arms, adapted reps") to the last session.</p>
+        <h3>Stored sessions</h3>
+        <p>The list at the bottom of the Clinic view shows saved sessions with their quality, and lets you export a session as a file or mark it as the baseline.</p>
+      </section>
+
+      <section class="doc" id="flags">
+        <h2>What the flags mean</h2>
+        <p>Every result gets a quality: <span class="pill">pass</span> the body was tracked throughout; <span class="pill warm">review</span> tracking was patchy or lost for more than a second, so check the result; <span class="pill warm">invalid</span> too little of the movement was seen to trust it. Flags explain why.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Flag</th><th>In plain words</th></tr></thead>
+          <tbody>
+            <tr><td><code>tracking_review</code>, <code>tracking_invalid</code></td><td>The camera lost the hips, knees or ankles for part of the movement.</td></tr>
+            <tr><td><code>slow_rise</code></td><td>A stand took longer than 2 seconds.</td></tr>
+            <tr><td><code>trunk_lean</code></td><td>The person leaned forward a lot (over 35°) to stand.</td></tr>
+            <tr><td><code>incomplete</code></td><td>The test did not finish (for example fewer than five stands).</td></tr>
+            <tr><td><code>above_threshold</code></td><td>Five-times sit to stand took longer than 15 seconds.</td></tr>
+            <tr><td><code>below_reference</code></td><td>Walking speed was 0.8 m/s or slower.</td></tr>
+            <tr><td><code>above_reference</code></td><td>Timed up and go took 12 seconds or longer.</td></tr>
+            <tr><td><code>single_trial</code></td><td>Only one of the two walks was valid.</td></tr>
+            <tr><td><code>cue_missing</code></td><td>Nobody pressed "Go"; the timed up and go was timed from the first movement.</td></tr>
+            <tr><td><code>turn_not_detected</code>, <code>turn_before_marker</code></td><td>The turn was not seen, or happened before the 3-metre marker.</td></tr>
+            <tr><td><code>direction_unconfirmed</code></td><td>In a front view, the camera could not confirm the walking direction.</td></tr>
+            <tr><td><code>foot_down</code>, <code>step</code></td><td>A balance hold ended because the lifted foot came down, or the standing foot moved.</td></tr>
+            <tr><td><code>no_alternation</code>, <code>before_start</code>, <code>after_window</code></td><td>Step test: two right steps in a row, or a step outside the two minutes (not counted).</td></tr>
+          </tbody>
+        </table></div>
+        <p>A "shallow attempt" is a stand that did not come all the way up; it is shown but not counted. Flags and reference values are prompts for the clinician, not diagnoses.</p>
+      </section>
+
+      <section class="doc" id="trouble">
+        <h2>Troubleshooting</h2>
+        <details open>
+          <summary>"We cannot see you" / no person detected</summary>
+          <p>Move back until the whole body, head to feet, is in the picture. Turn on more light or close the blind behind the person. Ask anyone else in view to step aside. Loose dark clothing against a dark background is harder to see.</p>
+        </details>
+        <details>
+          <summary>"Camera busy" or Start is greyed out</summary>
+          <p>Someone else is running a test. Wait for them to finish; Start becomes available on its own. Only one test runs at a time on the laptop.</p>
+        </details>
+        <details>
+          <summary>"Cannot start the tracker"</summary>
+          <p>Pick a different camera in the Clinic view, check that no other program is using the camera, and try again. If it keeps happening, ask the person who runs the laptop to check the service.</p>
+        </details>
+        <details>
+          <summary>The picture or counting feels slow</summary>
+          <p>Untick <b>Stream service frames (slower)</b> in the Clinic view; sending pictures to the browser costs time. Close other programs on the laptop. The badge next to the buttons shows where the pose model runs and how long each frame takes: <code>executorch-qnn-htp</code> means the Snapdragon NPU, <code>executorch-xnnpack</code> means the regular processor, which is slower.</p>
+        </details>
+        <details id="trouble-walking">
+          <summary>Walking tests do not start or finish</summary>
+          <p>The four-metre walk and the timed up and go need a <b>side view</b>, with the person walking across the picture. In the Clinic view, under <b>Thresholds</b>, open <b>Course lines</b>: keep the camera axis on <b>x · side view</b>, move the start and finish sliders to where the floor marks appear in the picture (0 is the left edge, 1 the right edge), and enter the measured distance in metres (4.00 for gait speed, 3 for the timed up and go). The person must start behind the start line, and both lines must be in view.</p>
+        </details>
+        <details>
+          <summary>"Connection failed" or "Connection to the service was lost"</summary>
+          <p>The service on the laptop is not running or restarted. Ask the person who runs the laptop to start it, then reload the page.</p>
+        </details>
+        <details>
+          <summary>"Phase classifier not loaded; the rules run alone"</summary>
+          <p>An optional research model did not load. Nothing is wrong with the test: counts and times come from the rules either way.</p>
+        </details>
+      </section>
+
+      <section class="doc" id="privacy">
+        <h2>Privacy</h2>
+        <ul>
+          <li><b>No video is stored.</b> Camera frames are processed in memory on the laptop and discarded. Nothing is sent to the cloud.</li>
+          <li><b>No names.</b> Participants are stored by role label only, such as <code>P&#8209;A</code>.</li>
+          <li><b>What is saved:</b> the result (counts, times, flags, quality), the settings used, an optional note and stopwatch time, and, only if you tick it, a movement trace of 17 body points per frame.</li>
+          <li>Exported files say <code>contains_video: false</code>.</li>
+        </ul>
+      </section>
+
+      <section class="doc" id="faq">
+        <h2>Questions</h2>
+        <details><summary>Is this a medical device?</summary><p>No. MotionVitals AI is a research prototype built at a hackathon. Results support a clinician's judgement; they do not replace it.</p></details>
+        <details><summary>Can I try it without the laptop?</summary><p>Yes. <a href="app/index.html#home">The browser version</a> runs the real app and engine, replaying all eight tests from simulated movement. Nothing is saved there.</p></details>
+        <details><summary>Does it hear me say "Go"?</summary><p>No. No audio is captured. For the timed up and go, the clinician presses <b>Go (start cue)</b>.</p></details>
+        <details><summary>Why does the five-times test stop by itself?</summary><p>Once the fifth stand is counted, the app waits for the person to sit back down so the last sit is in the record, then stops and saves.</p></details>
+        <details><summary>Can I change how strict the counting is?</summary><p>Yes, in the Clinic view under <b>Thresholds</b>. Changing them during a test restarts the count from zero.</p></details>
+        <details><summary>Where can developers find more?</summary><p>See the <a href="reference.html">code reference</a>.</p></details>
+      </section>
+    </main>
+  </div>
+
+  <footer class="bottom">
+    <span>MotionVitals AI · a research prototype, not a medical device.</span>
+    <span><a href="reference.html">Docs</a> · <a href="about.html">About</a> · <a href="index.html">Home</a></span>
+  </footer>
+</div>
+</body>
+</html>
