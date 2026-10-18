@@ -319,7 +319,16 @@ def test_start_rejects_bad_labels_and_protocols(client):
     assert (
         protocols["5xsts"]["target_reps"] == 5 and "seated_drop" in protocols["5xsts"]["thresholds"]
     )
-    assert "down_deg" in protocols["squat"]["thresholds"]
+    assert list(protocols) == [
+        "5xsts",
+        "cs-30",
+        "step-2min",
+        "balance-sbs",
+        "balance-knee-lift",
+        "balance-side-leg",
+        "gait-4m",
+        "tug",
+    ]  # only the clinical lead's tests; squat is not offered
     assert protocols["5xsts"]["course"] is None
     assert protocols["gait-4m"]["course"]["metres"] == 4.0
     assert protocols["tug"]["course"]["metres"] == 3.0

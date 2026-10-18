@@ -91,6 +91,18 @@ PREVIEW_WIDTH = 480
 PHASE_CLASSIFIER_ENV = "SECONDHANDS_PHASE_CLASSIFIER"
 PHASE_BACKEND_ENV = "SECONDHANDS_PHASE_CLASSIFIER_BACKEND"
 CLASSIFIER_PROTOCOLS = frozenset({"5xsts", "cs-30"})
+# The tests the clinical lead specified, in the order the UI offers them. Other engine
+# protocols (the squat counter) stay startable by id for development but are not listed.
+CLINICAL_PROTOCOLS = (
+    "5xsts",
+    "cs-30",
+    "step-2min",
+    "balance-sbs",
+    "balance-knee-lift",
+    "balance-side-leg",
+    "gait-4m",
+    "tug",
+)
 CLASSIFIER_INTERVAL_MS = 200  # at most about 5 Hz
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
     origin.strip()
@@ -742,7 +754,7 @@ def register_tracker(
 
     @app.get("/api/protocols")
     def protocols():
-        return [protocol_description(protocol) for protocol in PROTOCOLS.values()]
+        return [protocol_description(PROTOCOLS[pid]) for pid in CLINICAL_PROTOCOLS]
 
     @app.get("/api/tracker/status")
     def tracker_status():
