@@ -54,7 +54,11 @@ DEFAULT_POSE_BACKEND = "executorch-xnnpack"
 POSE_INTERVAL_MS = 66  # about 15 Hz
 PREVIEW_INTERVAL_MS = 200  # about 5 Hz when the UI asks for frames
 PREVIEW_WIDTH = 480
-ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
+    origin.strip()
+    for origin in os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+}  # extra browser origins, e.g. the tailnet-only `tailscale serve` address
 
 
 class VideoFileSource:

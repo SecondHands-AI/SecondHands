@@ -1,3 +1,5 @@
+import os
+
 """Loopback-only exploration API with explicit camera ownership and bounded work."""
 
 import asyncio
@@ -13,7 +15,11 @@ from .backend import CameraBackend
 from .session import DashboardSession
 from .tracker import PoseCameraBackend, register_tracker
 
-ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
+    origin.strip()
+    for origin in os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+}  # extra browser origins, e.g. the tailnet-only `tailscale serve` address
 
 
 def create_app(

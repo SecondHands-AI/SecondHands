@@ -7,10 +7,12 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'SECONDHANDS_')
   const apiPort = Number(env.SECONDHANDS_API_PORT) || 8765
+  // Extra host names the dev server answers to, e.g. the tailnet-only `tailscale serve` name.
+  const allowedHosts = (env.SECONDHANDS_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)
   return {
     plugins: [react()],
     server: {
-      host: '127.0.0.1', port: 5173, strictPort: true,
+      host: '127.0.0.1', port: 5173, strictPort: true, allowedHosts,
       proxy: { '/api': { target: `http://127.0.0.1:${apiPort}`, ws: true } },
     },
   }
