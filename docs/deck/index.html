@@ -42,6 +42,12 @@
   .frame.on > section { animation: fadein .35s ease; }
   @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
+  .frame div { min-width: 0; }
+  .frame div:not([style*="display"]) { display: flex; flex-direction: column; }
+  .frame div[style*="display:flex"] { flex-direction: row; }
+  .frame.on > section { animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
 </style>
 </head>
 <body>
@@ -69,8 +75,19 @@
 <p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">A working research prototype · not a medical device · not yet clinically validated</p>
 </section>
 </div>
+<div class="frame"><section id="scale" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">01 · The opportunity</p>
+<h2 style="font-size:64px;font-weight:500;line-height:1.15;letter-spacing:-1px">As more people take these drugs, doctors and drug makers need to measure function, not just weight</h2>
+<div style="display:flex;gap:48px">
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">$66B</p><p style="font-size:30px;font-weight:500">obesity-medicine sales, 2025</p></div>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">11%</p><p style="font-size:30px;font-weight:500">of US adults on a GLP-1 for weight loss</p></div>
+<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:26px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px;color:#1f5fa8">2026</p><p style="font-size:30px;font-weight:500">ADA standards: consider assessing strength and function</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Sources: IQVIA, March 2026 (global, list prices; the medicine market, not our software market) · Gallup, 2026 · ADA Standards of Care in Overweight and Obesity, 2026.</p>
+</section>
+</div>
 <div class="frame"><section id="biology" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">01 · The biology</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">02 · The biology</p>
 <h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Weight loss changes more than fat</h2>
 <div style="display:flex;gap:12px;align-items:flex-start">
 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
@@ -116,17 +133,6 @@
 </div>
 <p style="font-size:28px;line-height:1.4;color:#3a4a62">Losing lean tissue does not automatically mean losing strength or function. <b style="color:#0c2340">That is why function has to be measured.</b></p>
 <p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Source: Look et al. 2025, SURMOUNT-1 body-composition substudy (tirzepatide, 72 weeks). Lean tissue includes muscle, water and other tissue.</p>
-</section>
-</div>
-<div class="frame"><section id="scale" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">02 · The opportunity</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.15;letter-spacing:-1px">As more people take these drugs, doctors and drug makers need to measure function, not just weight</h2>
-<div style="display:flex;gap:48px">
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">$66B</p><p style="font-size:30px;font-weight:500">obesity-medicine sales, 2025</p></div>
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">11%</p><p style="font-size:30px;font-weight:500">of US adults on a GLP-1 for weight loss</p></div>
-<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:26px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px;color:#1f5fa8">2026</p><p style="font-size:30px;font-weight:500">ADA standards: consider assessing strength and function</p></div>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Sources: IQVIA, March 2026 (global, list prices; the medicine market, not our software market) · Gallup, 2026 · ADA Standards of Care in Overweight and Obesity, 2026.</p>
 </section>
 </div>
 <div class="frame"><section id="assessments" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
