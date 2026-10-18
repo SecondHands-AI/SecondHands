@@ -5,6 +5,7 @@ import { useTrackerSession } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
 import './tracker.css'
 import BrandLogo from '../shared/BrandLogo'
+import HardwareGauge from '../shared/HardwareGauge'
 import { REPLAY } from '../replay'
 
 type Mode = 'home' | 'clinic'
@@ -47,5 +48,6 @@ export default function TrackerApp() {
         ? <HomeView controls={controls} options={options} />
         : <ClinicView controls={controls} options={options} setOptions={setOptions} protocols={protocols} />}
     </div>
+    {!REPLAY && <HardwareGauge />}
   </div>
 }
