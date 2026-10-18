@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS sessions (
     summary TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '',
     reference_ms INTEGER,
-    trace_file TEXT
+    trace_file TEXT,
+    review_status TEXT,
+    review_note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS rep_events (
     id INTEGER PRIMARY KEY,
@@ -103,7 +105,12 @@ class SessionStore:
             connection.executescript(SCHEMA)
             # Databases made before these columns existed gain them in place.
             columns = {row["name"] for row in connection.execute("PRAGMA table_info(sessions)")}
-            for name, kind in (("reference_ms", "INTEGER"), ("trace_file", "TEXT")):
+            for name, kind in (
+                ("reference_ms", "INTEGER"),
+                ("trace_file", "TEXT"),
+                ("review_status", "TEXT"),
+                ("review_note", "TEXT NOT NULL DEFAULT ''"),
+            ):
                 if name not in columns:
                     connection.execute(f"ALTER TABLE sessions ADD COLUMN {name} {kind}")
             connection.commit()
@@ -258,6 +265,19 @@ class SessionStore:
                 connection.execute(f"DELETE FROM sessions WHERE id IN ({marks})", found)
         return [_row(row) for row in rows]
 
+    def set_review(self, session_id: str, status: str | None, note: str = "") -> bool:
+        """A reviewer's decision on a session: accepted, rejected or needs_review (None clears)."""
+        if status not in (None, "accepted", "rejected", "needs_review"):
+            raise ValueError("Review status must be accepted, rejected or needs_review")
+        if not isinstance(note, str) or len(note) > 2000:
+            raise ValueError("Review note must be a string of at most 2000 characters")
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE sessions SET review_status = ?, review_note = ? WHERE id = ?",
+                (status, note, session_id),
+            )
+        return cursor.rowcount > 0
+
     def set_note(self, session_id: str, note: str) -> bool:
         if not isinstance(note, str) or len(note) > 4000:
             raise ValueError("Note must be a string of at most 4000 characters")
@@ -275,6 +295,7 @@ class SessionStore:
                 SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
                        s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
                        s.model, s.median_inference_ms, s.note, s.reference_ms, s.trace_file,
+                       s.review_status, s.review_note,
                        json_extract(s.summary, '$.classifier_agreement') AS classifier_agreement,
                        EXISTS (SELECT 1 FROM baselines b WHERE b.session_id = s.id) AS is_baseline
                 FROM sessions s JOIN participants p ON p.id = s.participant_id
@@ -292,7 +313,7 @@ class SessionStore:
                 SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
                        s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
                        s.model, s.median_inference_ms, s.note, s.reference_ms, s.trace_file,
-                       s.summary
+                       s.review_status, s.review_note, s.summary
                 FROM sessions s JOIN participants p ON p.id = s.participant_id
                 ORDER BY s.started_at DESC, s.rowid DESC LIMIT ?
                 """,
@@ -452,6 +473,10 @@ class SessionStore:
                 else None
             ),
             "trace_file": record.get("trace_file"),
+            "review_status": record.get("review_status"),
+            "review_note": record.get("review_note") or "",
+            "frames": summary.get("frames"),
+            "frames_with_person": summary.get("frames_with_person"),
             "source": summary.get("source", "rules"),
             "contains_video": False,
         }
