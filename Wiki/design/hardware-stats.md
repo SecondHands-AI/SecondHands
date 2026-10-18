@@ -41,7 +41,7 @@ sampler.ps1 --JSON lines--> server.mjs --WebSocket /stats--> hwstats.js + stats.
 | `index.html` | Demonstration page that includes the two scripts and prints the latest sample |
 | `stats.min.js` | mrdoob's stats.js 0.17.0, MIT licence, copied from its npm package |
 
-Each message is one JSON object: `{"t":1792315778735,"cpu":0.6,"mem":37.2,"gpu":0,"npu":0}`. `t` is the sample time in Unix milliseconds; the four values are percentages with one decimal. A value is `null` if its adapter has no engine instances at that moment. The panels use `Stats.Panel` directly, one per value with a 0 to 100 scale, rather than the cycling `Stats` box. `package.json` lists `ws` and `stats.js`; `node_modules` is not committed.
+Each message is one JSON object: `{"t":1792315778735,"cpu":0.6,"mem":37.2,"gpu":0,"npu":0}`. `t` is the sample time in Unix milliseconds; the four values are percentages with one decimal. A value is `null` if its adapter has no engine instances at that moment. The panels use `Stats.Panel` directly, one per value with a 0 to 100 scale, rather than the cycling `Stats` box. `hwstats.js` redraws each panel's label row as `CPU 12%`, because `Stats.Panel` always labels a value with its observed range, as in `12 CPU (0-30)`. The optional `data-scale` attribute on the script tag sets the panel size, 2 by default: each panel is then 160 by 96 pixels with 18-pixel text. To keep the text sharp, `hwstats.js` raises `window.devicePixelRatio` by that factor only while it creates the panels, then restores it. `package.json` lists `ws` and `stats.js`; `node_modules` is not committed.
 
 Any other page loads both scripts from the stats server, so each script has one copy, in the laptop repository:
 
