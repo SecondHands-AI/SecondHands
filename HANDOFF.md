@@ -97,7 +97,7 @@ The laptop runs Windows 11 ARM64. Use the steps in [the team workflow](Wiki/runb
 2. Install the **x64** build of Python 3.12, uv, Bun, Git, and just. Tier 0 runs under x64 emulation because ExecuTorch and OpenCV have no Windows ARM64 wheels; PyTorch does, but the emulated process is the one where every package exists.
 3. Clone `https://github.com/SecondHands-AI/SecondHands` to the agreed path (proposed `C:\sh\SecondHands`), then `uv sync --locked --extra vision --extra dashboard` and `bun install --cwd ui --frozen-lockfile`.
 4. Run `just smoke-yolo-pose-executorch` first; it proves ExecuTorch on the device and writes the `.pte`.
-5. Run `just dev-api` and `just dev-ui` in two sessions. Ports: 8765 for the API and 5173 for the UI. The depth bridge viewer also uses 8765; do not run both until SH-T-059 makes the API port configurable. Jacqueline's preview server uses 4317.
+5. Run `just dev-api` and `just dev-ui` in two sessions. Ports: 8765 for the API and 5173 for the UI. The depth bridge viewer also uses 8765; set `SECONDHANDS_API_PORT` for both `just dev-api` and `just dev-ui` to move the API (SH-T-059). Jacqueline's preview server uses 4317.
 6. From your own computer, forward the ports and open the dashboard: `ssh -L 5173:127.0.0.1:5173 -L 8765:127.0.0.1:8765 <windows-account>@qcworkshop27.tail2122cc.ts.net`, then `http://localhost:5173`.
 7. Record frames per second, latency, memory, and the exact versions on [the experiments page](Wiki/experiments-before-saturday.md); that is SH-T-051.
 

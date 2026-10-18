@@ -1,8 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import RecognitionDashboard from './dashboard/RecognitionDashboard'
+import TrackerApp from './tracker/TrackerApp'
 import './style.css'
 
+// Two screens, one bundle: `/tracker` is the Home and Clinic views of the movement tracker;
+// everything else is the recognition dashboard.
+const tracker = location.pathname.startsWith('/tracker')
+
 createRoot(document.getElementById('app')!).render(
-  <StrictMode><RecognitionDashboard /></StrictMode>,
+  <StrictMode>{tracker ? <TrackerApp /> : <RecognitionDashboard />}</StrictMode>,
 )
