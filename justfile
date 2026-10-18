@@ -36,6 +36,17 @@ setup-ui:
 dev-ui:
     bun run --cwd ui dev
 
+# Serve docs/ at http://127.0.0.1:8000/, stopping whatever already listens on port 8000.
+[unix]
+serve-docs:
+    @lsof -ti tcp:8000 -sTCP:LISTEN | xargs kill 2>/dev/null || true
+    npx --yes serve -l tcp://127.0.0.1:8000 docs
+
+[windows]
+serve-docs:
+    netstat -ano | Select-String ':8000\s.*LISTENING' | ForEach-Object { ($_.Line.Trim() -split '\s+')[-1] } | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
+    npx.cmd --yes serve -l tcp://127.0.0.1:8000 docs
+
 # Install MediaPipe dependencies alongside the Mac PyTorch environment.
 setup-vision:
     uv sync --locked --extra pytorch --extra vision
