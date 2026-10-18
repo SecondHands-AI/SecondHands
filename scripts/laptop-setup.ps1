@@ -36,6 +36,9 @@ Branch to check out. Default main.
 .PARAMETER Initials
 Folder name under <Root>\runs for this person's results.
 
+.PARAMETER StdlibVenv
+Create .venv with python -m venv before uv sync (automatic in SSH sessions).
+
 .PARAMETER SkipInstall
 Do not install any tool; fail if one is missing.
 
@@ -60,6 +63,10 @@ powershell -ExecutionPolicy Bypass -File scripts\laptop-setup.ps1 -Root C:\sh -I
 #>
 [CmdletBinding()]
 param(
+    # Create the checkout's .venv with the interpreter's own venv module before uv sync.
+    # Needed in SSH sessions, where uv's venv launcher cannot start (Windows error 448 on
+    # uv's junction directory). Automatic when SSH_CONNECTION is set.
+    [switch]$StdlibVenv,
     [string]$Root = "C:\sh",
     [string]$RepoUrl = "https://github.com/SecondHands-AI/SecondHands.git",
     [string]$Branch = "main",
@@ -274,6 +281,24 @@ function Install-Tools {
             Save-UserPath (Split-Path (Get-Command bun).Source)
         }
     }
+
+    # ExecuTorch's Windows wheel ships no flatc; XNNPACK lowering shells out to it and
+    # honours FLATC_EXECUTABLE. 24.3.25 is the version the Linux and macOS wheels bundle.
+    $flatcDir = Join-Path $ToolsDir "flatc"
+    $flatcExe = Join-Path $flatcDir "flatc.exe"
+    if (-not (Test-Path $flatcExe)) {
+        if ($SkipInstall) { throw "flatc is missing and -SkipInstall was given." }
+        $dir = Install-Zip -Name "flatc" -Url "https://github.com/google/flatbuffers/releases/download/v24.3.25/Windows.flatc.binary.zip" -ExeName "flatc.exe"
+        $flatcExe = Join-Path $dir "flatc.exe"
+    }
+    $env:FLATC_EXECUTABLE = $flatcExe
+    if (-not $DryRun) {
+        $tools.flatc = [string](& $flatcExe --version)
+        if (-not $NoPersist) {
+            [Environment]::SetEnvironmentVariable("FLATC_EXECUTABLE", $flatcExe, "User")
+            Write-Step "Set user environment variable FLATC_EXECUTABLE=$flatcExe"
+        }
+    }
     return $tools
 }
 
@@ -309,6 +334,20 @@ try {
 
     $Summary.steps.tools = Install-Tools
     $Summary.steps.checkout = Sync-Checkout
+
+    if (($StdlibVenv -or $env:SSH_CONNECTION) -and -not $DryRun) {
+        $venvPy = Join-Path $Checkout ".venv\Scripts\python.exe"
+        $launcherOk = $false
+        if (Test-Path $venvPy) { & $venvPy -c "pass" 2>$null; $launcherOk = ($LASTEXITCODE -eq 0) }
+        if (-not $launcherOk) {
+            Write-Step "Creating .venv with the interpreter's venv module (uv's launcher does not start in SSH sessions)."
+            if (Test-Path (Join-Path $Checkout ".venv")) { Remove-Item -Recurse -Force (Join-Path $Checkout ".venv") }
+            $basePy = (Invoke-Native -Name "uv-python-find-real" -Exe "uv" -Arguments @("python", "find", $PythonRequest) -WorkingDirectory $Root).stdout.Trim()
+            # Resolve uv's minor-version junction to the real directory, which the session can traverse.
+            $basePy = (Get-Item $basePy).FullName
+            $null = Invoke-Native -Name "python-venv" -Exe $basePy -Arguments @("-m", "venv", (Join-Path $Checkout ".venv")) -WorkingDirectory $Checkout
+        }
+    }
 
     $sync = Invoke-Native -Name "uv-sync" -Exe "uv" -Arguments @("sync", "--locked", "--extra", "vision", "--extra", "dashboard")
     $Summary.steps.uv_sync = [ordered]@{ seconds = $sync.seconds; exit_code = $sync.exit_code }
