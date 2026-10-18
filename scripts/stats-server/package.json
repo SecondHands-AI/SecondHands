@@ -1,0 +1,12 @@
+{
+  "name": "secondhands-stats-server",
+  "private": true,
+  "description": "Streams this machine's CPU, memory, GPU and NPU utilization to the docs pages over a WebSocket",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.22.0"
+  }
+}

@@ -47,6 +47,19 @@ serve-docs:
     netstat -ano | Select-String ':8000\s.*LISTENING' | ForEach-Object { ($_.Line.Trim() -split '\s+')[-1] } | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
     npx.cmd --yes serve -l tcp://127.0.0.1:8000 docs
 
+# Stream this machine's CPU, memory, GPU and NPU use to the docs pages on ws://127.0.0.1:8790/stats, stopping whatever already listens on port 8790.
+[unix]
+stats-server:
+    @lsof -ti tcp:8790 -sTCP:LISTEN | xargs kill 2>/dev/null || true
+    @test -d scripts/stats-server/node_modules || npm ci --prefix scripts/stats-server --no-audit --no-fund
+    node scripts/stats-server/server.mjs
+
+[windows]
+stats-server:
+    netstat -ano | Select-String ':8790\s.*LISTENING' | ForEach-Object { ($_.Line.Trim() -split '\s+')[-1] } | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
+    if (-not (Test-Path scripts/stats-server/node_modules)) { npm.cmd ci --prefix scripts/stats-server --no-audit --no-fund }
+    node scripts/stats-server/server.mjs
+
 # Install MediaPipe dependencies alongside the Mac PyTorch environment.
 setup-vision:
     uv sync --locked --extra pytorch --extra vision

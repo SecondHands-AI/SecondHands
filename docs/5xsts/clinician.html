@@ -32,4 +32,6 @@
 <dialog class="modal" id="export-dialog"><p class="eyebrow">DOWNLOAD TO THIS DEVICE</p><h2>Export this review</h2><p>The JSON report includes the session source, draft protocol, reference acceptance, observations, review decisions and notes.</p><div class="notice">Video and reference images are excluded. Nothing is sent to a clinician or cloud service.</div><p class="fine muted" id="export-source">This report contains synthetic example measurements.</p><div class="row"><button class="button" id="export-confirm">Download JSON</button><button class="button secondary" data-close>Cancel</button></div></dialog>
 <dialog class="modal" id="manual-dialog"><p class="eyebrow">MANUAL OBSERVATION</p><h2>Note this moment</h2><p class="muted" id="manual-time"></p><form id="manual-form"><label class="field">Observation<textarea id="manual-text" rows="3" maxlength="400" required placeholder="Describe only what you can observe…"></textarea></label><div class="row" style="margin-top:20px"><button class="button" type="submit">Add observation</button><button type="button" class="button secondary" data-close>Cancel</button></div></form></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
+<script src="../js/stats.min.js"></script>
+<script src="../js/hwstats.js"></script>
 </body></html>

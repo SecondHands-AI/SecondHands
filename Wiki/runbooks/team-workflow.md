@@ -91,6 +91,7 @@ C:\sh\runs\<initials>\      each person's results, logs, and reports; nothing pe
 | 5173 | Vite dev server (React UI) | proxies `/api` to `SECONDHANDS_API_PORT` or 8765 |
 | 8770 | Femto Bolt depth bridge viewer | proposed move from 8765 when it is next touched |
 | 8780 | QNN runner socket (Tier 2) | proposed; native ARM64 process |
+| 8790 | Stats server (`just stats-server`) | WebSocket `/stats` for the docs pages' hardware stats window; loopback only |
 
 To see the laptop's dashboard from your own computer, forward 5173 and 8765 through SSH as the runbook shows. Only one person's forwarded dashboard talks to the camera pipeline at a time, because there is one pipeline.
 
