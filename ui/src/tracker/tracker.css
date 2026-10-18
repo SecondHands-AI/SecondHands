@@ -103,3 +103,5 @@
 .tracker .demo-figure .demo-prop path, .tracker .demo-figure path.demo-prop { stroke: var(--muted); stroke-width: 3; opacity: .7; }
 .tracker .demo-figure .demo-prop.dashed, .tracker .demo-figure path.dashed { stroke-dasharray: 6 6; }
 .tracker .demo-figure .demo-ground { stroke: var(--line); stroke-width: 2; }
+.tracker .demo-figure.pair { width: min(400px, 88vw); }
+.tracker .demo-figure .demo-caption { fill: var(--muted); stroke: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
