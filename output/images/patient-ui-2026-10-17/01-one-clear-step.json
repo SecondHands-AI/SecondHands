@@ -1,0 +1,27 @@
+{
+    "variant":  "01",
+    "name":  "One clear step",
+    "requested_model":  "gpt-image-2.5-sunburst",
+    "cli_version":  "openai version 1.15.0",
+    "saved_at_utc":  "2026-10-18T00:24:36.0543267Z",
+    "api_created":  1792283074,
+    "output_path":  "01-one-clear-step.png",
+    "size":  "2560x1440",
+    "quality":  "auto",
+    "usage":  {
+                  "input_tokens":  1036,
+                  "input_tokens_details":  {
+                                               "image_tokens":  0,
+                                               "text_tokens":  1036
+                                           },
+                  "output_tokens":  1843,
+                  "output_tokens_details":  {
+                                                "image_tokens":  1843,
+                                                "text_tokens":  0
+                                            },
+                  "total_tokens":  2879
+              },
+    "prompt_source":  "prompts.json",
+    "image_sha256":  "fda8f5824a5f77e1d1a1a618246c05a18b97a6e5d53adead15578d4909b84a7c",
+    "status":  "selected; visually reviewed"
+}

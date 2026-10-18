@@ -1,0 +1,10 @@
+{
+    "variant":  "03",
+    "requested_model":  "gpt-image-2.5-sunburst",
+    "cli_version":  "openai version 1.15.0",
+    "requested_at_utc":  "2026-10-18T00:24:03.7226037Z",
+    "output_path":  "03-quiet-companion.png",
+    "size":  "2560x1440",
+    "quality":  "auto",
+    "status":  "completed"
+}

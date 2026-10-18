@@ -1,0 +1,29 @@
+{
+    "variant":  "03",
+    "name":  "Quiet companion",
+    "requested_model":  "gpt-image-2.5-sunburst",
+    "cli_version":  "openai version 1.15.0",
+    "operation":  "edit",
+    "source":  "03-quiet-companion.png",
+    "prompt_source":  "03-refinement.txt",
+    "output_path":  "03-quiet-companion-v2.png",
+    "saved_at_utc":  "2026-10-18T00:26:09.1385489Z",
+    "api_created":  1792283168,
+    "size":  "2560x1440",
+    "quality":  "auto",
+    "usage":  {
+                  "input_tokens":  1848,
+                  "input_tokens_details":  {
+                                               "image_tokens":  1508,
+                                               "text_tokens":  340
+                                           },
+                  "output_tokens":  1843,
+                  "output_tokens_details":  {
+                                                "image_tokens":  1843,
+                                                "text_tokens":  0
+                                            },
+                  "total_tokens":  3691
+              },
+    "image_sha256":  "d1d06e38c892bda8d195af1f798302c9a14281e923fe3a2029178a3c1c52279b",
+    "status":  "selected; visually reviewed"
+}

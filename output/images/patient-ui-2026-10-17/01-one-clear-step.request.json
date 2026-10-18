@@ -1,0 +1,10 @@
+{
+    "variant":  "01",
+    "requested_model":  "gpt-image-2.5-sunburst",
+    "cli_version":  "openai version 1.15.0",
+    "requested_at_utc":  "2026-10-18T00:24:03.7183004Z",
+    "output_path":  "01-one-clear-step.png",
+    "size":  "2560x1440",
+    "quality":  "auto",
+    "status":  "completed"
+}

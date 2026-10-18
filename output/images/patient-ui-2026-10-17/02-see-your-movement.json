@@ -1,0 +1,27 @@
+{
+    "variant":  "02",
+    "name":  "See your movement",
+    "requested_model":  "gpt-image-2.5-sunburst",
+    "cli_version":  "openai version 1.15.0",
+    "saved_at_utc":  "2026-10-18T00:24:37.1039139Z",
+    "api_created":  1792283076,
+    "output_path":  "02-see-your-movement.png",
+    "size":  "2560x1440",
+    "quality":  "auto",
+    "usage":  {
+                  "input_tokens":  1059,
+                  "input_tokens_details":  {
+                                               "image_tokens":  0,
+                                               "text_tokens":  1059
+                                           },
+                  "output_tokens":  1843,
+                  "output_tokens_details":  {
+                                                "image_tokens":  1843,
+                                                "text_tokens":  0
+                                            },
+                  "total_tokens":  2902
+              },
+    "prompt_source":  "prompts.json",
+    "image_sha256":  "767ec1c48e2385ee5d799c2736a6c5dfc598cd81546ad0688582ef7bbbbf7a08",
+    "status":  "selected; visually reviewed"
+}

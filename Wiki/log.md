@@ -1,5 +1,21 @@
 # Wiki change log
 
+## 2026-10-17 — Capture and benchmark branch reconciled with main
+
+Preserved both branches' Wiki navigation, change records, tasks, and prototype cards while integrating the MotionVitals decision board, clinical-test library, and Femto Bolt terminology. Updated the [capture design](design/5xsts-camera-assessment.md#scope-and-current-implementation) to distinguish the existing demonstration timing decision from remaining clinical sign-off and adaptation questions, clarify that tracking gaps do not pause the clock, and link final clinical sign-off to the demonstration protocol outcome. No clinical decision was closed by the merge. Claude reviewed the conflict and identifier plan; Python tests, UI tests and build, lint, changed documentation links, and a browser check of the combined navigation passed.
+
+Parallel branches had allocated the same identifiers. Kept the identifiers already on `main` and referenced by the MotionVitals vote. The table below records the incoming branch's corrected allocations; old question anchors remain available in their topic pages. The [plan](plan.md) now reserves task SH-T-078, question SH-Q-018, and source SH-S-037 as the next free identifiers.
+
+| Incoming branch identifier | Maintained identifier and owner |
+| --- | --- |
+| SH-Q-007, remote benchmark access | [SH-Q-014](model-benchmark/README.md#sh-q-014--remote-model-access) |
+| SH-Q-008, 5xSTS clinical protocol and adaptations | [SH-Q-015](design/5xsts-camera-assessment.md#sh-q-015--which-5xsts-protocol-and-adaptations-apply) |
+| SH-Q-009, 5xSTS views and tolerances | [SH-Q-016](design/5xsts-camera-assessment.md#sh-q-016--which-camera-view-and-tolerances-are-supported) |
+| SH-Q-010, recorded-evidence retention | [SH-Q-017](design/5xsts-camera-assessment.md#sh-q-017--how-long-is-recorded-evidence-kept) |
+| SH-T-069, seated-photo collection | [SH-T-077](plan.md#workstream-g--data-validation-and-benchmarks) |
+| SH-S-030, seated-photo source record | [SH-S-035](index.md#source-records) |
+| SH-S-031, benchmark source record | [SH-S-036](index.md#source-records) |
+
 ## 2026-10-17 — Astra mentions changed to Orbbec Femto Bolt
 
 At the user's request, changed the current-state Astra 2 mentions in the [MotionVitals package](MotionVitals%20AI/00_START_HERE.md) (start page, team spec, technical specifications, sources) and on the decision board and [decisions page](motionvitals-decision.md) to Orbbec Femto Bolt. Removed the separate Orbbec Astra option from [the tech stack sensing table and SH-Q-006](design/tech-stack.md#sh-q-006--which-camera-serves-the-demonstration). Added a replacement note to the package's project context. Left historical records unchanged: the conversation archive, this log, source records, the user's original request file, and statements recording the switch from Astra 2.
@@ -7,6 +23,50 @@ At the user's request, changed the current-state Astra 2 mentions in the [Motion
 ## 2026-10-17 — MotionVitals package reviewed and decisions opened
 
 Read Szvier's MotionVitals AI package in full and added [the decisions page](motionvitals-decision.md): relation to the build, five items adopted without a vote (protocol precision, failure demonstration, evidence bar, record schema, claim controls), seven Questions SH-Q-007 to SH-Q-013 with recommendations, and open items for the author. Opened [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33) for the vote, published a decision board with live voting, added a read-only copy to the Pages site, linked the package from the index, added SH-T-069 to the plan, and recorded source SH-S-030.
+
+## 2026-10-17 — Seated-photo collection linked to completed comparison
+
+Updated the [photo collection](test%20images/README.md#coverage-limits) and source SH-S-035 to point to the [completed ten-image model comparison](model-benchmark/README.md). Removed the stale statement that no models had been evaluated, while keeping collection verification distinct from model results and clinical validation. Checked the links during the pre-publication review.
+
+## 2026-10-17 — Patient and doctor concepts implemented as HTML prototypes
+
+Added [GPT Image 2.5 design concepts and responsive HTML views](../docs/5xsts/index.html) for the 5xSTS workflow. The [capture design owner](design/5xsts-camera-assessment.md#html-prototype-observation) records generated-asset provenance, implemented consented capture and local manual review, simulated analysis boundaries, browser retention, and the observed checks. Updated both prototype/Wiki navigation, source SH-S-034, and the task plan. Browser-generated fake media verified capture, camera shutdown, local handoff, review, export and deletion; desktop and phone screenshots were reviewed. No real patient recording, model inference, clinical validation or deployment is claimed.
+
+## 2026-10-17 — 5xSTS reference capture and clinician review
+
+Added [the camera capture and review design](design/5xsts-camera-assessment.md) for the user's requested test video, crossed-arm seated and standing snapshots, and graphical clinician views. Distinguished personal reference acceptance from clinical validation, endpoint comparisons from normal transitions, and movement differences from missing observations. Defined proposed timestamp alignment, review panels, data records, and validation; linked the existing MotionVitals fifth-stand proposal and recorded prototype instruction differences. Updated navigation, [project direction](project.md), related catalog and recording-policy owners, source SH-S-033, and [the plan](plan.md). SH-Q-015 through SH-Q-017 retain protocol, measurement, and retention decisions. Checked the published procedure sources and reviewed the design with Claude; no recordings, implementation, or clinical results were produced.
+
+## 2026-10-17 — Seated-image catalog assessment completed
+
+Completed [the comparison owner](model-benchmark/README.md) with observed findings and the reasons some catalog entries did not perform image inference. Updated SH-T-070, navigation, and source SH-S-036. The [final report](model-benchmark/index.html) preserves spatial predictions, semantic answers, native classification and segmentation summaries, timings, and source provenance. Verified all expected catalog/image dispositions, original-image overlays, ten image loads, desktop and phone layouts, both actual memory-guard calculations, per-model workload labels, and the complete CSV export; browser checks found no console errors. Source and input hashes and public-file privacy checks also passed. Memory estimates, semantic yes frequency, and emitted detections are not accuracy or clinical validation.
+
+## 2026-10-17 — Seated-image comparison method clarified
+
+Checked [the comparison method](model-benchmark/README.md) against the execution harness and both adapters, with an independent Claude review. Recorded spatial thresholds and hip–knee–ankle chains, semantic question and decision rules, preprocessing differences, retained output scope, and timing boundaries. Added per-model image-call workload labels to the reporting tools so one task invocation, four question requests, and shared image/text scoring remain distinguishable. Made planned dtype, available RAM, and estimated memory requirements inspectable for guard-only non-runs, without treating estimates as measured peak use or observed failures. Linked the actual inference sources and clarified partial-answer errors. Execution remains in progress; this change adds no measurements or completion claims.
+
+## 2026-10-17 — Seated-image measurements in progress
+
+Updated [the comparison owner](model-benchmark/README.md) to reflect measured worker records in [the HTML report](model-benchmark/index.html), with current counts owned by [the result snapshot](model-benchmark/results.json). Documented the saved output scope, separate loading and warm-up, image-call timing boundaries, emulated versus native runtimes, and partial-answer errors. Added the assembler link. The full catalog run and review remain in progress; no ground-truth accuracy is claimed.
+
+## 2026-10-17 — Remote benchmark catalog verified
+
+Updated [the comparison owner](model-benchmark/README.md) and source SH-S-036 after authentication and folder access were restored. Resolved SH-Q-014 for access and catalog discovery, and recorded the verified scope: 21 released models, including two text-only entries, plus one proposed, untrained classifier. The ten-image run plans 220 dispositions; verified inference counts and performance results remain pending. Clarified that spatial localization, semantic presence answers, classification, and segmentation require distinct reporting, with no ground-truth or clinical-accuracy claim.
+
+## 2026-10-17 — Remote benchmark folder access restored
+
+Verified the user's permission change by reading the remote project and locating its model-storage folders and `artifacts/model-locations.txt`. Updated [the comparison status](model-benchmark/README.md), [HTML report](model-benchmark/index.html), and source SH-S-036 to distinguish restored folder access from pending SSH/SFTP reauthentication after connection resets. No inventory contents or inference measurements have yet been collected.
+
+## 2026-10-17 — Patient interface concepts for older adults
+
+Added [three patient UI concepts](design/tech-stack.md#patient-ui-concepts), each pairing computer and phone layouts generated through the OpenAI CLI with GPT Image 2.5 Sunburst explicitly selected. Recorded the source requirements, distinct layout priorities, exact [prompts and accessibility targets](../output/images/patient-ui-2026-10-17/prompts.json), adjacent generation receipts, and the third concept's label and legibility refinement. Linked the designs from the index, recorded source SH-S-032, and completed SH-T-071 in the frontend workstream. [Checks](../output/images/patient-ui-2026-10-17/review.json) covered visual wording and controls, PNG dimensions and hashes, JSON parsing, changed local links, Markdown whitespace, and sensitive-content patterns in the created text artifacts. The images are proposals, with illustrative camera status and generated people; they do not establish a chosen design, implemented phone support, clinical validity, or accessibility conformance.
+
+## 2026-10-17 — Seated-image comparison preparation
+
+Prepared [a fixed ten-image selection and comparison method](model-benchmark/README.md) for the requested 22-model remote experiment, preserving image hashes, licenses, and attribution. Added an [offline HTML report](model-benchmark/index.html) and reusable renderer, currently showing pending access and no inference results. Recorded the observed SSH folder-access limitation and distinguished the requested 220 model/image combinations from completed trials. Added navigation and source SH-S-036. No model-performance measurements are claimed.
+
+## 2026-10-17 — Seated-person test images
+
+Added [24 internet-sourced chair photographs](test%20images/README.md) for exploratory image-input checks, with a preview gallery, individual source and license credits, framing notes, and [a manifest](test%20images/manifest.json) containing dimensions and hashes. Recorded the limits of appearance-based selection and the absence of measured heights, weights, or demographic ground truth. Linked the collection from [the Wiki index](index.md) and recorded source SH-S-035. Downloads were decoded and visually reviewed; no model-performance result is claimed.
 
 ## 2026-10-17 — Live page counts chair stands from leg drop
 
