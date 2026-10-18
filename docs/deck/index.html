@@ -54,6 +54,18 @@
   .frame.on > section { animation: fadein .35s ease; }
   @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
+  .frame div { min-width: 0; }
+  .frame div:not([style*="display"]) { display: flex; flex-direction: column; }
+  .frame div[style*="display:flex"] { flex-direction: row; }
+  .frame.on > section { animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
+  .frame div { min-width: 0; }
+  .frame div:not([style*="display"]) { display: flex; flex-direction: column; }
+  .frame div[style*="display:flex"] { flex-direction: row; }
+  .frame.on > section { animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
 </style>
 </head>
 <body>
@@ -217,34 +229,67 @@
 <p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Only landmark tracking is AI; counting, timing and protocol checks are deterministic rules a clinician can audit.</p>
 </section>
 </div>
-<div class="frame"><section id="system" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">04 · System design</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Three processes, one laptop</h2>
-<div style="position:relative;width:1664px;height:620px">
-<div style="position:absolute;left:360px;top:0px;width:1304px;height:620px;border:2px dashed #c9d5e5;border-radius:10px"></div>
-<p style="position:absolute;left:384px;top:16px;width:900px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;color:#5f6f86">SNAPDRAGON X ELITE LAPTOP · WINDOWS ON ARM</p>
-<div style="position:absolute;left:0px;top:70px;width:300px;height:110px;border:2px solid #c9d5e5;border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:4px"><p style="font-size:28px;font-weight:600">Browser</p><p style="font-size:24px;color:#5f6f86">phone or laptop</p></div>
-<div style="position:absolute;left:0px;top:300px;width:300px;height:110px;border:2px solid #c9d5e5;border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:4px"><p style="font-size:28px;font-weight:600">Tailscale</p><p style="font-size:24px;color:#5f6f86">private network, HTTPS</p></div>
-<div style="position:absolute;left:400px;top:76px;width:330px;height:150px;border:2px solid #c9d5e5;border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:4px"><p style="font-size:28px;font-weight:600">Web interface</p><p style="font-size:24px;color:#5f6f86">React + TypeScript</p><p style="font-size:24px;color:#5f6f86">Home · Clinic · Data</p></div>
-<div style="position:absolute;left:790px;top:70px;width:850px;height:380px;border:2px solid #0c2340;border-radius:10px"></div>
-<p style="position:absolute;left:815px;top:84px;width:600px;font-size:28px;font-weight:600">Python service · FastAPI</p>
-<div style="position:absolute;left:815px;top:132px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Tracker socket</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">/api/tracker</p></div>
-<div style="position:absolute;left:1225px;top:132px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">REST and metrics</p><p style="font-size:24px;color:#5f6f86">sessions, review, analysis</p></div>
-<div style="position:absolute;left:815px;top:240px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Perception worker</p><p style="font-size:24px;color:#5f6f86">camera, subject lock</p></div>
-<div style="position:absolute;left:1225px;top:240px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Analysis engine</p><p style="font-size:24px;color:#5f6f86">signals, counters, flags</p></div>
-<div style="position:absolute;left:1225px;top:348px;width:395px;height:92px;background:#eef3f9;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Session store</p><p style="font-size:24px;color:#5f6f86">SQLite, joints only, no video</p></div>
-<div style="position:absolute;left:790px;top:500px;width:520px;height:110px;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:14px 20px;display:flex;flex-direction:column;gap:2px"><p style="font-size:28px;font-weight:600">Native NPU process</p><p style="font-size:24px;color:#3a4a62">C++ · ExecuTorch + QNN</p></div>
-<div style="position:absolute;left:1350px;top:500px;width:290px;height:110px;background:#0c2340;border-radius:8px;padding:14px 20px;display:flex;flex-direction:column;gap:2px"><p style="font-size:28px;font-weight:600;color:#fbfcfe">Hexagon NPU</p><p style="font-size:24px;color:#c9d5e5">FP16</p></div>
-<p style="position:absolute;left:1030px;top:458px;width:600px;font-size:24px;color:#5f6f86">frames in, joints out · model stays loaded</p>
-<p style="position:absolute;left:738px;top:118px;width:60px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">WS</p>
-<svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M150.0 180.0L150.0 300.0M144.8 291.4L150.0 300.0L155.2 291.4" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M300.0 355.0H565.0V226.0M570.2 234.6L565.0 226.0L559.8 234.6" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M730.0 178.0L815.0 178.0M806.4 183.2L815.0 178.0L806.4 172.8" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M1012.0 332.0L1012.0 500.0M1006.8 491.4L1012.0 500.0L1017.2 491.4M1017.2 340.6L1012.0 332.0L1006.8 340.6" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M1310.0 555.0L1350.0 555.0M1341.4 560.2L1350.0 555.0L1341.4 549.8" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<svg aria-hidden="true" viewBox="0 0 1664 620" width="1664" height="620" style="position:absolute;left:0px;top:0px;width:1664px;height:620px"><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M150 180V300" dur="2.4s" begin="0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="2.4s" begin="0s" repeatCount="indefinite"/></circle><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M300 355H565V226" dur="3.0s" begin="0.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="3.0s" begin="0.4s" repeatCount="indefinite"/></circle><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M730 178H815" dur="1.4s" begin="0.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="1.4s" begin="0.8s" repeatCount="indefinite"/></circle><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M1012 340V492" dur="1.6s" begin="0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="1.6s" begin="0s" repeatCount="indefinite"/></circle><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M1012 492V340" dur="1.6s" begin="0.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="1.6s" begin="0.8s" repeatCount="indefinite"/></circle><circle r="6" fill="#1f5fa8" opacity="0"><animateMotion path="M1312 555H1348" dur="1.0s" begin="0.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="1.0s" begin="0.3s" repeatCount="indefinite"/></circle></svg>
-</div>
-</section>
+<div class="frame"><section id="system" data-transition="fade" style="display:flex; flex-direction:column; gap:36px; padding:128px 128px 160px; background:#fbfcfe">
+  <p style="font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:24px; letter-spacing:2px; text-transform:uppercase; color:#1f5fa8">04 · System design</p>
+  <h2 style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:64px; font-weight:500; line-height:1.12; letter-spacing:-1px; color:#0c2340">Three processes, one laptop</h2>
+  <div style="position:relative; width:1664px; height:620px; display:flex; flex-direction:column; align-self:stretch">
+    <div style="position:absolute; top:0; left:360px; width:1304px; height:620px; display:flex; flex-direction:column; border:2px dashed #c9d5e5; border-radius:10px">
+    </div>
+    <p style="position:absolute; top:16px; left:384px; width:900px; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:24px; letter-spacing:1px; color:#5f6f86">SNAPDRAGON X ELITE LAPTOP · WINDOWS ON ARM</p>
+    <div style="position:absolute; top:70px; left:0; width:300px; height:110px; display:flex; flex-direction:column; gap:4px; padding:16px 20px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#0c2340">Browser</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">phone or laptop</p>
+    </div>
+    <div style="position:absolute; top:300px; left:0; width:300px; height:110px; display:flex; flex-direction:column; gap:4px; padding:16px 20px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#0c2340">Tailscale</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">private network, HTTPS</p>
+    </div>
+    <div style="position:absolute; top:76px; left:400px; width:330px; height:150px; display:flex; flex-direction:column; gap:4px; padding:16px 20px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#0c2340">Web interface</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">React + TypeScript</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">Home · Clinic · Data</p>
+    </div>
+    <div style="position:absolute; top:70px; left:790px; width:850px; height:380px; display:flex; flex-direction:column; border:2px solid #0c2340; border-radius:10px">
+    </div>
+    <p style="position:absolute; top:84px; left:815px; width:600px; font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#0c2340">Python service · FastAPI</p>
+    <div style="position:absolute; top:132px; left:815px; width:395px; height:92px; display:flex; flex-direction:column; gap:2px; padding:12px 18px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:26px; font-weight:600; color:#0c2340">Tracker socket</p>
+      <p style="font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:24px; color:#5f6f86">/api/tracker</p>
+    </div>
+    <div style="position:absolute; top:132px; left:1225px; width:395px; height:92px; display:flex; flex-direction:column; gap:2px; padding:12px 18px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:26px; font-weight:600; color:#0c2340">REST and metrics</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">sessions, review, analysis</p>
+    </div>
+    <div style="position:absolute; top:240px; left:815px; width:395px; height:92px; display:flex; flex-direction:column; gap:2px; padding:12px 18px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:26px; font-weight:600; color:#0c2340">Perception worker</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">camera, subject lock</p>
+    </div>
+    <div style="position:absolute; top:240px; left:1225px; width:395px; height:92px; display:flex; flex-direction:column; gap:2px; padding:12px 18px; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:26px; font-weight:600; color:#0c2340">Analysis engine</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">signals, counters, flags</p>
+    </div>
+    <div style="position:absolute; top:348px; left:1225px; width:395px; height:92px; display:flex; flex-direction:column; gap:2px; padding:12px 18px; background:#eef3f9; border:2px solid #c9d5e5; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:26px; font-weight:600; color:#0c2340">Session store</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">SQLite, joints only, no video</p>
+    </div>
+    <div style="position:absolute; top:500px; left:790px; width:520px; height:110px; display:flex; flex-direction:column; gap:2px; padding:14px 20px; background:#eef3f9; border:2px solid #1f5fa8; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#0c2340">Native NPU process</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#3a4a62">C++ · ExecuTorch + QNN</p>
+    </div>
+    <div style="position:absolute; top:500px; left:1350px; width:290px; height:110px; display:flex; flex-direction:column; gap:2px; padding:14px 20px; background:#0c2340; border-radius:8px">
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:28px; font-weight:600; color:#fbfcfe">Hexagon NPU</p>
+      <p style="font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#c9d5e5">FP16</p>
+    </div>
+    <p style="position:absolute; top:458px; left:1030px; width:600px; font-family:'IBM Plex Sans', Arial, sans-serif; font-size:24px; color:#5f6f86">frames in, joints out · model stays loaded</p>
+    <p style="position:absolute; top:118px; left:738px; width:60px; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:24px; color:#5f6f86">WS</p>
+    <svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M150.0 180.0L150.0 300.0M144.8 291.4L150.0 300.0L155.2 291.4" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M300.0 355.0H565.0V226.0M570.2 234.6L565.0 226.0L559.8 234.6" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M730.0 178.0L815.0 178.0M806.4 183.2L815.0 178.0L806.4 172.8" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M1012.0 332.0L1012.0 500.0M1006.8 491.4L1012.0 500.0L1017.2 491.4M1017.2 340.6L1012.0 332.0L1006.8 340.6" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg aria-hidden="true" width="1664" height="620" viewBox="0 0 1664 620" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M1310.0 555.0L1350.0 555.0M1341.4 560.2L1350.0 555.0L1341.4 549.8" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIiB2aWV3Qm94PSIwIDAgMTY2NCA2MjAiIHdpZHRoPSIxNjY0IiBoZWlnaHQ9IjYyMCI+PGNpcmNsZSByPSI2IiBmaWxsPSIjMWY1ZmE4IiBvcGFjaXR5PSIwIj48YW5pbWF0ZU1vdGlvbiBwYXRoPSJNMTUwIDE4MFYzMDAiIGR1cj0iMi40cyIgYmVnaW49IjBzIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIvPjxhbmltYXRlIGF0dHJpYnV0ZU5hbWU9Im9wYWNpdHkiIHZhbHVlcz0iMDsxOzE7MCIga2V5VGltZXM9IjA7MC4xOzAuOTsxIiBkdXI9IjIuNHMiIGJlZ2luPSIwcyIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiLz48L2NpcmNsZT48Y2lyY2xlIHI9IjYiIGZpbGw9IiMxZjVmYTgiIG9wYWNpdHk9IjAiPjxhbmltYXRlTW90aW9uIHBhdGg9Ik0zMDAgMzU1SDU2NVYyMjYiIGR1cj0iMy4wcyIgYmVnaW49IjAuNHMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwOzE7MTswIiBrZXlUaW1lcz0iMDswLjE7MC45OzEiIGR1cj0iMy4wcyIgYmVnaW49IjAuNHMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PC9jaXJjbGU+PGNpcmNsZSByPSI2IiBmaWxsPSIjMWY1ZmE4IiBvcGFjaXR5PSIwIj48YW5pbWF0ZU1vdGlvbiBwYXRoPSJNNzMwIDE3OEg4MTUiIGR1cj0iMS40cyIgYmVnaW49IjAuOHMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwOzE7MTswIiBrZXlUaW1lcz0iMDswLjE7MC45OzEiIGR1cj0iMS40cyIgYmVnaW49IjAuOHMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PC9jaXJjbGU+PGNpcmNsZSByPSI2IiBmaWxsPSIjMWY1ZmE4IiBvcGFjaXR5PSIwIj48YW5pbWF0ZU1vdGlvbiBwYXRoPSJNMTAxMiAzNDBWNDkyIiBkdXI9IjEuNnMiIGJlZ2luPSIwcyIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiLz48YW5pbWF0ZSBhdHRyaWJ1dGVOYW1lPSJvcGFjaXR5IiB2YWx1ZXM9IjA7MTsxOzAiIGtleVRpbWVzPSIwOzAuMTswLjk7MSIgZHVyPSIxLjZzIiBiZWdpbj0iMHMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PC9jaXJjbGU+PGNpcmNsZSByPSI2IiBmaWxsPSIjMWY1ZmE4IiBvcGFjaXR5PSIwIj48YW5pbWF0ZU1vdGlvbiBwYXRoPSJNMTAxMiA0OTJWMzQwIiBkdXI9IjEuNnMiIGJlZ2luPSIwLjhzIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIvPjxhbmltYXRlIGF0dHJpYnV0ZU5hbWU9Im9wYWNpdHkiIHZhbHVlcz0iMDsxOzE7MCIga2V5VGltZXM9IjA7MC4xOzAuOTsxIiBkdXI9IjEuNnMiIGJlZ2luPSIwLjhzIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIvPjwvY2lyY2xlPjxjaXJjbGUgcj0iNiIgZmlsbD0iIzFmNWZhOCIgb3BhY2l0eT0iMCI+PGFuaW1hdGVNb3Rpb24gcGF0aD0iTTEzMTIgNTU1SDEzNDgiIGR1cj0iMS4wcyIgYmVnaW49IjAuM3MiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwOzE7MTswIiBrZXlUaW1lcz0iMDswLjE7MC45OzEiIGR1cj0iMS4wcyIgYmVnaW49IjAuM3MiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PC9jaXJjbGU+PC9zdmc+" alt="" style="position:absolute; top:0; left:0; width:1664px; height:620px; object-fit:contain">
+  </div>
+  </section>
 </div>
 <div class="frame"><section id="technical" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:44px">
 <p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">05 · The technical achievement</p>
@@ -267,6 +312,43 @@
 <div style="flex:1;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">STILL EARLY</p><p style="font-size:24px;line-height:1.45;color:#3a4a62">The phase classifier agrees with labels 29% of the time, so rules do the counting.</p></div>
 </div>
 <p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Snapdragon X Elite X1E80100, Windows on ARM. 22 catalog entries (21 released models, 1 proposed); 160 of 220 image runs succeeded. Live app: 30 fps, pose p50 2.05 ms.</p>
+</section>
+</div>
+<div class="frame"><section id="evidence" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:28px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">05 · Model evidence</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Two models returned knee and leg coordinates</h2>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#3a4a62">16 ran all 10 photos · 3 unsupported · 3 not run · 0 trial errors</p>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<div style="width:560px;display:flex;flex-direction:column;gap:18px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;color:#1f5fa8">RANKED · JOINT COORDINATES</p>
+<div style="border-top:4px solid #1f5fa8;padding-top:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;gap:14px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">01</p><h3 style="font-size:32px;font-weight:600">MediaPipe Pose Full</h3></div>
+<div style="display:flex;align-items:center;gap:12px"><p style="width:150px;font-size:24px;color:#5f6f86">Knees</p><div style="width:280px;height:14px;background:#eef3f9;display:flex"><div style="width:224px;height:14px;background:#1f5fa8"></div></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px">8/10</p></div>
+<div style="display:flex;align-items:center;gap:12px"><p style="width:150px;font-size:24px;color:#5f6f86">Leg chains</p><div style="width:280px;height:14px;background:#eef3f9;display:flex"><div style="width:196px;height:14px;background:#1f5fa8"></div></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px">7/10</p></div>
+<p style="font-size:24px;color:#5f6f86">Face and hand proxies · x64 emulation</p>
+</div>
+<div style="border-top:2px solid #0c2340;padding-top:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;gap:14px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">02</p><h3 style="font-size:32px;font-weight:600">PoseNet MobileNet</h3></div>
+<div style="display:flex;align-items:center;gap:12px"><p style="width:150px;font-size:24px;color:#5f6f86">Knees</p><div style="width:280px;height:14px;background:#eef3f9;display:flex"><div style="width:112px;height:14px;background:#0c2340"></div></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px">4/10</p></div>
+<div style="display:flex;align-items:center;gap:12px"><p style="width:150px;font-size:24px;color:#5f6f86">Leg chains</p><div style="width:280px;height:14px;background:#eef3f9;display:flex"><div style="width:84px;height:14px;background:#0c2340"></div></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px">3/10</p></div>
+<p style="font-size:24px;color:#5f6f86">Face and hand proxies · native ARM64</p>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:18px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;color:#1f5fa8">GROUPED · NO JOINT OUTPUT (14)</p>
+<div style="border-top:2px solid #c9d5e5;padding-top:12px;display:flex;flex-direction:column;gap:4px"><p style="font-size:26px;font-weight:600">Face and hand landmarks</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">MediaPipe Face Detection (faces 6/10) · Face Landmarker (3/10) · Gesture Recognizer (hands 4/10)</p></div>
+<div style="border-top:2px solid #c9d5e5;padding-top:12px;display:flex;flex-direction:column;gap:4px"><p style="font-size:26px;font-weight:600">Semantic presence, no coordinates</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">InternVL3 1B · JEVision 0.8B · Laya Vision 201M · Mapika Decider 2B Vision · MobileCLIP2 S0 · SigLIP2 · SmolVLM 500M · Vision-Jev 0.8B</p><p style="font-size:24px;color:#5f6f86">SmolVLM and Vision-Jev answered yes to all 40 questions</p></div>
+<div style="border-top:2px solid #c9d5e5;padding-top:12px;display:flex;flex-direction:column;gap:4px"><p style="font-size:26px;font-weight:600">Masks and image classes</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">DeepLabV3 (person mask) · MobileNetV2 · MobileNetV3 Small (whole-image labels)</p></div>
+</div>
+<div style="width:480px;display:flex;flex-direction:column;gap:18px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;color:#5f6f86">DID NOT RUN (6)</p>
+<div style="border-top:2px dashed #9fb3cc;padding-top:12px;display:flex;flex-direction:column;gap:6px"><p style="font-size:26px;font-weight:600">Unsupported</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">HSEmotion EfficientNet B0: needs a face crop</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">Laya 421M, Laya Multilingual 322M: text-only</p></div>
+<div style="border-top:2px dashed #9fb3cc;padding-top:12px;display:flex;flex-direction:column;gap:6px"><p style="font-size:26px;font-weight:600">Not run</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">Clef Flash 9B: memory guard, 23.3 GiB needed, 13.7 free</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">SelfJev 4B Vision: memory guard, 23.1 GiB needed, 13.7 free</p><p style="font-size:24px;line-height:1.4;color:#3a4a62">MediaPipe-landmark classifier: no trained checkpoint</p></div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Coverage is not accuracy · memory guards are estimates · CPU still images, no NPU or clinical validation · report in the repository</p>
 </section>
 </div>
 <div class="frame"><section id="demo" data-transition="fade" style="background:#0c2340;color:#fbfcfe;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:40px">
