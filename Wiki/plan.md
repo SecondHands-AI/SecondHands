@@ -4,6 +4,38 @@
 
 **Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the React/Bun dashboard, the MediaPipe recognition, and the trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale. Not yet verified: any SecondHands code on the laptop, a camera choice, a protocol from the clinicians, the analysis engine, the tracker service and views, the NPU. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
 
+## Launch plan: submission at noon, 18 October
+
+**Written 2026-10-18 00:10 Pacific by the steward after the team chat sync.** The project form must be submitted by **12:00 Pacific on 18 October**; saving a draft is not submission. Judging is 100 points: use case and impact 40, technical implementation 25, on-device AI and efficiency 15, deployment and documentation 10, presentation and demonstration 10 ([criteria](hackathon/judging-criteria.md)). The plan below optimises for the first three. Everything else in this page remains the task list; this section is the order for the next twelve hours.
+
+**Positioning, settled.** MotionVitals: a digital functional assessment platform for clinical trials, five-times sit-to-stand (5xSTS) as the one live test, sarcopenia and cancer cachexia as the lead indications, per the clinical lead's package and the team chat. The other four tests (side-by-side balance, two-minute step, four-metre gait speed, timed up and go) appear on one roadmap slide only. Field sobriety, skin screening, and the generic fitness framing are out of the pitch.
+
+**Models, settled.** Pose: YOLO11n-pose through ExecuTorch XNNPACK on the CPU, verified on the laptop at 84.4 ms per frame ([observation](experiments-before-saturday.md#tier-0-on-the-snapdragon-laptop-observation)). Count and time: rules (the leg-drop state machine) are authoritative. NPU: the laptop already holds a working ExecuTorch QNN toolchain that lowered a small classifier to the Hexagon NPU at 1.4 ms ([recipe](../experiments/qnn/README.md)); the "System 1" model is a small phase classifier (seated, rising, standing, sitting, invalid) over a two-second window of normalised keypoints, trained from rule labels on the two team recordings, exported with that recipe, and shown beside the rules as "NPU classifier agrees on N of 5 reps". RTMPose-t through the same recipe is a bonus with a hard stop at 06:00. No vision-language model and no weighted decision layer in the demonstration.
+
+| When (Pacific) | Who | Deliverable | Task |
+| --- | --- | --- | --- |
+| 00:00–02:00 | Steward + coding agent | Perception module on the YOLO `.pte` and the 5xSTS analysis (phases, count, total time, per-rep transition times, quality status); replay on the two recordings counts five within 0.5 s | SH-T-060, SH-T-052 |
+| 00:00–02:00 | Jacqueline | Tracker session in the service, the three WebSocket messages, SQLite record, Home and Clinic views, built on her Mac against the contracts | SH-T-063, SH-T-062, SH-T-054 |
+| 00:00–02:00 | David | Resource stream (CPU, memory, NPU if readable) on the existing API and a small gauge in the Clinic view; then the two slides | SH-T-087 |
+| 00:00–01:00 | Kate | Push the six protocol files and the presentation brief her branch links; the assessment record fields in plain words | SH-T-082 |
+| 02:00–04:00 | Steward | System 1 phase classifier: dataset from rule labels, train, export with the QNN recipe, run on the NPU, record ms and agreement | SH-T-088 |
+| 04:00–06:00 | Whoever is awake | RTMPose-t QNN export attempt; stop at 06:00 whatever the state | SH-T-056 |
+| 06:00–08:00 | Everyone | Merge pull requests; live run on the laptop camera with fps, latency, memory; one measured test per camera, pick the cleanest count | SH-T-051, SH-T-049 |
+| 08:00–09:30 | Team | Three dress runs of the full flow; fix only what breaks it; **code freeze 09:30** | SH-T-015 |
+| 09:30–11:00 | Kate, Camilo, steward | Four-minute video: problem 40 s, live demo 2 min, Qualcomm and ExecuTorch 55 s with the measured table, close 25 s; backup screen capture of the full flow | SH-T-015 |
+| 09:30–11:00 | David | Public submission repository: a filtered copy without the recordings and screenshots, README with the pitch, the numbers table, and the run commands; `main` here is not rewritten | SH-T-089 |
+| 11:00–11:30 | Steward | Submission form: description, technologies, team, video, repository link, and the submit button | SH-T-090 |
+| 11:30–12:00 | | Buffer | |
+
+**The numbers table** the video and the README carry, filled as results land: pose model latency on the laptop CPU; phase classifier latency on the NPU; RTMPose on the NPU if it lands; live frames per second and memory; rep count and timing error against a stopwatch over the dress runs.
+
+**Laptop rules for tonight.** One account, the steward's, reached with your own SSH key; the tools are installed per account, so a second account sees no Python. Build on your Mac, let the steward run your branch on the laptop. Stop any server you start over SSH. The extra SSH account and the tailnet invite link mentioned in the chat are to be disabled or revoked after the event; none of those values belong in this repository.
+
+- [ ] **SH-T-087 — Resource stream and gauge.** CPU, memory, and NPU utilisation if readable, over the existing WebSocket; gauge in the Clinic view. Owner: David.
+- [ ] **SH-T-088 — System 1 phase classifier on the NPU.** Dataset from rule labels on the two recordings plus synthetic traces, small MLP, export with [the QNN recipe](../experiments/qnn/README.md), run through the native runner, record latency and agreement with the rules. Owner: steward.
+- [ ] **SH-T-089 — Public submission repository.** Filtered copy without `videos/`, `output/` recordings, and screenshots; README with pitch, numbers, and run commands. Owner: David.
+- [ ] **SH-T-090 — Submit the project form by 11:30.** Description, technologies, team, video link, repository link; press submit. Owner: steward.
+
 ## How to pick up work
 
 1. Choose an unchecked task in a workstream below. Say so in the team chat with the task identifier, so two people do not start the same one.
