@@ -40,7 +40,7 @@ serve-docs:
 
 [windows]
 serve-docs:
-    Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+    netstat -ano | Select-String ':8000\s.*LISTENING' | ForEach-Object { ($_.Line.Trim() -split '\s+')[-1] } | Sort-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force }
     npx.cmd --yes serve -l tcp://127.0.0.1:8000 docs
 
 # Install MediaPipe dependencies alongside the Mac PyTorch environment.
