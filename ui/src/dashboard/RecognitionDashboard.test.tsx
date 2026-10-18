@@ -38,13 +38,16 @@ const frame: Frame = {
     hands: [{ landmarks: [{ x: .2, y: .5, z: 0 }], gestures: [{ label: 'Open_Palm', score: .8 }], handedness: [{ label: 'Right', score: .99 }] }],
   },
 }
-beforeEach(() => { vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal('WebSocket', Socket) })
+beforeEach(() => {
+  vi.useFakeTimers(); Socket.instances = []; vi.stubGlobal('WebSocket', Socket)
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('no camera list in tests')))
+})
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 function start() {
   const view = render(<StrictMode><RecognitionDashboard /></StrictMode>)
   expect(Socket.instances).toHaveLength(0)
   expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
-  fireEvent.change(screen.getByLabelText('Camera index'), { target: { value: '2' } })
+  fireEvent.change(screen.getByLabelText('Camera'), { target: { value: '2' } })
   fireEvent.click(screen.getByRole('button', { name: 'Start camera' }))
   const socket = Socket.instances[0]!
   act(() => socket.onopen?.())

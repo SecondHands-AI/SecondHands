@@ -182,6 +182,9 @@ export interface SessionInfo {
   variant?: string | null
   window_s?: number | null
   target_s?: number | null
+  /** Hands-free start: analysis waits for a raised hand (`waiting`), then a countdown. */
+  hands_free?: boolean
+  arming?: 'waiting' | 'countdown' | 'go' | null
 }
 
 export interface SessionSummary {
@@ -228,6 +231,9 @@ export interface SessionSummary {
 export interface ResourcesMessage { type: 'resources'; cpu_percent: number; process_cpu_percent: number; process_rss_mb: number }
 
 export interface SessionRow {
+  /** Stopwatch time entered after the test, for validation. */
+  reference_ms?: number | null
+  trace_file?: string | null
   id: string
   participant_label: string
   protocol: string
@@ -286,4 +292,8 @@ export interface StartOptions {
   thresholds?: Record<string, number>
   course?: Partial<Course>
   preview?: boolean
+  /** Wait for a raised hand and a three-second countdown before the attempt begins. */
+  hands_free?: boolean
+  /** Save every frame's joints (never video) to a trace file for training and validation. */
+  record_trace?: boolean
 }

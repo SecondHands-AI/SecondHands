@@ -1,0 +1,55 @@
+name: CI
+
+# Lint and test the Python service and the interface on every pull request and on main.
+# Model files and the Snapdragon NPU are not available here, so tests that need them skip.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+          enable-cache: true
+      - name: Install Python and dependencies
+        run: |
+          uv python install 3.12
+          uv sync --locked --extra vision --extra dashboard --extra pose --group dev
+      - name: Lint
+        run: |
+          uv run --locked ruff check src tests experiments/phase_classifier
+          uv run --locked ruff format --check src tests
+      - name: Tests
+        run: uv run --locked --extra vision --extra dashboard --extra pose pytest -q
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.3"
+      - run: bun install --frozen-lockfile
+      - name: Tests
+        run: bun run test
+      - name: Typecheck and build
+        run: bun run build

@@ -2,36 +2,246 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecondHands Prototypes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MotionVitals AI</title>
+<link rel="icon" href="deck/motionvitals-mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
 <style>
-  :root { --bg: #f4f1ea; --panel: #fff; --fg: #1f2a24; --muted: #5f6b64; --line: #dcd7cc; --accent: #1f7a5c; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #141815; --panel: #1c211d; --fg: #ebeee9; --muted: #a3ada6; --line: #333b35; --accent: #6fcaa7; color-scheme: dark; } }
-  body { margin: 0; background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; padding: 32px 16px 64px; line-height: 1.5; }
-  main { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
-  h1 { margin: 0; font-size: 1.8rem; }
-  p { margin: 0; color: var(--muted); }
-  a.card { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; }
-  a.card:hover { border-color: var(--accent); }
-  a.card b { font-size: 1.05rem; }
-  a.card span { color: var(--muted); font-size: 0.95rem; }
-  footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 14px; }
+  :root {
+    --bg: #f6f1e7; --bg2: #ece5d6; --panel: #fffdf8; --ink: #1f3d36; --muted: #5a6b65; --line: #e2dccd;
+    --accent: #d9653b; --accent-soft: #f7dccd; --green: #1f3d36; --mint: #7fc9ad; --mint-soft: #e4eee4; --glow: rgba(127, 201, 173, .35);
+    --shadow: 0 1px 2px rgba(31, 61, 54, .06), 0 12px 32px rgba(31, 61, 54, .08);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #0f1a17; --bg2: #13221e; --panel: #172823; --ink: #e8efe9; --muted: #a4b5ad; --line: #26382f;
+    --accent: #f08a5d; --accent-soft: #3a261c; --green: #6cbf9f; --mint: #6cbf9f; --mint-soft: #1b3029; --glow: rgba(108, 191, 159, .22);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35); color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --bg: #0f1a17; --bg2: #13221e; --panel: #172823; --ink: #e8efe9; --muted: #a4b5ad; --line: #26382f;
+    --accent: #f08a5d; --accent-soft: #3a261c; --green: #6cbf9f; --mint: #6cbf9f; --mint-soft: #1b3029; --glow: rgba(108, 191, 159, .22);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35); color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "DM Sans", system-ui, sans-serif; line-height: 1.55; overflow-x: hidden; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+  nav { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 22px; letter-spacing: -.3px; }
+  .brand img { width: 38px; height: 38px; }
+  .brand span { color: var(--accent); }
+  nav .links { display: flex; gap: 22px; font-size: 15px; font-weight: 600; }
+  nav .links a { text-decoration: none; opacity: .8; }
+  nav .links a:hover { opacity: 1; color: var(--accent); }
+  @media (max-width: 640px) { nav .links { display: none; } }
+
+  .hero { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-block: 36px 72px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-block: 16px 48px; } }
+  .hero::before { content: ""; position: absolute; width: 560px; height: 560px; right: -120px; top: -60px; background: radial-gradient(circle, var(--glow), transparent 65%); filter: blur(10px); z-index: 0; animation: drift 14s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes drift { to { transform: translate(-60px, 40px) scale(1.08); } }
+  .hero > * { position: relative; z-index: 1; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0 0 16px; }
+  h1 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(2.6rem, 6.4vw, 4.6rem); line-height: 1.02; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); max-width: 34em; margin: 22px 0 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; font-weight: 700; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--green); color: var(--bg); box-shadow: var(--shadow); }
+  .btn.ghost { border: 2px solid var(--line); }
+  .stage { aspect-ratio: 1; max-width: 460px; width: 100%; justify-self: center; border-radius: 40px; background: var(--panel); box-shadow: var(--shadow); display: grid; place-items: center; position: relative; overflow: hidden; }
+  .stage svg { width: 86%; height: auto; }
+  .stage .chip { position: absolute; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 999px; background: var(--mint-soft); color: var(--green); box-shadow: var(--shadow); animation: bob 4s ease-in-out infinite; }
+  .stage .chip.a { left: 18px; top: 22px; }
+  .stage .chip.b { right: 18px; bottom: 24px; background: var(--accent-soft); color: var(--accent); animation-delay: -2s; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-block: 0 72px; }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+  .stat b { display: block; font-family: "Fraunces", Georgia, serif; font-size: clamp(2rem, 4vw, 2.6rem); line-height: 1; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  section { margin-block: 0 80px; }
+  h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.01em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 26px; max-width: 40em; }
+  .video { border-radius: 28px; overflow: hidden; background: #000; box-shadow: var(--shadow); }
+  .video video { display: block; width: 100%; height: auto; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--mint-soft); border-radius: 24px; padding: 26px; }
+  .step .n { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: var(--bg); font-weight: 700; margin-bottom: 14px; }
+  .step h3 { margin: 0 0 6px; font-size: 1.2rem; }
+  .step p { margin: 0; color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  a.card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: 24px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; transition: transform .18s, box-shadow .18s, border-color .18s; min-height: 190px; }
+  a.card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--accent); }
+  a.card .icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--mint-soft); color: var(--green); }
+  a.card .icon svg { width: 22px; height: 22px; }
+  a.card.live { background: var(--green); color: var(--bg); border-color: var(--green); }
+  a.card.live .icon { background: rgba(255,255,255,.14); color: var(--bg); }
+  a.card.live p { color: inherit; opacity: .85; }
+  a.card h3 { margin: 4px 0 0; font-size: 1.15rem; }
+  a.card p { margin: 0; color: var(--muted); font-size: 15px; }
+  a.card .go { margin-top: auto; font-weight: 700; font-size: 14px; color: var(--accent); }
+  a.card.live .go { color: var(--bg); }
+  .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #7fe0b5; margin-right: 6px; box-shadow: 0 0 0 0 rgba(127, 224, 181, .7); animation: ping 1.8s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(127, 224, 181, 0); } 100% { box-shadow: 0 0 0 0 rgba(127, 224, 181, 0); } }
+
+  .built { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; }
+  .built .logo { background: #fffdf8; border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; color: #1f3d36; font-weight: 700; }
+  .built img { height: 26px; width: auto; }
+  footer { border-top: 1px solid var(--line); padding-block: 26px 90px; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>SecondHands prototypes</h1>
-  <p>Interactive prototypes and reference pages for the on-device movement assessment platform. Each page identifies whether it uses synthetic examples or browser camera capture and which analysis is connected. The repository Wiki is the source of truth.</p>
-  <a class="card" href="5xsts/index.html"><b>5xSTS: patient capture and doctor review</b><span>New GPT Image 2.5 concepts translated into responsive HTML: guided reference capture, optional consented local video, linked sample charts, manual review, and JSON export. Real recordings remain unscored.</span></a>
-  <a class="card" href="decisions.html"><b>Decision board: MotionVitals and SecondHands</b><span>Side by side of Szvier's MotionVitals package and the current build, what is adopted, and seven decisions the team votes on in issue #33.</span></a>
-  <a class="card" href="live.html"><b>Live: your camera, a real pose model</b><span>Opens your webcam, runs MediaPipe Pose in the browser, draws the skeleton, and counts chair stands or squats with the same knee-angle rule, in Home or Clinic view. Nothing leaves your device.</span></a>
-  <a class="card" href="companion.html"><b>Companion: Home and Clinic views</b><span>One chair-stand engine, two audiences: a large-type Home view with one instruction at a time, and a detailed Clinic view with overlays, per-rep measurements, editable thresholds, and notes.</span></a>
-  <a class="card" href="console.html"><b>Clinic console prototype</b><span>Session, clinical tests (single-leg stance with live sway), progress, protocols, and device status.</span></a>
-  <a class="card" href="architecture.html"><b>Architecture walkthrough</b><span>Data flow, the two-process layout for the Snapdragon NPU, model choices, the Qualcomm handoff, the interface contract, and the two-day plan.</span></a>
-  <a class="card" href="brief.html"><b>Project brief</b><span>Use cases, end-to-end process, interface sketches, clinician-owned benchmarks, ownership, and reach.</span></a>
-  <a class="card" href="workflow.html"><b>Team workflow</b><span>Project structure, separation of concerns, Git rules, sharing the Tailscale-connected laptop, and where each model comes from.</span></a>
-  <footer>Published from the <code>docs/</code> folder of the SecondHands repository through GitHub Pages. Thresholds shown anywhere are placeholders until the clinicians set them.</footer>
-</main>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="deck/motionvitals-mark.svg" alt="">MotionVitals <span>AI</span></a>
+    <div class="links"><a href="#video">Video</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="help.html">Help</a><a href="reference.html">Docs</a><a href="about.html">About</a></div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">SecondHands · ExecuTorch Hackathon</p>
+      <h1>Can you stand up from a chair <em>five times?</em></h1>
+      <p class="lede">That simple test tells doctors a lot about strength, balance and fall risk. MotionVitals measures it with just a camera and a Snapdragon device, privately, with AI running on the chip.</p>
+      <div class="cta">
+        <a class="btn primary" href="#video">▶ Watch the 2-minute video</a>
+        <a class="btn ghost" href="app/index.html#home">Try the app</a>
+      </div>
+    </div>
+    <div class="stage" aria-label="Animated figure standing up from a chair and sitting down">
+      <svg viewBox="-80 20 200 180" role="img" aria-label="A figure doing sit-to-stand">
+        <path d="M-56 147 H-10 M-52 147 V183 M-14 147 V183 M-54 147 V96" stroke="var(--muted)" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>
+        <line x1="-75" x2="115" y1="184" y2="184" stroke="var(--line)" stroke-width="3"/>
+        <g stroke="var(--green)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M-32 93 L-36 143 L2 143 L0 183 L10 183">
+            <animate attributeName="d" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.15;0.45;0.6;0.9;1" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1"
+              values="M-32 93 L-36 143 L2 143 L0 183 L10 183;M-32 93 L-36 143 L2 143 L0 183 L10 183;M0 53 L0 103 L0 143 L0 183 L10 183;M0 53 L0 103 L0 143 L0 183 L10 183;M-32 93 L-36 143 L2 143 L0 183 L10 183;M-32 93 L-36 143 L2 143 L0 183 L10 183"/>
+          </path>
+          <path d="M-32 98 L-17 117 L-19 103">
+            <animate attributeName="d" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.15;0.45;0.6;0.9;1" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1"
+              values="M-32 98 L-17 117 L-19 103;M-32 98 L-17 117 L-19 103;M0 58 L17 76 L14 62;M0 58 L17 76 L14 62;M-32 98 L-17 117 L-19 103;M-32 98 L-17 117 L-19 103"/>
+          </path>
+          <circle r="11" cx="-31" cy="78">
+            <animate attributeName="cx" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.15;0.45;0.6;0.9;1" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1" values="-31;-31;0;0;-31;-31"/>
+            <animate attributeName="cy" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.15;0.45;0.6;0.9;1" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1" values="78;78;38;38;78;78"/>
+          </circle>
+        </g>
+        <g fill="var(--accent)">
+          <circle r="3.5" cx="60" cy="60"><animate attributeName="opacity" values="0;1;0" dur="3.2s" repeatCount="indefinite"/></circle>
+          <circle r="3.5" cx="75" cy="78"><animate attributeName="opacity" values="0;1;0" dur="3.2s" begin=".4s" repeatCount="indefinite"/></circle>
+          <circle r="3.5" cx="90" cy="96"><animate attributeName="opacity" values="0;1;0" dur="3.2s" begin=".8s" repeatCount="indefinite"/></circle>
+        </g>
+      </svg>
+      <span class="chip a">Pose 1.6 ms · NPU</span>
+      <span class="chip b">Stand 3 of 5</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>1.6 ms</b><span>to find 17 body points, on the Snapdragon NPU</span></div>
+    <div class="stat"><b>~55×</b><span>faster than the regular processor</span></div>
+    <div class="stat"><b>8</b><span>clinical tests in one app, hands-free</span></div>
+    <div class="stat"><b>0</b><span>seconds of video stored. Ever.</span></div>
+  </div>
+
+  <section id="video">
+    <h2>Two minutes, start to finish</h2>
+    <p class="sub">Why movement matters, how the camera sees it, and why running AI on the chip changes everything.</p>
+    <div class="video">
+      <video controls preload="metadata" poster="media/motionvitals-poster.jpg" playsinline>
+        <source src="media/motionvitals.mp4" type="video/mp4">
+        Your browser cannot play this video. <a href="media/motionvitals.mp4">Download it</a> instead.
+      </video>
+    </div>
+    <p class="note">First cut: the demo section is an illustration of the live tracker until the recorded session replaces it.</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works, in three steps</h2>
+    <p class="sub">No wearables, no lab, no cloud. Just a chair, a camera and a Snapdragon device.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Sit and start</h3><p>Press Start, or simply raise one hand. A friendly countdown begins.</p></div>
+      <div class="step"><div class="n">2</div><h3>Follow the figure</h3><p>The camera sees your body as 17 dots and counts each stand as you move.</p></div>
+      <div class="step"><div class="n">3</div><h3>Get a clear result</h3><p>Count, time and every stand, saved for your clinician. The video is never kept.</p></div>
+    </div>
+  </section>
+
+  <section id="explore">
+    <h2>Explore</h2>
+    <p class="sub">Try it, read the story, or dig into the details.</p>
+    <div class="cards">
+      <a class="card live" href="https://qcworkshop27.tail2122cc.ts.net:8443/tracker">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
+        <h3><span class="pulse"></span>Live on real hardware</h3>
+        <p>The camera and the NPU on our Snapdragon laptop. Team network only, one person at a time.</p>
+        <span class="go">Open the live app →</span>
+      </a>
+      <a class="card" href="app/index.html#home">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+        <h3>Try the app in your browser</h3>
+        <p>The real app and engine, replaying all eight tests from simulated movement.</p>
+        <span class="go">Try it →</span>
+      </a>
+      <a class="card" href="deck/index.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+        <h3>Pitch deck</h3>
+        <p>The story in 14 friendly slides, from the basics to where it goes next.</p>
+        <span class="go">View slides →</span>
+      </a>
+      <a class="card" href="healthcare.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <h3>Why it matters</h3>
+        <p>Falls, frailty and the clinical tests behind them, with journal links.</p>
+        <span class="go">Read →</span>
+      </a>
+      <a class="card" href="technology.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
+        <h3>How it's built</h3>
+        <p>From basic concepts to the NPU, ExecuTorch, the engine and the tests.</p>
+        <span class="go">Read →</span>
+      </a>
+      <a class="card" href="benchmarks.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span>
+        <h3>Benchmarks</h3>
+        <p>Every model we ran, measured on the CPU and the Hexagon NPU.</p>
+        <span class="go">See numbers →</span>
+      </a>
+      <a class="card" href="help.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>
+        <h3>Help</h3>
+        <p>How to run each of the eight tests, camera set-up, hands-free start and troubleshooting.</p>
+        <span class="go">Get help →</span>
+      </a>
+      <a class="card" href="reference.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></span>
+        <h3>Code reference</h3>
+        <p>For developers: repository map, configuration, the service, its interfaces and data formats.</p>
+        <span class="go">Read the docs →</span>
+      </a>
+      <a class="card" href="about.html">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+        <h3>About</h3>
+        <p>The problem, the team, the hackathon, our status and the licences we build on.</p>
+        <span class="go">About us →</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="built">Built with
+      <span class="logo"><img src="deck/executorch-logo.png" alt="">ExecuTorch</span>
+      <span class="logo"><img src="deck/snapdragon-logo.png" alt="Snapdragon"></span>
+    </div>
+    <span style="color:var(--muted);font-size:14px">A research prototype, not a medical device. Older prototype pages remain in the repository's docs folder.</span>
+  </footer>
+</div>
 </body>
 </html>

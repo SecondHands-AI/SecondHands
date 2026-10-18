@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { attemptComplete, initialTrackerState, reduceTracker, type TrackerState } from './messages'
 import type { Course, StartOptions, TrackerMessage } from './types'
+import { REPLAY, replaySocketFactory } from '../replay'
 
 type SocketLike = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'onerror' | 'send' | 'close' | 'readyState'>
 
@@ -18,13 +19,15 @@ export interface TrackerControls {
   cue: () => void
   markBaseline: () => void
   note: (text: string) => void
+  /** Someone else holds the laptop's camera: Start stays disabled until it is free. */
+  inUse: boolean
 }
 
 /**
  * One WebSocket to `/api/tracker`, kept open across sessions so that `mark_baseline`
  * and `note` can follow a `stop`. State comes only from the reducer over the messages.
  */
-export function useTrackerSession(factory: () => SocketLike = defaultSocketFactory): TrackerControls {
+export function useTrackerSession(factory: () => SocketLike = REPLAY ? replaySocketFactory : defaultSocketFactory): TrackerControls {
   const [state, dispatch] = useReducer(reduceTracker, initialTrackerState)
   const socket = useRef<SocketLike | null>(null)
   const pendingStart = useRef<StartOptions | null>(null)
@@ -51,6 +54,8 @@ export function useTrackerSession(factory: () => SocketLike = defaultSocketFacto
       let data: TrackerMessage
       try { data = JSON.parse(String(event.data)) } catch { return }
       dispatch(data)
+      // Hands-free stop: both hands raised. Stop and save, exactly as the button does.
+      if (data.type === 'gesture' && data.action === 'stop') created.send(JSON.stringify({ type: 'stop' }))
     }
     created.onerror = () => {
       if (socket.current !== created) return
@@ -90,11 +95,28 @@ export function useTrackerSession(factory: () => SocketLike = defaultSocketFacto
     }
   }, [state, stop])
 
+  // One camera, one session: while idle, ask the service every few seconds whether another
+  // browser holds the camera, so Start can be disabled before anyone presses it.
+  const [inUse, setInUse] = useState(false)
+  const idle = state.connection !== 'running' && state.connection !== 'connecting' && state.connection !== 'stopping'
+  useEffect(() => {
+    if (REPLAY || !idle) { setInUse(false); return }
+    let live = true
+    const check = () => {
+      fetch('/api/tracker/status')
+        .then(async response => { if (live && response.ok) setInUse(Boolean((await response.json() as { busy?: boolean }).busy)) })
+        .catch(() => undefined)
+    }
+    check()
+    const timer = window.setInterval(check, 3000)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [idle])
+
   useEffect(() => () => {
     const current = socket.current
     socket.current = null
     current?.close()
   }, [])
 
-  return { state, start, stop, setThresholds, cue, markBaseline, note }
+  return { state, start, stop, setThresholds, cue, markBaseline, note, inUse }
 }

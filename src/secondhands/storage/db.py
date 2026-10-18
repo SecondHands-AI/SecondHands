@@ -4,9 +4,12 @@ The database lives at `SECONDHANDS_DB_PATH` when that environment variable is se
 otherwise at `data/secondhands.sqlite` relative to the working directory; `data/` is
 git-ignored. Participants are stored by role label only (for example `P-A`), never by
 name. Frames and keypoint sequences are never stored here: a session row holds the
-`session_summary`, the thresholds in force, the runtime description, and an optional
-clinician note; `rep_events` holds the per-repetition events; `baselines` points at the
-session a participant's later sessions are compared with.
+`session_summary`, the thresholds in force, the runtime description, an optional
+clinician note, an optional reference time (a stopwatch time entered after the test, for
+validation), and the file name of an optional keypoint trace; `rep_events` holds the
+per-repetition events; `baselines` points at the session a participant's later sessions
+are compared with. Keypoint traces, when a session asks for one, are separate JSONL files
+of joints only (never video) in a `traces/` folder beside the database.
 
 Each public method opens its own connection, so the store can be called from any
 thread.
@@ -43,7 +46,11 @@ CREATE TABLE IF NOT EXISTS sessions (
     median_inference_ms REAL,
     thresholds TEXT NOT NULL,
     summary TEXT NOT NULL,
-    note TEXT NOT NULL DEFAULT ''
+    note TEXT NOT NULL DEFAULT '',
+    reference_ms INTEGER,
+    trace_file TEXT,
+    review_status TEXT,
+    review_note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS rep_events (
     id INTEGER PRIMARY KEY,
@@ -96,8 +103,24 @@ class SessionStore:
         connection.execute("PRAGMA foreign_keys = ON")
         if not self._ready:
             connection.executescript(SCHEMA)
+            # Databases made before these columns existed gain them in place.
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(sessions)")}
+            for name, kind in (
+                ("reference_ms", "INTEGER"),
+                ("trace_file", "TEXT"),
+                ("review_status", "TEXT"),
+                ("review_note", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if name not in columns:
+                    connection.execute(f"ALTER TABLE sessions ADD COLUMN {name} {kind}")
+            connection.commit()
             self._ready = True
         return connection
+
+    @property
+    def traces_dir(self) -> Path:
+        """Where keypoint traces are written: `traces/` beside the database."""
+        return self.path.parent / "traces"
 
     # Participants ---------------------------------------------------------------
 
@@ -135,6 +158,7 @@ class SessionStore:
         runtime: str | None = None,
         model: str | None = None,
         note: str = "",
+        trace_file: str | None = None,
     ) -> str:
         """Store one finished session with its per-rep events. Returns the session id."""
         session_id = str(summary["session_id"])
@@ -159,8 +183,8 @@ class SessionStore:
                 INSERT OR REPLACE INTO sessions (
                     id, participant_id, protocol, exercise, started_at, ended_at, reps,
                     duration_ms, quality, runtime, model, median_inference_ms, thresholds,
-                    summary, note
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    summary, note, trace_file
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     session_id,
@@ -178,6 +202,7 @@ class SessionStore:
                     json.dumps(thresholds, sort_keys=True),
                     json.dumps(summary, allow_nan=False),
                     note,
+                    trace_file,
                 ),
             )
             connection.execute("DELETE FROM rep_events WHERE session_id = ?", (session_id,))
@@ -197,6 +222,62 @@ class SessionStore:
             )
         return session_id
 
+    def set_reference(self, session_id: str, seconds: float | None) -> int | None:
+        """Store a reference time (stopwatch, seconds) for a session; `None` clears it.
+
+        Returns the stored milliseconds. Raises `KeyError` for an unknown session.
+        """
+        if seconds is None:
+            reference_ms = None
+        else:
+            if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+                raise ValueError("Reference time must be a number of seconds")
+            if not 0 < seconds <= 3600:
+                raise ValueError("Reference time must be between 0 and 3600 seconds")
+            reference_ms = round(seconds * 1000)
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE sessions SET reference_ms = ? WHERE id = ?", (reference_ms, session_id)
+            )
+        if cursor.rowcount == 0:
+            raise KeyError(session_id)
+        return reference_ms
+
+    def delete_sessions(self, session_ids: list[str]) -> list[dict[str, Any]]:
+        """Delete sessions (their events and any baseline pointing at them).
+
+        Returns the deleted rows' id and trace file so the caller can move the trace
+        aside; unknown ids are skipped.
+        """
+        ids = [str(i) for i in session_ids if isinstance(i, str) and i]
+        if not ids:
+            return []
+        marks = ",".join("?" * len(ids))
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT id, trace_file FROM sessions WHERE id IN ({marks})", ids
+            ).fetchall()
+            found = [row["id"] for row in rows]
+            if found:
+                marks = ",".join("?" * len(found))
+                connection.execute(f"DELETE FROM rep_events WHERE session_id IN ({marks})", found)
+                connection.execute(f"DELETE FROM baselines WHERE session_id IN ({marks})", found)
+                connection.execute(f"DELETE FROM sessions WHERE id IN ({marks})", found)
+        return [_row(row) for row in rows]
+
+    def set_review(self, session_id: str, status: str | None, note: str = "") -> bool:
+        """A reviewer's decision on a session: accepted, rejected or needs_review (None clears)."""
+        if status not in (None, "accepted", "rejected", "needs_review"):
+            raise ValueError("Review status must be accepted, rejected or needs_review")
+        if not isinstance(note, str) or len(note) > 2000:
+            raise ValueError("Review note must be a string of at most 2000 characters")
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE sessions SET review_status = ?, review_note = ? WHERE id = ?",
+                (status, note, session_id),
+            )
+        return cursor.rowcount > 0
+
     def set_note(self, session_id: str, note: str) -> bool:
         if not isinstance(note, str) or len(note) > 4000:
             raise ValueError("Note must be a string of at most 4000 characters")
@@ -213,7 +294,8 @@ class SessionStore:
                 """
                 SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
                        s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
-                       s.model, s.median_inference_ms, s.note,
+                       s.model, s.median_inference_ms, s.note, s.reference_ms, s.trace_file,
+                       s.review_status, s.review_note,
                        json_extract(s.summary, '$.classifier_agreement') AS classifier_agreement,
                        EXISTS (SELECT 1 FROM baselines b WHERE b.session_id = s.id) AS is_baseline
                 FROM sessions s JOIN participants p ON p.id = s.participant_id
@@ -222,6 +304,27 @@ class SessionStore:
                 (limit,),
             ).fetchall()
         return [{**_row(row), "is_baseline": bool(row["is_baseline"])} for row in rows]
+
+    def all_records(self, limit: int = 20000) -> list[dict[str, Any]]:
+        """Every stored session with its parsed summary, newest first, for analysis."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
+                       s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
+                       s.model, s.median_inference_ms, s.note, s.reference_ms, s.trace_file,
+                       s.review_status, s.review_note, s.summary
+                FROM sessions s JOIN participants p ON p.id = s.participant_id
+                ORDER BY s.started_at DESC, s.rowid DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        records = []
+        for row in rows:
+            record = _row(row)
+            record["summary"] = json.loads(record["summary"])
+            records.append(record)
+        return records
 
     def get_session(self, session_id: str) -> dict[str, Any] | None:
         with self._connect() as connection:
@@ -363,6 +466,17 @@ class SessionStore:
             "baseline_delta": summary.get("baseline_delta"),
             "is_baseline": record["is_baseline"],
             "note": record["note"],
+            "reference_time_ms": record.get("reference_ms"),
+            "difference_from_reference_ms": (
+                total_ms - record["reference_ms"]
+                if total_ms is not None and record.get("reference_ms") is not None
+                else None
+            ),
+            "trace_file": record.get("trace_file"),
+            "review_status": record.get("review_status"),
+            "review_note": record.get("review_note") or "",
+            "frames": summary.get("frames"),
+            "frames_with_person": summary.get("frames_with_person"),
             "source": summary.get("source", "rules"),
             "contains_video": False,
         }

@@ -2,15 +2,18 @@
 
 import asyncio
 import json
+import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from secondhands.capture import cameras as camera_list
 from secondhands.storage.db import SessionStore
 
 from .backend import CameraBackend
+from .observability import EventLog, LogHandler
 from .session import DashboardSession
 from .tracker import PoseCameraBackend, load_phase_classifier, register_tracker
 
@@ -38,18 +41,34 @@ def create_app(
     """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     camera_owner = asyncio.Lock()
+    store = store or SessionStore(db_path)
+    events = EventLog(store.path.parent / "logs")
+    # Warnings and errors from the server and our modules land in the same event log.
+    handler = LogHandler(events)
+    for name in ("uvicorn.error", "secondhands"):
+        logger = logging.getLogger(name)
+        for old in [h for h in logger.handlers if isinstance(h, LogHandler)]:
+            logger.removeHandler(old)
+        logger.addHandler(handler)
+    events.add("info", "service_start", "Service started")
     register_tracker(
         app,
         camera_owner=camera_owner,
         backend_factory=tracker_backend_factory,
         classifier_factory=tracker_classifier_factory,
-        store=store or SessionStore(db_path),
+        store=store,
         resources=resources,
+        events=events,
     )
 
     @app.get("/api/health")
     def health():
         return {"status": "ok", "scope": "local exploration; simulated actions only"}
+
+    @app.get("/api/cameras")
+    def cameras():
+        """Cameras this computer can open, named for the UI's camera picker."""
+        return camera_list.list_cameras()
 
     @app.websocket("/api/session")
     async def session_socket(ws: WebSocket):

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="MotionVitals AI mark">
+  <rect width="240" height="240" rx="64" fill="#1f3d36"/>
+  <!-- a vitals pulse that rises into a standing figure -->
+  <path d="M34 150 H78 L94 172 L116 92 L134 150 H150" fill="none" stroke="#f6f1e7" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M168 104 V156 M168 156 L156 194 M168 156 L180 194 M168 120 L150 136 M168 120 L186 136" fill="none" stroke="#f6f1e7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="168" cy="78" r="15" fill="#e8754a"/>
+</svg>

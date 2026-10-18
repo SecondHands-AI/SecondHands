@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import CameraSelect from '../shared/CameraSelect'
+import { REPLAY } from '../replay'
 import ClassifierPanel from './ClassifierPanel'
 import Overlay from './Overlay'
 import RepTable from './RepTable'
@@ -44,7 +46,24 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const liveMedian = median(state.inferenceMs)
   const [noteText, setNoteText] = useState('')
   const [noteSaved, setNoteSaved] = useState('')
-  useEffect(() => { setNoteText(''); setNoteSaved('') }, [state.lastStoredId])
+  const [referenceText, setReferenceText] = useState('')
+  const [referenceSaved, setReferenceSaved] = useState('')
+  useEffect(() => { setNoteText(''); setNoteSaved(''); setReferenceText(''); setReferenceSaved('') }, [state.lastStoredId])
+  const summaryTotal = state.summary?.score?.total_s
+  const liveTotalMs = totalTimeMs(state)
+  const appTotalS = typeof summaryTotal === 'number' ? summaryTotal : liveTotalMs == null ? null : liveTotalMs / 1000
+  const saveReference = () => {
+    const seconds = Number(referenceText)
+    if (REPLAY) { setReferenceSaved('Reference times are not stored in the replay.'); return }
+    if (!state.lastStoredId || !Number.isFinite(seconds) || seconds <= 0) { setReferenceSaved('Enter the stopwatch time in seconds.'); return }
+    fetch(`/api/sessions/${state.lastStoredId}/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seconds }) })
+      .then(response => {
+        if (!response.ok) { setReferenceSaved('Reference not saved.'); return }
+        const diff = appTotalS == null ? '' : ` App ${appTotalS.toFixed(2)} s, difference ${(appTotalS - seconds >= 0 ? '+' : '')}${(appTotalS - seconds).toFixed(2)} s.`
+        setReferenceSaved(`Saved ${seconds.toFixed(2)} s.${diff}`)
+      })
+      .catch(() => setReferenceSaved('Reference not saved; is the service running?'))
+  }
   const saveNote = () => {
     if (!state.lastStoredId) return
     note(noteText)
@@ -68,14 +87,17 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined, course: undefined })}>
           {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : p.window_s && p.exercise === 'step_test' ? ` · ${p.window_s} s` : p.threshold_s && p.exercise === 'balance' ? ` · hold ${p.threshold_s} s` : ''}</option>)}
         </select></label>
-        <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
-          onChange={e => setOptions({ ...options, camera_index: Number(e.target.value) })} /></label>
+        <label>Camera<CameraSelect value={options.camera_index} disabled={busy}
+          onChange={index => setOptions({ ...options, camera_index: index })} /></label>
         <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
           onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>
+        <label className="check-inline" title="Saves the 17 body points of every frame to a trace file beside the database. Never video."><input type="checkbox" checked={Boolean(options.record_trace)} disabled={busy}
+          onChange={e => setOptions({ ...options, record_trace: e.target.checked })} /> Save movement trace (joints only, no video)</label>
       </div>
       <div className="row">
         <div className="actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
+          <button type="button" className="primary" disabled={busy || controls.inUse} title={controls.inUse ? 'The camera is in use by another session' : undefined} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
+          {controls.inUse && !busy && <span className="pill warm">In use by someone else</span>}
           <button type="button" disabled={!running} onClick={stop}>Stop and save</button>
           {exercise === 'tug' && <button type="button" className="primary" disabled={!running || state.cueMs !== null || state.tugResult !== null} onClick={cue}>
             {state.cueMs !== null ? 'Go given' : 'Go (start cue)'}
@@ -87,71 +109,81 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       {state.error && <p className="flag bad" role="alert">{state.error}</p>}
     </div>
 
-    <div className="clinic-grid">
-      <div className="card">
-        <Overlay pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
-      </div>
-      <div className="card measurements">
-        <div className="row"><h3>{options.protocol} · {exercise.replace('_', ' ')}{state.session ? ` · ${state.session.participant_label}` : ''}</h3>
-          <span className={`pill ${quality === 'pass' ? '' : quality === 'pending' ? 'plain' : 'warm'}`}>quality: {quality}</span></div>
-        {timed
-          ? <div className="stats" aria-label="Measurements">
-            {metrics.map(metric => <div className="stat" key={metric.label}><b>{metric.value}</b><span>{metric.label}</span></div>)}
-            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
-          </div>
-          : <div className="stats">
-            <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
-            <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
-            <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
-            <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
-            <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
-            <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
-          </div>}
-        <div className="phases" aria-label="Phase">
-          {(PHASES[phaseKey] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase.replace('_', ' ')}</span>)}
+    <div className="review-grid">
+      <div className="main-column">
+        <div className="card player">
+          <Overlay pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
         </div>
-        <ClassifierPanel state={state} />
-        <p className={`flag ${flags.length ? '' : 'ok'}`}>
-          <b>{flags.length ? `Flags: ${flags.join(', ')}` : running ? 'No flags so far' : 'Waiting to start.'}</b>
-          {' '}{state.cue || (state.shallowAttempts ? `${state.shallowAttempts} shallow attempt(s) not counted.` : '')}
-        </p>
-        {state.summary && timed && <p className="muted">
-          Summary: {metrics.map(metric => `${metric.label} ${metric.value}`).join(', ')}, quality {state.summary.quality}.
-          {score && 'reference' in score ? ` Reference: ${String((score.reference as Record<string, unknown>).comparison ?? (score.reference as Record<string, unknown>).classification)}.` : ''}
-        </p>}
-        {state.summary && !timed && <p className="muted">
-          Summary: {state.summary.reps} reps, median cycle {formatSeconds(state.summary.median_rep_ms)}, form {state.summary.form_score ?? '—'},
-          {score && 'total_s' in score ? ` 5xSTS total ${String(score.total_s)} s${score.above_threshold ? ' (above threshold)' : ''},` : ''}
-          {score && 'window_s' in score ? ` CS-30 stands in window ${String(score.reps)},` : ''} quality {state.summary.quality}.
-        </p>}
-        <h3>Against baseline{baseline?.recorded ? ` · ${baseline.recorded}` : ''}</h3>
-        {baseline ? <div className="stats">
-          <div className="stat"><b>{baseline.reps ?? '—'} → {state.summary?.reps ?? state.reps}</b><span>reps{delta ? ` (${delta.reps >= 0 ? '+' : ''}${delta.reps})` : ''}</span></div>
-          <div className="stat"><b>{baseline.total_s ?? '—'} → {score && 'total_s' in score ? String(score.total_s) : '—'}</b><span>total s</span></div>
-          <div className="stat"><b>{baseline.form_score ?? '—'} → {state.summary?.form_score ?? '—'}</b><span>form score</span></div>
-        </div> : <p className="muted">No baseline for this participant and protocol yet. Stop a session, then mark it as the baseline.</p>}
+        <div className="card">
+          <h3>Per-rep detail</h3>
+          <RepTable rows={rows} />
+        </div>
       </div>
-    </div>
-
-    <div className="card">
-      <h3>Per-rep detail</h3>
-      <RepTable rows={rows} />
-    </div>
-
-    <div className="clinic-grid">
-      <div className="card">
-        <h3>Thresholds · {options.protocol}</h3>
-        {course && <CourseEditor course={course} running={running}
-          onApply={next => running ? setThresholds(thresholds ?? {}, next) : setOptions({ ...options, course: next })} />}
-        <ThresholdEditor thresholds={thresholds} running={running}
-          onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
-      </div>
-      <div className="card">
-        <h3>Clinician note</h3>
-        <textarea rows={4} value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Chair with arms, hands on lap, adapted reps…" disabled={!state.lastStoredId} />
-        <div className="row">
-          <button type="button" disabled={!state.lastStoredId} onClick={saveNote}>Save note to last session</button>
-          <span className="muted">{noteSaved || (state.lastStoredId ? `Session ${state.lastStoredId}` : 'Stop a session to attach a note.')}</span>
+      <div className="detail-column">
+        <div className="card measurements">
+          <div className="row"><h3>{options.protocol} · {exercise.replace('_', ' ')}{state.session ? ` · ${state.session.participant_label}` : ''}</h3>
+            <span className={`pill ${quality === 'pass' ? '' : quality === 'pending' ? 'plain' : 'warm'}`}>quality: {quality}</span></div>
+          {timed
+            ? <div className="stats" aria-label="Measurements">
+              {metrics.map(metric => <div className="stat" key={metric.label}><b>{metric.value}</b><span>{metric.label}</span></div>)}
+              <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+            </div>
+            : <div className="stats">
+              <div className="stat"><b>{state.reps}{target ? <small> / {target}</small> : null}</b><span>stands counted</span></div>
+              <div className="stat"><b>{formatSeconds(totalTimeMs(state))}</b><span>{target ? 'first seat-off to last stand' : 'elapsed'}</span></div>
+              <div className="stat"><b>{state.pose?.angles.leg_drop == null ? '—' : state.pose.angles.leg_drop.toFixed(2)}</b><span>leg drop (torso lengths)</span></div>
+              <div className="stat"><b>{state.pose?.angles.trunk_lean == null ? '—' : `${Math.round(state.pose.angles.trunk_lean)}°`}</b><span>trunk lean</span></div>
+              <div className="stat"><b>{state.pose?.angles.left_knee == null ? '—' : `${Math.round(state.pose.angles.left_knee)}°`}</b><span>left knee</span></div>
+              <div className="stat"><b>{state.pose?.angles.right_knee == null ? '—' : `${Math.round(state.pose.angles.right_knee)}°`}</b><span>right knee</span></div>
+            </div>}
+          <div className="phases" aria-label="Phase">
+            {(PHASES[phaseKey] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase.replace('_', ' ')}</span>)}
+          </div>
+          <ClassifierPanel state={state} />
+          <p className={`flag ${flags.length ? '' : 'ok'}`}>
+            <b>{flags.length ? `Flags: ${flags.join(', ')}` : running ? 'No flags so far' : 'Waiting to start.'}</b>
+            {' '}{state.cue || (state.shallowAttempts ? `${state.shallowAttempts} shallow attempt(s) not counted.` : '')}
+          </p>
+          {state.summary && timed && <p className="muted">
+            Summary: {metrics.map(metric => `${metric.label} ${metric.value}`).join(', ')}, quality {state.summary.quality}.
+            {score && 'reference' in score ? ` Reference: ${String((score.reference as Record<string, unknown>).comparison ?? (score.reference as Record<string, unknown>).classification)}.` : ''}
+          </p>}
+          {state.summary && !timed && <p className="muted">
+            Summary: {state.summary.reps} reps, median cycle {formatSeconds(state.summary.median_rep_ms)}, form {state.summary.form_score ?? '—'},
+            {score && 'total_s' in score ? ` 5xSTS total ${String(score.total_s)} s${score.above_threshold ? ' (above threshold)' : ''},` : ''}
+            {score && 'window_s' in score ? ` CS-30 stands in window ${String(score.reps)},` : ''} quality {state.summary.quality}.
+          </p>}
+          <h3>Against baseline{baseline?.recorded ? ` · ${baseline.recorded}` : ''}</h3>
+          {baseline ? <div className="stats">
+            <div className="stat"><b>{baseline.reps ?? '—'} → {state.summary?.reps ?? state.reps}</b><span>reps{delta ? ` (${delta.reps >= 0 ? '+' : ''}${delta.reps})` : ''}</span></div>
+            <div className="stat"><b>{baseline.total_s ?? '—'} → {score && 'total_s' in score ? String(score.total_s) : '—'}</b><span>total s</span></div>
+            <div className="stat"><b>{baseline.form_score ?? '—'} → {state.summary?.form_score ?? '—'}</b><span>form score</span></div>
+          </div> : <p className="muted">No baseline for this participant and protocol yet. Stop a session, then mark it as the baseline.</p>}
+        </div>
+        <div className="card">
+          <h3>Thresholds · {options.protocol}</h3>
+          {course && <CourseEditor course={course} running={running}
+            onApply={next => running ? setThresholds(thresholds ?? {}, next) : setOptions({ ...options, course: next })} />}
+          <ThresholdEditor thresholds={thresholds} running={running}
+            onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
+        </div>
+        <div className="card">
+          <h3>Reference time</h3>
+          <p className="muted">Time the test with a stopwatch, then enter it here. Each entry becomes a validation point in the export.</p>
+          <div className="row">
+            <label>Stopwatch time (s)<input type="number" inputMode="decimal" min={0} step={0.01} value={referenceText} disabled={!state.lastStoredId || running}
+              onChange={e => setReferenceText(e.target.value)} placeholder="e.g. 9.75" /></label>
+            <button type="button" disabled={!state.lastStoredId || running || !referenceText} onClick={saveReference}>Save reference</button>
+          </div>
+          <span className="muted">{referenceSaved || (state.lastStoredId ? `For session ${state.lastStoredId}` : 'Stop a session to add its reference time.')}</span>
+        </div>
+        <div className="card">
+          <h3>Clinician note</h3>
+          <textarea rows={4} value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Chair with arms, hands on lap, adapted reps…" disabled={!state.lastStoredId} />
+          <div className="row">
+            <button type="button" disabled={!state.lastStoredId} onClick={saveNote}>Save note to last session</button>
+            <span className="muted">{noteSaved || (state.lastStoredId ? `Session ${state.lastStoredId}` : 'Stop a session to attach a note.')}</span>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotionVitals AI · Pitch deck</title>
+<link rel="icon" href="motionvitals-mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #10201c; overflow: hidden; font-family: 'DM Sans', Arial, sans-serif; }
+  #canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .frame { position: absolute; inset: 0; display: none; }
+  .frame.on { display: block; }
+  .frame > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  .frame h1, .frame h2, .frame h3, .frame p, .frame ul, .frame ol { margin: 0; }
+  #bar { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); opacity: .55; transition: opacity .2s; display: flex; gap: 10px; align-items: center; background: rgba(16,32,28,.82); color: #f6f1e7; border-radius: 999px; padding: 6px 10px; font-size: 14px; z-index: 2; }
+  #bar button { background: transparent; border: 1px solid rgba(246,241,231,.35); color: inherit; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+  #bar:hover { opacity: 1; }
+  #bar a { color: inherit; opacity: .8; padding: 0 8px; }
+</style>
+</head>
+<body>
+<div id="canvas">
+<div class="frame"><section id="cover" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:grid;grid-template-columns:1fr 620px;gap:64px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;align-items:center;gap:22px">
+<svg aria-label="MotionVitals AI logo" viewBox="0 0 240 240" style="width:88px;height:88px"><rect width="240" height="240" rx="64" fill="#1f3d36"/><path d="M34 150 H78 L94 172 L116 92 L134 150 H150" fill="none" stroke="#f6f1e7" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M168 104 V156 M168 156 L156 194 M168 156 L180 194 M168 120 L150 136 M168 120 L186 136" fill="none" stroke="#f6f1e7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="168" cy="78" r="15" fill="#e8754a"/></svg>
+<p style="font-family:'Fraunces', Georgia, serif;font-size:48px;font-weight:600;letter-spacing:-1px">MotionVitals <span style="color:#d9653b">AI</span></p>
+</div>
+<h1 style="font-family:'Fraunces', Georgia, serif;font-size:112px;font-weight:600;line-height:1.02;letter-spacing:-2px">Can you stand up from a chair five times?</h1>
+<p style="font-size:40px;line-height:1.35;color:#4c615a">That simple question tells doctors a lot about your health. We built a friendly way to answer it with just a camera.</p>
+</div>
+<svg aria-label="A smiling stick figure standing up from a chair" viewBox="0 0 620 620" style="width:620px;height:620px">
+<circle cx="310" cy="310" r="290" fill="#e4eee4"/>
+<circle cx="470" cy="150" r="46" fill="#f2c9a9"/>
+<path d="M140 470 H300 M160 470 V560 M280 470 V560 M150 470 V300" stroke="#9aa79f" stroke-width="16" stroke-linecap="round" fill="none"/>
+<circle cx="380" cy="170" r="42" fill="none" stroke="#1f3d36" stroke-width="18"/>
+<path d="M380 212 V370 M380 370 L350 465 L350 560 M380 370 L410 465 L420 560 M380 250 L320 320 M380 250 L450 300" stroke="#1f3d36" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M366 182 Q380 194 394 182" stroke="#1f3d36" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M470 210 L470 260 M450 236 L490 236" stroke="#d9653b" stroke-width="10" stroke-linecap="round"/>
+</svg>
+<p style="position:absolute;left:128px;bottom:64px;width:900px;font-size:24px;color:#6b7c75">SecondHands · ExecuTorch Hackathon, Compute Track</p>
+<div style="position:absolute;right:128px;bottom:48px;display:flex;align-items:center;gap:20px">
+<p style="font-size:24px;color:#6b7c75">Built with</p>
+<div style="display:flex;align-items:center;gap:12px;background:#ffffff;border-radius:16px;padding:8px 20px 8px 8px"><img src="executorch-logo.png" alt="ExecuTorch logo" style="width:52px;height:52px;object-fit:contain"><p style="font-size:26px;font-weight:700;color:#1f3d36">ExecuTorch</p></div>
+<div style="display:flex;align-items:center;background:#ffffff;border-radius:16px;padding:14px 22px"><img src="snapdragon-logo.png" alt="Snapdragon logo" style="width:180px;height:40px;object-fit:contain"></div>
+</div>
+
+</section>
+</div><div class="frame"><section id="try" data-transition="fade" style="background:#1f3d36;color:#f6f1e7;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:56px">
+<p style="font-size:28px;font-weight:700;color:#f0a37f;letter-spacing:3px">LET'S TRY IT TOGETHER</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:96px;font-weight:600;line-height:1.05;letter-spacing:-1.5px">Cross your arms. Stand up and sit down five times, as fast as you safely can.</h2>
+<div style="display:flex;gap:28px">
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:64px;font-weight:600;color:#f0a37f">1</p><p style="font-size:32px;line-height:1.3">Sit with your feet flat on the floor</p></div>
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:64px;font-weight:600;color:#f0a37f">2</p><p style="font-size:32px;line-height:1.3">Arms crossed over your chest</p></div>
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:64px;font-weight:600;color:#f0a37f">3</p><p style="font-size:32px;line-height:1.3">All the way up, all the way down, five times</p></div>
+</div>
+
+</section>
+</div><div class="frame"><section id="why" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">WHY IT MATTERS</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">How well you move predicts how well you will do</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#ffffff;border-radius:24px;padding:44px;display:flex;flex-direction:column;gap:14px"><p style="font-family:'Fraunces', Georgia, serif;font-size:96px;font-weight:600;color:#d9653b;line-height:1">1 in 4</p><p style="font-size:32px;line-height:1.35;color:#4c615a">US adults over 65 fall every year</p></div>
+<div style="flex:1;background:#ffffff;border-radius:24px;padding:44px;display:flex;flex-direction:column;gap:14px"><p style="font-family:'Fraunces', Georgia, serif;font-size:96px;font-weight:600;color:#d9653b;line-height:1">15 s</p><p style="font-size:32px;line-height:1.35;color:#4c615a">Slower than this for five stands flags weak muscles and fall risk</p></div>
+<div style="flex:1;background:#ffffff;border-radius:24px;padding:44px;display:flex;flex-direction:column;gap:14px"><p style="font-family:'Fraunces', Georgia, serif;font-size:96px;font-weight:600;color:#d9653b;line-height:1">$50 bn</p><p style="font-size:32px;line-height:1.35;color:#4c615a">A year in US medical costs from older adults' falls</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#6b7c75">Sources: CDC falls data · EWGSOP2 2019 and Buatois 2008 · Florence et al. 2018 (2015 costs)</p>
+
+</section>
+</div><div class="frame"><section id="today" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:36px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">HOW IT'S DONE TODAY</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">A stopwatch and a busy nurse</h2>
+<ul style="font-size:34px;line-height:1.4;color:#4c615a;display:flex;flex-direction:column;gap:18px;padding-left:36px">
+<li>Results change with who is counting</li>
+<li>Only one number survives: the total time</li>
+<li>It needs a trained person in the room</li>
+</ul>
+</div>
+<svg aria-label="A stopwatch with a question mark" viewBox="0 0 640 640" style="width:640px;height:640px">
+<circle cx="320" cy="320" r="300" fill="#f3dccd"/>
+<rect x="290" y="70" width="60" height="56" rx="14" fill="#1f3d36"/>
+<circle cx="320" cy="350" r="200" fill="#ffffff" stroke="#1f3d36" stroke-width="22"/>
+<path d="M320 350 L320 230" stroke="#d9653b" stroke-width="18" stroke-linecap="round"/>
+<path d="M320 350 L405 400" stroke="#1f3d36" stroke-width="14" stroke-linecap="round"/>
+<circle cx="320" cy="350" r="16" fill="#1f3d36"/>
+<text x="470" y="210" font-family="Fraunces, Georgia, serif" font-size="150" font-weight="700" fill="#d9653b">?</text>
+</svg>
+
+</section>
+</div><div class="frame"><section id="idea" data-transition="fade" style="background:#e4eee4;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:56px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">OUR IDEA</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Let the camera count, so the person can just move</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#f6f1e7;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:18px">
+<svg aria-label="Chair" viewBox="0 0 120 120" style="width:120px;height:120px"><circle cx="60" cy="60" r="58" fill="#ffffff"/><path d="M38 70 H82 M42 70 V96 M78 70 V96 M40 70 V34" stroke="#1f3d36" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+<h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Sit down</h3><p style="font-size:30px;line-height:1.35;color:#4c615a">A chair, a camera, a Snapdragon laptop. Press Start, or raise a hand.</p></div>
+<div style="flex:1;background:#f6f1e7;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:18px">
+<svg aria-label="Figure standing" viewBox="0 0 120 120" style="width:120px;height:120px"><circle cx="60" cy="60" r="58" fill="#ffffff"/><circle cx="60" cy="30" r="10" fill="none" stroke="#1f3d36" stroke-width="6"/><path d="M60 40 V72 M60 72 L52 98 M60 72 L68 98 M60 48 L46 60 M60 48 L74 60" stroke="#1f3d36" stroke-width="6" stroke-linecap="round" fill="none"/></svg>
+<h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Follow along</h3><p style="font-size:30px;line-height:1.35;color:#4c615a">A friendly figure shows each move. One big instruction at a time.</p></div>
+<div style="flex:1;background:#f6f1e7;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:18px">
+<svg aria-label="Check mark" viewBox="0 0 120 120" style="width:120px;height:120px"><circle cx="60" cy="60" r="58" fill="#ffffff"/><path d="M36 62 L54 80 L86 44" stroke="#d9653b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Get a clear result</h3><p style="font-size:30px;line-height:1.35;color:#4c615a">Count, time and every stand, saved for your clinician. No video kept.</p></div>
+</div>
+
+</section>
+</div><div class="frame"><section id="sees" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:grid;grid-template-columns:560px 1fr;gap:80px;align-items:center">
+<svg aria-label="A body drawn as 17 dots joined by lines" viewBox="0 0 560 720" style="width:560px;height:720px">
+<rect width="560" height="720" rx="40" fill="#1f3d36"/>
+<path d="M280 150 V360 M200 200 H360 M200 200 L170 300 L160 390 M360 200 L390 300 L400 390 M230 360 H330 M230 360 L220 490 L215 610 M330 360 L340 490 L345 610" stroke="#7fc9ad" stroke-width="10" stroke-linecap="round" fill="none"/>
+<circle cx="280" cy="110" r="40" fill="none" stroke="#7fc9ad" stroke-width="10"/>
+<g fill="#f0a37f">
+<circle cx="280" cy="105" r="12"/><circle cx="262" cy="96" r="8"/><circle cx="298" cy="96" r="8"/><circle cx="248" cy="108" r="8"/><circle cx="312" cy="108" r="8"/>
+<circle cx="200" cy="200" r="14"/><circle cx="360" cy="200" r="14"/><circle cx="170" cy="300" r="14"/><circle cx="390" cy="300" r="14"/><circle cx="160" cy="390" r="14"/><circle cx="400" cy="390" r="14"/>
+<circle cx="230" cy="360" r="14"/><circle cx="330" cy="360" r="14"/><circle cx="220" cy="490" r="14"/><circle cx="340" cy="490" r="14"/><circle cx="215" cy="610" r="14"/><circle cx="345" cy="610" r="14"/>
+</g>
+</svg>
+<div style="display:flex;flex-direction:column;gap:36px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">THE BASICS</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:76px;font-weight:600;line-height:1.08;letter-spacing:-1px">The camera sees you as 17 dots</h2>
+<p style="font-size:34px;line-height:1.45;color:#4c615a">An AI model finds your joints in every frame: shoulders, hips, knees, ankles. When your hips rise above your knees and back again, that's one stand.</p>
+<p style="font-size:34px;line-height:1.45;color:#4c615a">We keep only the dots. The picture itself is thrown away straight away.</p>
+</div>
+
+</section>
+</div><div class="frame"><section id="device" data-transition="fade" style="background:#1f3d36;color:#f6f1e7;font-family:'DM Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:52px">
+<p style="font-size:28px;font-weight:700;color:#f0a37f;letter-spacing:3px">PRIVATE BY DESIGN</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Everything happens on the device. Nothing goes to the cloud.</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700;color:#f0a37f">A tiny AI brain inside the chip</h3><p style="font-size:30px;line-height:1.4">Snapdragon chips have an NPU, a part built just for AI. Our models run there.</p></div>
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><p style="font-family:'Fraunces', Georgia, serif;font-size:88px;font-weight:600;color:#f0a37f;line-height:1">1.6 ms</p><p style="font-size:30px;line-height:1.4">to find the 17 dots in one frame. About 55 times faster than the regular processor.</p></div>
+<div style="flex:1;background:#2b5248;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700;color:#f0a37f">No video stored, ever</h3><p style="font-size:30px;line-height:1.4">Health data stays in the room. It even works with no internet at all.</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#a9bdb4">Measured on the team's Snapdragon X Elite laptop, with models running through ExecuTorch on the Hexagon NPU</p>
+
+</section>
+</div><div class="frame"><section id="demo" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:grid;grid-template-columns:1fr 760px;gap:72px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:36px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">SEE IT WORK</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Hands-free, from the chair</h2>
+<ol style="font-size:34px;line-height:1.4;color:#4c615a;display:flex;flex-direction:column;gap:16px;padding-left:40px">
+<li>Raise one hand to begin</li>
+<li>"Three, two, one", then go</li>
+<li>Five stands, counted live</li>
+<li>Raise both hands to stop</li>
+</ol>
+</div>
+<div style="background:#ffffff;border-radius:32px;padding:48px;display:flex;flex-direction:column;gap:28px">
+<p style="font-size:26px;font-weight:700;color:#6b7c75;letter-spacing:2px">FIVE TIMES SIT TO STAND</p>
+<p style="font-family:'Fraunces', Georgia, serif;font-size:92px;font-weight:600;line-height:1">Stand up</p>
+<div style="display:flex;gap:20px">
+<div style="width:72px;height:72px;border-radius:36px;background:#1f3d36"></div>
+<div style="width:72px;height:72px;border-radius:36px;background:#1f3d36"></div>
+<div style="width:72px;height:72px;border-radius:36px;background:#1f3d36"></div>
+<div style="width:72px;height:72px;border-radius:36px;border:6px solid #1f3d36"></div>
+<div style="width:72px;height:72px;border-radius:36px;border:6px solid #1f3d36"></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><p style="font-size:30px;color:#6b7c75">Time</p><p style="font-family:'Fraunces', Georgia, serif;font-size:72px;font-weight:600">4.2 s</p></div>
+<p style="font-size:24px;color:#6b7c75">Illustration of the live screen. The demo runs on the real laptop.</p>
+</div>
+
+</section>
+</div><div class="frame"><section id="tests" data-transition="fade" style="background:#e4eee4;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:52px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">ONE APP, EIGHT TESTS</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:76px;font-weight:600;line-height:1.08;letter-spacing:-1px">Standard tests doctors already trust</h2>
+<div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:24px">
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Five sit-to-stands</h3><p style="font-size:26px;color:#4c615a">Leg strength</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">30-second chair stand</h3><p style="font-size:26px;color:#4c615a">Strength and stamina</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Two-minute step</h3><p style="font-size:26px;color:#4c615a">Endurance</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Feet together</h3><p style="font-size:26px;color:#4c615a">Balance</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Knee lift</h3><p style="font-size:26px;color:#4c615a">Balance on one leg</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Side leg lift</h3><p style="font-size:26px;color:#4c615a">Balance on one leg</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Four-metre walk</h3><p style="font-size:26px;color:#4c615a">Walking speed</p></div>
+<div style="background:#f6f1e7;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:700">Timed up and go</h3><p style="font-size:26px;color:#4c615a">Mobility and falls</p></div>
+</div>
+
+</section>
+</div><div class="frame"><section id="who" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:56px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">WHO IT HELPS</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Good for people, clinicians and new medicines</h2>
+<div style="display:flex;gap:32px">
+<div style="flex:1;background:#ffffff;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:16px;border-top:10px solid #d9653b"><h3 style="font-family:'Fraunces', Georgia, serif;font-size:48px;font-weight:600">People</h3><p style="font-size:32px;line-height:1.4;color:#4c615a">Simple, guided tests, with nothing recorded on camera. One day, at home.</p></div>
+<div style="flex:1;background:#ffffff;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:16px;border-top:10px solid #1f3d36"><h3 style="font-family:'Fraunces', Georgia, serif;font-size:48px;font-weight:600">Clinicians</h3><p style="font-size:32px;line-height:1.4;color:#4c615a">The same measurement every time, with detail on every stand. No stopwatch.</p></div>
+<div style="flex:1;background:#ffffff;border-radius:28px;padding:44px;display:flex;flex-direction:column;gap:16px;border-top:10px solid #7fc9ad"><h3 style="font-family:'Fraunces', Georgia, serif;font-size:48px;font-weight:600">Drug trials</h3><p style="font-size:32px;line-height:1.4;color:#4c615a">Consistent results at every site and visit, so new treatments are judged fairly.</p></div>
+</div>
+
+</section>
+</div><div class="frame"><section id="works" data-transition="fade" style="background:#f6f1e7;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:52px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">WHAT WORKS TODAY</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Built in a weekend, working on real hardware</h2>
+<div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:24px">
+<div style="background:#ffffff;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;color:#d9653b;line-height:1">5 of 5</p><p style="font-size:28px;line-height:1.35;color:#4c615a">stands counted correctly on real team recordings</p></div>
+<div style="background:#ffffff;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;color:#d9653b;line-height:1">2</p><p style="font-size:28px;line-height:1.35;color:#4c615a">AI models running on the Snapdragon NPU</p></div>
+<div style="background:#ffffff;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;color:#d9653b;line-height:1">8</p><p style="font-size:28px;line-height:1.35;color:#4c615a">clinical tests in one app, hands-free</p></div>
+<div style="background:#ffffff;border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;color:#d9653b;line-height:1">187</p><p style="font-size:28px;line-height:1.35;color:#4c615a">automated checks run on every change</p></div>
+</div>
+<p style="font-size:32px;line-height:1.4;color:#4c615a;max-width:1500px">Honest note: this is a research prototype, not a medical device. Next we compare its timing with a stopwatch on many more people.</p>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#6b7c75">Counts on two team recordings at 10 to 60 frames a second · 152 Python and 35 interface tests</p>
+
+</section>
+</div><div class="frame"><section id="snapdragon" data-transition="fade" style="background:#1f3d36;color:#f6f1e7;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:56px">
+<p style="font-size:28px;font-weight:700;color:#f0a37f;letter-spacing:3px">BUILT ON SNAPDRAGON</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Today a laptop. Tomorrow the phone in your pocket.</h2>
+<svg aria-label="A laptop, a tablet and a phone, connected by arrows" viewBox="0 0 1664 360" style="width:1664px;height:360px">
+<rect x="40" y="40" width="440" height="280" rx="28" fill="#2b5248"/>
+<rect x="140" y="80" width="240" height="150" rx="10" fill="none" stroke="#f0a37f" stroke-width="10"/>
+<path d="M110 250 H410" stroke="#f0a37f" stroke-width="12" stroke-linecap="round"/>
+<text x="260" y="298" font-family="DM Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#f6f1e7" text-anchor="middle">Laptop · working today</text>
+<path d="M520 180 H620" stroke="#a9bdb4" stroke-width="8" stroke-linecap="round"/><path d="M605 165 L625 180 L605 195" stroke="#a9bdb4" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="660" y="40" width="380" height="280" rx="28" fill="#2b5248"/>
+<rect x="780" y="70" width="140" height="180" rx="16" fill="none" stroke="#a9bdb4" stroke-width="10"/>
+<text x="850" y="298" font-family="DM Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#f6f1e7" text-anchor="middle">Tablet · next</text>
+<path d="M1080 180 H1180" stroke="#a9bdb4" stroke-width="8" stroke-linecap="round"/><path d="M1165 165 L1185 180 L1165 195" stroke="#a9bdb4" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1220" y="40" width="404" height="280" rx="28" fill="#2b5248"/>
+<rect x="1376" y="66" width="92" height="180" rx="18" fill="none" stroke="#a9bdb4" stroke-width="10"/>
+<text x="1422" y="298" font-family="DM Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#f6f1e7" text-anchor="middle">Phone · next</text>
+</svg>
+<p style="font-size:34px;line-height:1.4;color:#d6e4dd;max-width:1500px">The same models move to any Snapdragon device with an NPU. The camera people already own could become a mobility check.</p>
+
+</section>
+</div><div class="frame"><section id="grow" data-transition="fade" style="background:#e4eee4;color:#1f3d36;font-family:'DM Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:52px">
+<p style="font-size:28px;font-weight:700;color:#d9653b;letter-spacing:3px">HOW IT GROWS</p>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:80px;font-weight:600;line-height:1.08;letter-spacing:-1px">Start with trials, then clinics, then homes</h2>
+<div style="display:flex;gap:28px;align-items:stretch">
+<div style="flex:1;background:#f6f1e7;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><p style="font-size:26px;font-weight:700;color:#d9653b">FIRST</p><h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Drug trials</h3><p style="font-size:30px;line-height:1.4;color:#4c615a">Digital endpoints are modelled to add $2.2 to 3.3 million per Phase II drug programme.</p></div>
+<div style="flex:1;background:#f6f1e7;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><p style="font-size:26px;font-weight:700;color:#d9653b">NEXT</p><h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Clinics</h3><p style="font-size:30px;line-height:1.4;color:#4c615a">Geriatric and rehab clinics, on computers and tablets they already have.</p></div>
+<div style="flex:1;background:#f6f1e7;border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:12px"><p style="font-size:26px;font-weight:700;color:#d9653b">LATER</p><h3 style="font-family:'Fraunces', Georgia, serif;font-size:44px;font-weight:600">Homes</h3><p style="font-size:30px;line-height:1.4;color:#4c615a">A free phone app for strength and balance checks, with opt-in research.</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#6b7c75">DiMasi et al., Clinical and Translational Science 2024: modelled for digital endpoints in general, not for this product</p>
+
+</section>
+</div><div class="frame"><section id="close" data-transition="fade" style="background:#d9653b;color:#fff8f0;font-family:'DM Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:48px">
+<div style="display:flex;align-items:center;gap:22px">
+<svg aria-label="MotionVitals AI logo" viewBox="0 0 240 240" style="width:96px;height:96px"><rect width="240" height="240" rx="64" fill="#1f3d36"/><path d="M34 150 H78 L94 172 L116 92 L134 150 H150" fill="none" stroke="#f6f1e7" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M168 104 V156 M168 156 L156 194 M168 156 L180 194 M168 120 L150 136 M168 120 L186 136" fill="none" stroke="#f6f1e7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="168" cy="78" r="15" fill="#e8754a"/></svg>
+<p style="font-family:'Fraunces', Georgia, serif;font-size:52px;font-weight:600;letter-spacing:-1px;color:#fff8f0">MotionVitals AI</p>
+</div>
+<h2 style="font-family:'Fraunces', Georgia, serif;font-size:112px;font-weight:600;line-height:1.02;letter-spacing:-2px">A chair, a camera and a Snapdragon chip. Health checks anyone can take, privately.</h2>
+<p style="font-size:40px;line-height:1.35;color:#fff1e6">Thank you. Come and try the five stands with us.</p>
+<div style="display:flex;align-items:center;gap:20px">
+<p style="font-size:26px;color:#ffe4d2">Built with</p>
+<div style="display:flex;align-items:center;gap:12px;background:#fff8f0;border-radius:16px;padding:8px 20px 8px 8px"><img src="executorch-logo.png" alt="ExecuTorch logo" style="width:52px;height:52px;object-fit:contain"><p style="font-size:26px;font-weight:700;color:#1f3d36">ExecuTorch</p></div>
+<div style="display:flex;align-items:center;background:#fff8f0;border-radius:16px;padding:14px 22px"><img src="snapdragon-logo.png" alt="Snapdragon logo" style="width:180px;height:40px;object-fit:contain"></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#ffe4d2">SecondHands · clinical protocols · perception and NPU runtime · capture and review · product and interface</p>
+
+</section>
+</div>
+</div>
+<div id="bar"><button id="prev" aria-label="Previous slide">‹</button><span id="count"></span><button id="next" aria-label="Next slide">›</button><a href="../index.html">Home</a></div>
+<script>
+  const frames = [...document.querySelectorAll('.frame')]
+  const canvas = document.getElementById('canvas')
+  let i = Math.max(0, Math.min(frames.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1))
+  const fit = () => {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080)
+    canvas.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`
+  }
+  const show = n => {
+    i = (n + frames.length) % frames.length
+    frames.forEach((el, k) => el.classList.toggle('on', k === i))
+    document.getElementById('count').textContent = `${i + 1} / ${frames.length}`
+    history.replaceState(null, '', '#' + (i + 1))
+  }
+  addEventListener('resize', fit)
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1) }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1) }
+  })
+  document.getElementById('next').onclick = e => { e.stopPropagation(); show(i + 1) }
+  document.getElementById('prev').onclick = e => { e.stopPropagation(); show(i - 1) }
+  canvas.addEventListener('click', e => show(e.clientX > innerWidth / 2 ? i + 1 : i - 1))
+  fit(); show(i)
+</script>
+</body>
+</html>

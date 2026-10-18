@@ -17,6 +17,16 @@ Control messages:
 - `set_thresholds {thresholds?, course?}` replaces the counter thresholds and the
   course and invalidates the running attempt: in-flight frames are discarded and
   counting restarts from zero.
+- `start` also takes `hands_free: true`: the camera runs but analysis waits until the
+  person holds a hand above their head (`analysis.start_gesture`); the service then sends
+  `arming {state: "countdown", remaining_s}` once per second and `arming {state: "go"}`,
+  and the attempt begins at that frame. Pose messages flow throughout. In a hands-free
+  session, both hands held above the head for 1.5 s sends `gesture {action: "stop"}`;
+  the UI then sends `stop`.
+- `start` also takes `record_trace: true`: every frame's keypoints (joints only, never
+  video) are written as JSONL to `traces/<session id>.jsonl` beside the database, in the
+  format `KeypointFileSource` replays and the phase-classifier dataset builder reads.
+  The summary and stored session carry `trace_file`.
 - `cue` marks the operator's spoken "Go" for the timed up and go at the last frame
   time; the TUG clock starts there (without it, at the first movement, flagged).
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
@@ -60,6 +70,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from secondhands.analysis.angles import features
+from secondhands.analysis.dataset_report import dataset_report, session_total_ms
 from secondhands.analysis.gait import Course
 from secondhands.analysis.phase_classifier import DEFAULT_PTE_PATH as DEFAULT_PHASE_PTE
 from secondhands.analysis.phase_classifier import (
@@ -69,7 +80,9 @@ from secondhands.analysis.phase_classifier import (
 )
 from secondhands.analysis.phase_features import DEFAULT_STRIDE, PhaseWindowBuilder
 from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
+from secondhands.analysis.start_gesture import StartGesture, StopGesture
 from secondhands.analysis.tug import TugThresholds
+from secondhands.api.observability import EventLog, HardwareFeed, Metrics
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -82,8 +95,24 @@ POSE_INTERVAL_MS = 66  # about 15 Hz
 PREVIEW_INTERVAL_MS = 200  # about 5 Hz when the UI asks for frames
 PREVIEW_WIDTH = 480
 PHASE_CLASSIFIER_ENV = "SECONDHANDS_PHASE_CLASSIFIER"
+# Data-collection days: "1" saves a keypoint trace for every session, whatever the UI asks.
+RECORD_TRACES_ENV = "SECONDHANDS_RECORD_TRACES"
+# The team stats server's WebSocket (CPU, memory, GPU, NPU percent), e.g. ws://127.0.0.1:8790/stats.
+HWSTATS_URL_ENV = "SECONDHANDS_HWSTATS_URL"
 PHASE_BACKEND_ENV = "SECONDHANDS_PHASE_CLASSIFIER_BACKEND"
 CLASSIFIER_PROTOCOLS = frozenset({"5xsts", "cs-30"})
+# The tests the clinical lead specified, in the order the UI offers them. Other engine
+# protocols (the squat counter) stay startable by id for development but are not listed.
+CLINICAL_PROTOCOLS = (
+    "5xsts",
+    "cs-30",
+    "step-2min",
+    "balance-sbs",
+    "balance-knee-lift",
+    "balance-side-leg",
+    "gait-4m",
+    "tug",
+)
 CLASSIFIER_INTERVAL_MS = 200  # at most about 5 Hz
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
     origin.strip()
@@ -511,6 +540,8 @@ class TrackerSession:
         runtime: str = "unknown",
         model: str = "unknown",
         classifier=None,
+        hands_free: bool = False,
+        trace_dir: Path | None = None,
     ):
         if protocol_id not in PROTOCOLS:
             raise ValueError(f"Unknown protocol; choose one of {', '.join(sorted(PROTOCOLS))}")
@@ -526,6 +557,14 @@ class TrackerSession:
         self.frame_id = 0
         self.last_pose_ms: float | None = None
         self.analyzer = self._new_analyzer()
+        self.gesture = StartGesture() if hands_free else None
+        self.trace_file: str | None = None
+        self._trace = None
+        if trace_dir is not None:
+            trace_dir.mkdir(parents=True, exist_ok=True)
+            self.trace_file = f"{self.id}.jsonl"
+            self._trace = (trace_dir / self.trace_file).open("w", encoding="utf-8")
+        self.stop_gesture = StopGesture() if hands_free else None
         self.classifier = (
             LivePhaseClassifier(classifier)
             if classifier is not None and protocol_id in CLASSIFIER_PROTOCOLS
@@ -563,6 +602,8 @@ class TrackerSession:
             "runtime": self.runtime,
             "model": self.model,
             "baseline": self.baseline,
+            "hands_free": self.gesture is not None,
+            "arming": self.gesture.state if self.gesture is not None else None,
         }
 
     def set_thresholds(
@@ -584,12 +625,43 @@ class TrackerSession:
     def stop(self) -> None:
         self.running = False
         self.version += 1
+        self.close_trace()
+
+    def close_trace(self) -> None:
+        if self._trace is not None:
+            with suppress(Exception):
+                self._trace.close()
+            self._trace = None
+
+    def _write_trace(self, keypoints: Keypoints | None, captured_ms) -> None:
+        """One JSONL line per frame: joints only, never pixels."""
+        if self._trace is None:
+            return
+        record: dict[str, Any] = {"captured_ms": captured_ms, "version": self.version}
+        if keypoints is not None:
+            record.update(keypoints.to_dict())
+        else:
+            record["keypoints"] = None
+        if self.gesture is not None and self.gesture.state != "go":
+            record["arming"] = self.gesture.state
+        try:
+            self._trace.write(json.dumps(record) + "\n")
+        except Exception:  # A full disk must not stop the test.
+            self.close_trace()
+            self.trace_file = None
 
     def accept(self, token, keypoints: Keypoints | None, captured_ms, image_size, preview):
         """Messages for one frame, or `None` when the frame belongs to an older attempt."""
         if not self.running or token != self.token:
             return None
         self.frame_id += 1
+        self._write_trace(keypoints, captured_ms)
+        stop = self.stop_gesture.step(keypoints, captured_ms) if self.stop_gesture else None
+        if stop is not None:
+            # The UI answers with `stop`, which stores the session as the button does.
+            return [{**stop, "session_id": self.id, "version": self.version}]
+        if self.gesture is not None and self.gesture.state != "go":
+            return self._arming(keypoints, captured_ms, image_size, preview)
         events = self.analyzer.push(keypoints, captured_ms)
         messages: list[dict[str, Any]] = []
         if self.last_pose_ms is None or captured_ms - self.last_pose_ms >= POSE_INTERVAL_MS:
@@ -599,6 +671,24 @@ class TrackerSession:
             messages.append({**event, "version": self.version})
         if self.classifier is not None:
             messages.extend(self._classify(keypoints, captured_ms))
+        return messages
+
+    def _arming(self, keypoints, captured_ms, image_size, preview) -> list[dict[str, Any]]:
+        """Hands-free start: show the pose, watch for the raised hand, count down."""
+        messages: list[dict[str, Any]] = []
+        if self.last_pose_ms is None or captured_ms - self.last_pose_ms >= POSE_INTERVAL_MS:
+            self.last_pose_ms = captured_ms
+            messages.append(self.pose_message(keypoints, captured_ms, image_size, preview))
+        change = self.gesture.step(keypoints, captured_ms)
+        if change is None:
+            return messages
+        if change["state"] == "go":
+            # The attempt starts at this frame: a fresh analyzer, so nothing seen while
+            # waiting or counting down (the raised arm included) reaches the count or clock.
+            self.analyzer = self._new_analyzer()
+            if self.classifier is not None:
+                self.classifier.reset()
+        messages.append({**change, "session_id": self.id, "version": self.version})
         return messages
 
     def _classify(self, keypoints, captured_ms) -> list[dict[str, Any]]:
@@ -672,6 +762,7 @@ class TrackerSession:
                 "thresholds": self.thresholds,
                 "course": self.course,
                 "version": self.version,
+                "trace_file": self.trace_file,
             }
         )
         if self.classifier is not None:
@@ -701,12 +792,112 @@ def register_tracker(
     classifier_factory=load_phase_classifier,
     store: SessionStore,
     resources: bool = True,
+    metrics: Metrics | None = None,
+    events: EventLog | None = None,
 ) -> None:
     """Add the tracker WebSocket and the sessions endpoints to an existing app."""
+    metrics = metrics or Metrics()
+    events = events or EventLog(store.path.parent / "logs")
+    hardware = HardwareFeed(os.environ.get(HWSTATS_URL_ENV) or None)
+    app.state.metrics, app.state.events, app.state.hardware = metrics, events, hardware
+
+    @app.get("/api/metrics")
+    async def get_metrics():
+        """Live service health: the running session, frame rate, latency, counters."""
+        hardware.ensure_started()
+        return {**metrics.snapshot(busy=camera_owner.locked()), "hardware": hardware.snapshot()}
+
+    @app.get("/api/logs")
+    def get_logs(
+        level: str | None = None,
+        kind: str | None = None,
+        session_id: str | None = None,
+        q: str | None = None,
+        after_id: int = 0,
+        limit: int = 200,
+    ):
+        """Structured events, newest first; `level` is a minimum level."""
+        return {
+            "events": events.query(
+                level=level,
+                kind=kind,
+                session_id=session_id,
+                text=q,
+                after_id=after_id,
+                limit=max(1, min(limit, 1000)),
+            ),
+            "kinds": events.kinds(),
+        }
+
+    @app.get("/api/analysis")
+    def get_analysis():
+        """Automated summaries across every stored session."""
+        return dataset_report(store.all_records())
+
+    @app.get("/api/analysis/sessions.csv")
+    def get_sessions_csv():
+        """Every stored session as one CSV row, for spreadsheets and notebooks."""
+        import csv
+        import io
+
+        from fastapi.responses import Response
+
+        columns = [
+            "session_id",
+            "participant_label",
+            "protocol",
+            "started_at",
+            "reps",
+            "total_s",
+            "reference_s",
+            "difference_s",
+            "quality",
+            "flags",
+            "median_inference_ms",
+            "classifier_agreement",
+            "frames",
+            "frames_with_person",
+            "trace_file",
+            "note",
+        ]
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(columns)
+        for record in store.all_records():
+            summary = record["summary"]
+            total = session_total_ms(summary)
+            reference = record.get("reference_ms")
+            writer.writerow(
+                [
+                    record["id"],
+                    record["participant_label"],
+                    record["protocol"],
+                    record["started_at"],
+                    record["reps"],
+                    None if total is None else round(total / 1000, 3),
+                    None if reference is None else round(reference / 1000, 3),
+                    None
+                    if total is None or reference is None
+                    else round((total - reference) / 1000, 3),
+                    record["quality"],
+                    ";".join(summary.get("flags") or []),
+                    record["median_inference_ms"],
+                    summary.get("classifier_agreement"),
+                    summary.get("frames"),
+                    summary.get("frames_with_person"),
+                    record.get("trace_file"),
+                    record.get("note"),
+                ]
+            )
+        return Response(
+            buffer.getvalue(),
+            media_type="text/csv",
+            headers={"content-disposition": 'attachment; filename="secondhands-sessions.csv"'},
+        )
 
     @app.get("/api/protocols")
     def protocols():
-        return [protocol_description(protocol) for protocol in PROTOCOLS.values()]
+        return [protocol_description(PROTOCOLS[pid]) for pid in CLINICAL_PROTOCOLS]
 
     @app.get("/api/tracker/status")
     def tracker_status():
@@ -738,6 +929,75 @@ def register_tracker(
         except KeyError:
             raise HTTPException(status_code=404, detail="Unknown session") from None
 
+    @app.post("/api/sessions/{session_id}/review")
+    async def post_review(session_id: str, body: dict):
+        """Record a reviewer's decision.
+
+        Body: `{"status": "accepted" | "rejected" | "needs_review" | null, "note": str}`.
+        """
+        try:
+            if not store.set_review(session_id, body.get("status"), body.get("note", "")):
+                raise HTTPException(status_code=404, detail="Unknown session")
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        events.add(
+            "info",
+            "session_reviewed",
+            f"Review: {body.get('status') or 'cleared'}",
+            session_id=session_id,
+            note=body.get("note") or None,
+        )
+        return {"ok": True}
+
+    @app.get("/api/sessions/{session_id}/trace")
+    def get_trace(session_id: str, max_frames: int = 1500):
+        """The session's keypoint trace for replay, thinned to at most `max_frames` frames."""
+        record = store.get_session(session_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Unknown session")
+        name = record.get("trace_file")
+        path = store.traces_dir / name if name else None
+        if path is None or not path.exists():
+            raise HTTPException(status_code=404, detail="No movement trace for this session")
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        step = max(1, -(-len(lines) // max(1, min(max_frames, 5000))))
+        frames = []
+        for line in lines[::step]:
+            row = json.loads(line)
+            frames.append(
+                {
+                    "t": row.get("captured_ms"),
+                    "k": row.get("keypoints"),
+                    "size": row.get("image_size"),
+                    "arming": row.get("arming"),
+                }
+            )
+        return {
+            "session_id": session_id,
+            "frames": frames,
+            "total_frames": len(lines),
+            "step": step,
+        }
+
+    @app.post("/api/sessions/delete")
+    async def delete_sessions(body: dict):
+        """Delete junk sessions: `{"ids": [...]}`. Their keypoint traces move to
+        `traces/deleted/` rather than being destroyed, so a mistake can be undone."""
+        ids = body.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 500:
+            raise HTTPException(status_code=422, detail="Give 1 to 500 session ids in `ids`")
+        deleted = store.delete_sessions(ids)
+        for row in deleted:
+            if row.get("trace_file"):
+                source = store.traces_dir / row["trace_file"]
+                if source.exists():
+                    target = store.traces_dir / "deleted"
+                    target.mkdir(parents=True, exist_ok=True)
+                    with suppress(OSError):
+                        source.replace(target / row["trace_file"])
+            events.add("warning", "session_deleted", "Session deleted", session_id=row["id"])
+        return {"deleted": [row["id"] for row in deleted]}
+
     @app.post("/api/sessions/{session_id}/note")
     async def post_note(session_id: str, body: dict):
         try:
@@ -746,6 +1006,17 @@ def register_tracker(
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         return {"ok": True}
+
+    @app.post("/api/sessions/{session_id}/reference")
+    async def post_reference(session_id: str, body: dict):
+        """A stopwatch time in seconds for validation; `null` clears it."""
+        try:
+            reference_ms = store.set_reference(session_id, body.get("seconds"))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Unknown session") from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        return {"ok": True, "reference_ms": reference_ms}
 
     @app.websocket("/api/tracker")
     async def tracker_socket(ws: WebSocket):
@@ -771,6 +1042,13 @@ def register_tracker(
                 await asyncio.wait_for(ws.send_json(payload), timeout=5)
 
         async def error(message, *, fatal=False, status=400):
+            events.add(
+                "error" if fatal or status >= 500 else "warning",
+                "camera_busy" if status == 409 else "error",
+                message,
+                session_id=session.id if session else None,
+                status=status,
+            )
             with suppress(Exception):
                 await send({"type": "error", "fatal": fatal, "status": status, "message": message})
 
@@ -779,12 +1057,39 @@ def register_tracker(
                 while current.running:
                     token = current.token
                     result = await loop.run_in_executor(executor, backend.frame)
+                    keypoints = result[0]
+                    metrics.frame(
+                        result[1],
+                        keypoints.inference_ms if keypoints is not None else None,
+                        keypoints is not None,
+                    )
                     messages = current.accept(token, *result)
                     for message in messages or ():
+                        if message.get("type") == "gesture":
+                            events.add(
+                                "info",
+                                "gesture_stop",
+                                "Both hands raised: stop requested",
+                                session_id=current.id,
+                            )
+                        elif message.get("type") == "arming" and message.get("state") == "go":
+                            events.add(
+                                "info",
+                                "hands_free_go",
+                                "Raised hand seen: test started",
+                                session_id=current.id,
+                            )
                         await send(message)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
+                metrics.count("camera_failures")
+                events.add(
+                    "error",
+                    "camera_failure",
+                    f"Frame loop stopped: {type(exc).__name__}: {exc}",
+                    session_id=current.id,
+                )
                 current.stop()
                 await error(
                     "Camera processing stopped. Check camera access and the pose model.",
@@ -831,8 +1136,29 @@ def register_tracker(
                     started_at=current.started_at,
                     runtime=current.runtime,
                     model=current.model,
+                    trace_file=current.trace_file,
                 )
                 summary["stored"] = True
+            if current:
+                metrics.session_ended(summary, stored=bool(store_session))
+                total = session_total_ms(summary) if summary else None
+                events.add(
+                    "info",
+                    "session_stop" if store_session else "session_discarded",
+                    f"{current.protocol.name} ended"
+                    + (
+                        f": {summary.get('reps')} reps, quality {summary.get('quality')}"
+                        if summary
+                        else ""
+                    ),
+                    session_id=current.id,
+                    participant=current.participant_label,
+                    reps=(summary or {}).get("reps"),
+                    quality=(summary or {}).get("quality"),
+                    total_s=None if total is None else round(total / 1000, 2),
+                    frames=(summary or {}).get("frames"),
+                    trace_file=current.trace_file,
+                )
             if backend:
                 await asyncio.shield(loop.run_in_executor(executor, backend.close))
                 backend = None
@@ -859,6 +1185,7 @@ def register_tracker(
                     command = message.get("type")
                     if command == "start":
                         if session or camera_owner.locked():
+                            metrics.count("sessions_rejected_busy")
                             await error("Camera busy: another session is running.", status=409)
                             continue
                         index = message.get("camera_index", 0)
@@ -880,6 +1207,7 @@ def register_tracker(
                         try:
                             load_ms = await loop.run_in_executor(executor, backend.open, index)
                         except Exception as exc:
+                            metrics.count("start_failures")
                             await finish(False)
                             await error(
                                 "Cannot start the tracker. Check the camera index, camera "
@@ -909,6 +1237,32 @@ def register_tracker(
                             runtime=getattr(backend, "runtime", "unknown"),
                             model=getattr(backend, "model", "unknown"),
                             classifier=classifier,
+                            hands_free=bool(message.get("hands_free", False)),
+                            trace_dir=store.traces_dir
+                            if bool(message.get("record_trace", False))
+                            or os.environ.get(RECORD_TRACES_ENV) == "1"
+                            else None,
+                        )
+                        metrics.session_started(
+                            session.id,
+                            protocol_id,
+                            label,
+                            hands_free=session.gesture is not None,
+                            trace=session.trace_file is not None,
+                            runtime=session.runtime,
+                        )
+                        events.add(
+                            "info",
+                            "session_start",
+                            f"{protocol_id} started for {label}",
+                            session_id=session.id,
+                            participant=label,
+                            protocol=protocol_id,
+                            runtime=session.runtime,
+                            model=session.model,
+                            load_ms=round(load_ms, 1),
+                            hands_free=session.gesture is not None,
+                            trace=session.trace_file,
                         )
                         await send(
                             {

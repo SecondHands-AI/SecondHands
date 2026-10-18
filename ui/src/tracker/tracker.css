@@ -1,98 +1,233 @@
-/* Tracker views. One app, two modes: Home (one column, huge type, one instruction) and
-   Clinic (frame left, numbers right, tables below). Scoped under .tracker so the
+/* Tracker views. One app, two modes: Home (one instruction, large serif type, progress
+   dots) and Clinic (frame and repetition table left, measurements and panels right).
+   Visual design follows the 5xSTS prototype in docs/5xsts/ (shared.css, patient.css,
+   clinician.css): warm paper, deep green ink, mint and amber accents, Georgia display
+   type over a Segoe UI / Arial body, 18px panels. Scoped under .tracker so the
    recognition dashboard keeps its own look. */
+
+/* ---- Tokens: light (the prototype's palette) ---- */
 .tracker {
-  --bg: #f4f1ea; --panel: #ffffff; --panel-2: #f8f6f1; --fg: #1f2a24; --muted: #5f6b64;
-  --line: #dcd7cc; --accent: #1f7a5c; --accent-soft: #dcefe6; --accent-ink: #ffffff;
-  --warm: #c2641f; --warm-soft: #f8e6d6; --bad: #a63a3a; --bad-soft: #f6dddd; --home-scale: 1;
-  min-height: 100vh; background: var(--bg); color: var(--fg);
-  font-family: "Atkinson Hyperlegible", "IBM Plex Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.45;
-  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+  --paper: #f6f6f0; --card: #fffefa; --ink: #183e39; --muted: #586b64; --green: #275e50; --green-hover: #173f35;
+  --on-green: #ffffff; --mint: #e0ebe0; --mint-ink: #244f41; --line: #dce2d8; --line-strong: #c4d0c6; --soft: #edf0e9;
+  --strip: #e5ece3; --strip-line: #c9d4ca; --amber: #86551d; --amber-bg: #faf0dc; --amber-line: #e9d4ac; --amber-mark: #a97e3b;
+  --red: #974936; --red-bg: #fff0eb; --red-line: #dfb5a8; --band: #254d42; --band-ink: #f3f5ea; --band-muted: #adc5b6;
+  --stage: #e8e5db; --focus: #ad702e; --radius: 18px; --radius-sm: 9px; --shadow: 0 14px 50px #183e3908;
+  --display: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
+  --body: "Segoe UI", Arial, sans-serif;
+  --home-scale: 1;
+  min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--body); font-synthesis: none;
+  font-size: 14px; line-height: 1.5; color-scheme: light;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
 }
-@media (prefers-color-scheme: dark) {
-  .tracker:not([data-theme="light"]) {
-    --bg: #141815; --panel: #1c211d; --panel-2: #232925; --fg: #ebeee9; --muted: #a3ada6; --line: #333b35;
-    --accent: #6fcaa7; --accent-soft: #1e3a30; --accent-ink: #0f1512; --warm: #e8a062; --warm-soft: #3b2a1b;
-    --bad: #ef8b8b; --bad-soft: #3d2222; color-scheme: dark;
-  }
+/* ---- Tokens: dark, only when explicitly chosen. The prototype is a light paper design, so
+   the system dark-mode setting does not switch it. ---- */
+:root[data-theme="dark"] .tracker, .tracker[data-theme="dark"] {
+  --paper: #0f1a17; --card: #16231f; --ink: #e4ece6; --muted: #a2b4ab; --green: #5fae8f; --green-hover: #78c1a4;
+  --on-green: #0b1713; --mint: #1e3a31; --mint-ink: #bfe0cd; --line: #2b3b35; --line-strong: #3b4f47; --soft: #1c2b26;
+  --strip: #1a2c26; --strip-line: #33473f; --amber: #e3b77a; --amber-bg: #392c19; --amber-line: #6a5130; --amber-mark: #d5a45f;
+  --red: #eb9d88; --red-bg: #3a201a; --red-line: #6d3a2e; --band: #0c1f19; --band-ink: #e4ece6; --band-muted: #8fa99c;
+  --stage: #1d2a26; --focus: #e0a35e; --shadow: 0 14px 50px #00000040; color-scheme: dark;
 }
-.tracker .wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
-.tracker h1, .tracker h2, .tracker h3 { margin: 0; }
-.tracker h3 { font-size: 1rem; margin-bottom: 8px; }
+
+/* ---- Base ---- */
+.tracker *, .tracker *::before, .tracker *::after { box-sizing: border-box; }
+.tracker .wrap { max-width: 1460px; margin: 0 auto; display: grid; gap: 22px; min-width: 0; }
+.tracker h1, .tracker h2, .tracker h3, .tracker h4 { margin: 0; }
+.tracker h3 { font-size: 14px; font-weight: 650; letter-spacing: -.2px; margin-bottom: 12px; }
+.tracker h4 { font-size: 13px; font-weight: 650; margin-bottom: 10px; }
 .tracker p { font-size: inherit; margin: 6px 0; }
-.tracker .muted { color: var(--muted); font-size: .85rem; }
-.tracker a { color: var(--accent); }
-.tracker button { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--fg); padding: 9px 14px; font-size: .9rem; }
-.tracker button:hover:enabled { border-color: var(--accent); }
-.tracker button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.tracker button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.tracker input:not([type=checkbox]), .tracker select, .tracker textarea { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; width: 100%; }
-.tracker input[type=checkbox] { accent-color: var(--accent); }
-.tracker label { display: grid; gap: 4px; font-size: .82rem; color: var(--muted); }
-.tracker label.check-inline { display: flex; align-items: center; gap: 8px; align-self: end; }
-.tracker .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
-.tracker .brand { font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.tracker .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.tracker .muted { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.tracker a { color: var(--green); text-underline-offset: 4px; }
+.tracker button, .tracker a, .tracker input, .tracker select, .tracker textarea { -webkit-tap-highlight-color: transparent; }
+.tracker button:focus-visible, .tracker a:focus-visible, .tracker input:focus-visible, .tracker select:focus-visible, .tracker textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+
+/* Buttons: the prototype's .button / .secondary / .danger; secondary is the default here. */
+.tracker button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 8px 14px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: transparent; color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background .18s; }
+.tracker button:hover:enabled { background: var(--mint); }
+.tracker button:disabled { cursor: not-allowed; opacity: .45; }
+.tracker button.primary { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.tracker button.primary:hover:enabled { background: var(--green-hover); }
+.tracker button.danger { background: var(--red-bg); color: var(--red); border-color: var(--red-line); }
+.tracker button[aria-pressed="true"] { background: var(--mint); border-color: var(--green); color: var(--mint-ink); }
+
+/* Fields: the prototype's .field inputs. */
+.tracker input:not([type=checkbox]):not([type=range]), .tracker select, .tracker textarea { background: var(--card); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: 7px; padding: 10px 12px; font: inherit; font-size: 14px; width: 100%; min-width: 0; }
+.tracker input[type=checkbox] { accent-color: var(--green); width: 18px; height: 18px; margin: 0; flex: none; }
+.tracker input[type=range] { accent-color: var(--green); width: 100%; }
+.tracker label { display: grid; gap: 7px; font-size: 12px; color: var(--muted); min-width: 0; }
+.tracker label.check-inline { display: flex; align-items: center; gap: 9px; align-self: end; min-height: 42px; color: var(--ink); }
+.tracker textarea { resize: vertical; line-height: 1.6; }
+
+/* ---- Top bar: the prototype's .topbar with the four-petal brand mark ---- */
+.tracker .top { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; min-height: 74px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tracker .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 20px; letter-spacing: -.7px; }
+.tracker .brand-mark { display: inline-grid; grid-template-columns: repeat(2, 9px); gap: 3px; transform: rotate(-12deg); margin-right: 2px; color: var(--green); }
+.tracker .brand-mark i { width: 9px; height: 9px; background: currentColor; border-radius: 6px 6px 2px 6px; }
+.tracker .brand-mark i:nth-child(2) { transform: rotate(90deg); }
+.tracker .brand-mark i:nth-child(3) { transform: rotate(-90deg); }
+.tracker .brand-mark i:nth-child(4) { transform: rotate(180deg); }
 .tracker .spacer { flex: 1; }
-.tracker .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel-2); }
-.tracker .seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font-weight: 600; color: var(--muted); }
-.tracker .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.tracker .pill { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: .74rem; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
-.tracker .pill.warm { background: var(--warm-soft); color: var(--warm); }
-.tracker .pill.plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
-.tracker .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tracker .top a.muted { font-size: 13px; color: var(--ink); text-decoration: none; }
+.tracker .top a.muted:hover { text-decoration: underline; }
+/* The prototype's .segmented control. */
+.tracker .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: var(--soft); }
+.tracker .seg button { border: 0; min-height: 34px; padding: 6px 16px; border-radius: 7px; color: var(--muted); background: transparent; }
+.tracker .seg button:hover:enabled { background: transparent; color: var(--ink); }
+.tracker .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px #0000001a; }
+
+/* Chips: the prototype's .pill. */
+.tracker .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 30px; font-size: 12px; font-weight: 600;
+  background: var(--mint); color: var(--mint-ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tracker .pill.warm { background: var(--amber-bg); color: var(--amber); }
+.tracker .pill.plain { background: var(--soft); color: var(--muted); }
+
+.tracker .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
 .tracker .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tracker .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
-.tracker .flag { padding: 10px 12px; border-radius: 10px; background: var(--warm-soft); color: var(--warm); }
-.tracker .flag.ok { background: var(--accent-soft); color: var(--accent); }
-.tracker .flag.bad { background: var(--bad-soft); color: var(--bad); }
+/* Panels: the prototype's .panel. */
+.tracker .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 19px; min-width: 0; }
+/* Flags: the prototype's observation callout, amber with a left rule. */
+.tracker .flag { padding: 12px 15px; border-radius: 10px; border: 1px solid var(--amber-line); border-left: 4px solid var(--amber-mark);
+  background: var(--amber-bg); color: var(--amber); font-size: 13px; line-height: 1.55; }
+.tracker .flag.ok { background: var(--soft); border-color: var(--line); border-left-color: var(--green); color: var(--ink); }
+.tracker .flag.bad { background: var(--red-bg); border-color: var(--red-line); border-left-color: var(--red); color: var(--red); }
 
-/* Home */
-.tracker .home { display: grid; gap: 22px; justify-items: center; text-align: center; padding: 28px 0; }
-.tracker .home.contrast { --muted: var(--fg); --line: var(--fg); }
-.tracker .eyebrow-home { color: var(--accent); letter-spacing: .12em; font-size: calc(.8rem * var(--home-scale)); font-weight: 700; text-transform: uppercase; }
-.tracker .say { font-size: calc(clamp(2.6rem, 9vw, 5rem) * var(--home-scale)); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
-.tracker .sub { font-size: calc(1.3rem * var(--home-scale)); color: var(--muted); max-width: 34ch; margin: 0; }
-.tracker .sub.small { font-size: calc(1rem * var(--home-scale)); }
-.tracker .dots { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; min-height: 28px; }
-.tracker .dots i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent); background: transparent; display: inline-block; }
-.tracker .dots i.done { background: var(--accent); }
+/* ---- Home: the prototype's patient view (step card, serif instruction, control bar) ---- */
+.tracker .home { display: grid; gap: 20px; justify-items: stretch; max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 0 24px; min-width: 0; }
+.tracker .home.contrast { --muted: var(--ink); --line: var(--ink); --line-strong: var(--ink); }
+.tracker .home-stage { display: grid; gap: 18px; justify-items: center; text-align: center; padding: clamp(24px, 6vw, 48px) clamp(18px, 5vw, 44px); }
+.tracker .eyebrow-home { margin: 0; color: var(--muted); letter-spacing: .14em; font-size: calc(.75rem * var(--home-scale)); font-weight: 650; text-transform: uppercase; }
+.tracker .say { font-family: var(--display); font-weight: 400; font-size: calc(clamp(2.4rem, 8vw, 4.2rem) * var(--home-scale)); line-height: 1.06;
+  letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; max-width: 100%; }
+.tracker .sub { font-size: calc(1.2rem * var(--home-scale)); color: var(--muted); max-width: 34ch; margin: 0; line-height: 1.55; }
+.tracker .sub.small { font-size: calc(.95rem * var(--home-scale)); max-width: none; }
+/* Progress: the prototype's stand dots, larger for viewing from a chair. */
+.tracker .dots { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; min-height: 26px; }
+.tracker .dots i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--green); background: transparent; display: inline-block; transition: background .2s; }
+.tracker .dots i.done { background: var(--green); }
 .tracker .dots i.active { border-style: dashed; }
-.tracker .timebar { height: 18px; border-radius: 9px; border: 3px solid var(--accent); max-width: 420px; margin: 0 auto; overflow: hidden; }
-.tracker .timebar i { display: block; height: 100%; background: var(--accent); transition: width .3s linear; }
-.tracker .home-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-.tracker .big { font-size: calc(1.4rem * var(--home-scale)); padding: 18px 36px; border-radius: 16px; min-width: 200px; }
+.tracker .timebar { height: 16px; width: 100%; border-radius: 9px; background: var(--soft); border: 2px solid var(--green); max-width: 420px; margin: 0 auto; overflow: hidden; }
+.tracker .timebar i { display: block; height: 100%; background: var(--green); transition: width .3s linear; }
+.tracker .home-actions { display: grid; gap: 10px; width: 100%; max-width: 440px; }
+.tracker .big { font-size: calc(1.1rem * var(--home-scale)); min-height: 58px; padding: 14px 24px; border-radius: 12px; width: 100%; }
+/* The prototype's persistent control bar: safety text left, exit controls right. */
+.tracker .control-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 22px; padding: 16px 22px; }
+.tracker .control-bar .sub.small { flex: 1 1 260px; color: var(--ink); text-align: left; }
+.tracker .control-bar .home-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; width: auto; max-width: none; }
+.tracker .control-bar .big { width: auto; min-height: 52px; font-size: calc(1rem * var(--home-scale)); }
 .tracker .prefs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tracker .home > .sub.small { text-align: center; justify-self: center; }
 
-/* Clinic */
-.tracker .clinic { display: grid; gap: 14px; }
-.tracker .clinic-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.tracker .fields2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.tracker .cam { position: relative; border-radius: 12px; overflow: hidden; background: #e9e2d4; max-width: 100%; }
-.tracker .cam video, .tracker .cam img, .tracker .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tracker .cam .tag { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
-.tracker .cam .tag .pill { background: rgba(255, 255, 255, .85); color: #1f2a24; }
-.tracker .toggles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.tracker .toggles label { display: inline-flex; gap: 4px; align-items: center; }
-.tracker .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
-.tracker .stat b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.tracker .stat b small { font-size: .9rem; color: var(--muted); }
-.tracker .stat span { color: var(--muted); font-size: .78rem; }
-.tracker .phases { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-.tracker .phases span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
-.tracker .phases span.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.tracker .runtime { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-.tracker table.reps { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
-.tracker .reps th, .tracker .reps td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.tracker .reps th { color: var(--muted); font-weight: 600; }
+/* ---- Clinic: the prototype's clinician review (playback, table, detail column) ---- */
+.tracker .clinic { display: grid; gap: 22px; min-width: 0; }
+.tracker .controls-card { display: grid; gap: 14px; }
+.tracker .review-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); gap: 22px; align-items: start; }
+.tracker .main-column, .tracker .detail-column { display: grid; gap: 20px; min-width: 0; }
+.tracker .fields2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 4px; }
+.tracker .course + .thresholds { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tracker .thresholds .row { margin-top: 12px; }
+.tracker .thresholds h4 { margin-top: 0; }
+
+/* Playback panel: frame on a warm stage with corner marks, dark control band below. */
+.tracker .card.player { padding: 0; overflow: hidden; }
+.tracker .overlay { display: grid; }
+.tracker .cam { position: relative; overflow: hidden; background: var(--stage); max-width: 100%; }
+.tracker .cam video, .tracker .cam img, .tracker .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+.tracker .cam .tag { position: absolute; left: 15px; top: 14px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; max-width: calc(100% - 30px); }
+.tracker .cam .tag .pill { background: #fffdf2e0; color: #183e39; font-size: 10px; letter-spacing: 1px; border-radius: 4px; padding: 6px 9px; }
+.tracker .frame-corner { position: absolute; width: 17px; height: 17px; border: 1px solid #597a65; z-index: 1; pointer-events: none; }
+.tracker .frame-corner.c1 { left: 10px; top: 10px; border-right: 0; border-bottom: 0; }
+.tracker .frame-corner.c2 { right: 10px; top: 10px; border-left: 0; border-bottom: 0; }
+.tracker .frame-corner.c3 { right: 10px; bottom: 10px; border-left: 0; border-top: 0; }
+.tracker .frame-corner.c4 { left: 10px; bottom: 10px; border-right: 0; border-top: 0; }
+.tracker .toggles { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0; padding: 12px 16px; background: var(--band); color: var(--band-muted); font-size: 11px; }
+.tracker .toggles label { display: inline-flex; gap: 6px; align-items: center; color: var(--band-ink); font-size: 12px; min-height: 30px; }
+.tracker .toggles input[type=checkbox] { accent-color: #d7e8cb; }
+
+/* Measurements: the prototype's metric strip for the numbers. */
+.tracker .measurements > .row:first-child h3 { margin: 0; }
+.tracker .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px 0; margin: 14px 0; padding: 14px 4px;
+  background: var(--strip); border: 1px solid var(--line); border-radius: 11px; }
+.tracker .stat { padding: 0 14px; border-right: 1px solid var(--strip-line); min-width: 0; }
+.tracker .stat:last-child { border-right: 0; }
+.tracker .stat b { display: block; font-size: 23px; font-weight: 600; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.tracker .stat b small { font-size: 15px; color: var(--muted); font-weight: 600; }
+.tracker .stat span { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+/* Phases: the prototype's rep-segment strip. */
+.tracker .phases { display: flex; gap: 5px; flex-wrap: wrap; margin: 12px 0; }
+.tracker .phases span { flex: 1 1 auto; text-align: center; padding: 6px 10px; border-radius: 4px; border: 1px solid transparent; background: var(--soft); color: var(--muted); font-size: 11px; text-transform: capitalize; }
+.tracker .phases span.on { background: var(--mint); border-color: var(--green); color: var(--ink); font-weight: 600; }
+.tracker .runtime { display: inline-flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+
+/* Tables: the prototype's repetition table; wide tables scroll inside their panel. */
+.tracker .table-wrap { overflow-x: auto; margin: 0 -19px; -webkit-overflow-scrolling: touch; }
+.tracker table.reps { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tracker .reps th, .tracker .reps td { text-align: right; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tracker .reps th { color: var(--muted); font-weight: 500; font-size: 11px; background: var(--soft); }
+.tracker .reps tr:last-child td { border-bottom: 0; }
 .tracker .reps .left { text-align: left; }
-.tracker .reps tr[data-quality="review"] td { color: var(--warm); }
-.tracker .reps tr[data-quality="invalid"] td { color: var(--bad); }
-.tracker .reps tr.highlight td { background: var(--accent-soft); }
-.tracker .reps td.actions { display: flex; gap: 8px; align-items: center; }
-.tracker textarea { resize: vertical; }
-@media (max-width: 900px) { .tracker .clinic-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .tracker table.reps { font-size: .78rem; } .tracker .reps th, .tracker .reps td { padding: 5px 4px; } }
-.tracker .classifier { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
-.tracker .classifier h3 { margin: 0 0 6px; font-size: .9rem; }
-.tracker .classifier-label b { font-size: 1.1rem; text-transform: capitalize; }
+.tracker .reps tr[data-quality="review"] td { color: var(--amber); background: var(--amber-bg); }
+.tracker .reps tr[data-quality="invalid"] td { color: var(--red); background: var(--red-bg); }
+.tracker .reps tr.highlight td { background: var(--mint); }
+.tracker .reps td.actions { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
+.tracker .reps td.actions button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+.tracker .sessions > .row h3 { margin: 0; }
+.tracker .sessions .table-wrap { margin-top: 12px; }
+
+/* Phase model panel. */
+.tracker .classifier { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.tracker .classifier h3 { margin: 0 0 8px; font-size: 13px; }
+.tracker .classifier-label b { font-family: var(--display); font-weight: 400; font-size: 20px; text-transform: capitalize; }
+
+/* ---- Breakpoints: the prototype's 1120 / 900 / 620 steps ---- */
+@media (max-width: 1120px) { .tracker .review-grid { gap: 16px; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); } }
+@media (max-width: 900px) { .tracker .review-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .tracker .wrap, .tracker .clinic { gap: 16px; }
+  .tracker .main-column, .tracker .detail-column { gap: 16px; }
+  .tracker .top { min-height: 62px; gap: 10px 12px; }
+  .tracker .brand { font-size: 18px; }
+  .tracker .top .spacer { display: none; }
+  .tracker .card { border-radius: 13px; padding: 16px; }
+  .tracker .card.player { padding: 0; }
+  .tracker .table-wrap { margin: 0 -16px; }
+  .tracker .fields2 { grid-template-columns: minmax(0, 1fr); }
+  .tracker .controls-card .actions button { flex: 1 1 140px; }
+  .tracker .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tracker .stat:nth-child(2n) { border-right: 0; }
+  .tracker .stat b { font-size: 21px; }
+  .tracker .reps th, .tracker .reps td { padding: 8px 10px; font-size: 11px; }
+  .tracker .home { padding-top: 0; }
+  .tracker .control-bar { flex-direction: column; align-items: stretch; padding: 14px; }
+  .tracker .control-bar .sub.small { flex: none; }
+  .tracker .control-bar .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tracker .control-bar .big { width: 100%; padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .tracker * { transition: none !important; animation: none !important; } }
+
+/* Demonstration figure on the Home view (DemoFigure.tsx): line art in the accent colour. */
+.tracker .demo-figure { width: min(220px, 60vw); height: auto; max-width: 100%; color: var(--green, var(--accent)); justify-self: center; margin: 0 auto; display: block; }
+.tracker .demo-figure path, .tracker .demo-figure circle { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.tracker .demo-figure .demo-prop path, .tracker .demo-figure path.demo-prop { stroke: var(--muted); stroke-width: 3; opacity: .7; }
+.tracker .demo-figure .demo-prop.dashed, .tracker .demo-figure path.dashed { stroke-dasharray: 6 6; }
+.tracker .demo-figure .demo-ground { stroke: var(--line); stroke-width: 2; }
+.tracker .demo-figure.pair { width: min(400px, 88vw); }
+.tracker .demo-figure .demo-caption { fill: var(--muted); stroke: none; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.tracker .gesture-hints { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: center; }
+.tracker .gesture-hint { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.tracker .gesture-hint b { color: var(--fg, var(--ink)); font-weight: 600; margin-right: 4px; }
+.tracker .demo-figure.mini { width: 84px; height: 84px; margin: 0; }
+.tracker .demo-figure.mini path, .tracker .demo-figure.mini circle { stroke-width: 9; }
+.tracker .demo-figure.mini .demo-prop path { stroke-width: 5; }
+.tracker .demo-figure.mini .demo-ground { display: none; }
+
+/* Home view camera: mirrored like a mirror, the skeleton on top, the demo figure as an inset. */
+.tracker .home-cam { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
+.tracker .home-cam .overlay.compact .cam { border-radius: 18px; overflow: hidden; }
+.tracker .overlay.compact .cam img, .tracker .overlay.compact .cam canvas, .tracker .overlay.compact .cam video { transform: scaleX(-1); }
+.tracker .overlay.compact .tag .pill { font-size: 15px; padding: 7px 14px; }
+.tracker .home-cam .demo-figure.inset { position: absolute; right: 10px; bottom: 10px; width: 30%; max-width: 170px; background: color-mix(in srgb, var(--card, #fffdf8) 88%, transparent); border-radius: 14px; padding: 4px; }
+.tracker .home-cam .demo-figure.inset.pair { width: 46%; max-width: 280px; }

@@ -333,3 +333,26 @@ test('squat reps come from rep_event when there are no stand events', () => {
   expect(repRows(state)[0]).toMatchObject({ rep: 1, sitToStandMs: 900, standToSitMs: null })
   expect(attemptComplete(state)).toBe(false)
 })
+
+test('hands-free start: raise a hand, count down in words, then the attempt begins', () => {
+  const started = {
+    type: 'started', session_id: 's-h', version: 1, protocol: '5xsts', exercise: 'chair_stand', participant_label: 'P-A',
+    target_reps: 5, thresholds: {}, runtime: 'fake', model: 'fake', baseline: null, hands_free: true, arming: 'waiting',
+  }
+  const pose = { type: 'pose', session_id: 's-h', version: 1, frame_id: 1, captured_ms: 0, inference_ms: 1, runtime: 'fake', model: 'fake',
+    keypoints: Array.from({ length: 17 }, () => [0.5, 0.5, 0.9]), image_size: [640, 480], angles: {}, phase: 'idle', rep: 0, person_confidence: 0.9 }
+  let state = [started, pose].reduce(reduceTracker, initialTrackerState)
+  expect(state.arming).toBe('waiting')
+  expect(instructionFor(state)).toEqual({ text: 'Raise your hand', detail: 'Sit ready, then raise one hand above your head for a moment to begin.' })
+  state = reduceTracker(state, { type: 'arming', state: 'countdown', remaining_s: 3 })
+  expect(instructionFor(state).text).toBe('Three')
+  state = reduceTracker(state, { type: 'arming', state: 'countdown', remaining_s: 1 })
+  expect(instructionFor(state).text).toBe('One')
+  state = reduceTracker(state, { type: 'arming', state: 'go', remaining_s: 0 })
+  expect(state.arming).toBeNull()
+  expect(instructionFor(state).text).toBe('Sit')  // waiting for the first movement, as without hands-free
+  const standing = reduceTracker({ ...initialTrackerState }, { ...started, protocol: 'balance-sbs', arming: 'waiting' })
+  expect(instructionFor({ ...standing, pose: pose as never }).detail).toMatch(/^Stand ready/)
+  const normal = reduceTracker(initialTrackerState, { ...started, hands_free: false, arming: null })
+  expect(normal.arming).toBeNull()
+})
