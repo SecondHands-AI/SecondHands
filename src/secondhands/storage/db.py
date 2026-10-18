@@ -262,6 +262,27 @@ class SessionStore:
             ).fetchall()
         return [{**_row(row), "is_baseline": bool(row["is_baseline"])} for row in rows]
 
+    def all_records(self, limit: int = 20000) -> list[dict[str, Any]]:
+        """Every stored session with its parsed summary, newest first, for analysis."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT s.id, p.role_label AS participant_label, s.protocol, s.exercise,
+                       s.started_at, s.ended_at, s.reps, s.duration_ms, s.quality, s.runtime,
+                       s.model, s.median_inference_ms, s.note, s.reference_ms, s.trace_file,
+                       s.summary
+                FROM sessions s JOIN participants p ON p.id = s.participant_id
+                ORDER BY s.started_at DESC, s.rowid DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        records = []
+        for row in rows:
+            record = _row(row)
+            record["summary"] = json.loads(record["summary"])
+            records.append(record)
+        return records
+
     def get_session(self, session_id: str) -> dict[str, Any] | None:
         with self._connect() as connection:
             row = connection.execute(

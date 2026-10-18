@@ -38,6 +38,7 @@ export default function TrackerApp() {
         </div>
         <span className="spacer" />
         <span className="pill plain">{options.participant_label} · {options.protocol}</span>
+        {!REPLAY && <a className="muted" href="/ops">Data and logs</a>}
         {!REPLAY && <a className="muted" href="/">Recognition dashboard</a>}
       </header>
       {REPLAY && <p className="flag ok" role="note">Replay: the real app and analysis engine, playing sessions recorded from simulated movement. The live version runs on the Snapdragon laptop with the camera and the NPU.</p>}
