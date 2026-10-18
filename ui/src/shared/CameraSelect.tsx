@@ -1,7 +1,27 @@
 import { useEffect, useState } from 'react'
 import { REPLAY } from '../replay'
 
-export interface CameraInfo { index: number; name: string; label: string }
+export interface CameraInfo { index: number; name: string; label: string; preferred?: boolean }
+
+const SAVED = 'mv-camera-name'
+
+/**
+ * The camera to start on: the one this browser last chose (by name, because indices shift
+ * when cameras are plugged in), else the service's preferred camera, else the first.
+ */
+export function pickCamera(cameras: CameraInfo[], savedName: string | null): number | null {
+  if (!cameras.length) return null
+  const saved = savedName ? cameras.find(c => c.name === savedName) : undefined
+  return (saved ?? cameras.find(c => c.preferred) ?? cameras[0]).index
+}
+
+export function savedCameraName(): string | null {
+  try { return localStorage.getItem(SAVED) } catch { return null }
+}
+
+export function saveCameraName(name: string) {
+  try { if (name) localStorage.setItem(SAVED, name) } catch { /* optional */ }
+}
 
 interface Props {
   value: number
@@ -14,7 +34,7 @@ interface Props {
 // Without the list, offer the first three indices: the built-in camera and a webcam or two.
 const FALLBACK: CameraInfo[] = [0, 1, 2].map(index => ({ index, name: '', label: `Camera ${index}` }))
 
-async function fetchCameras(): Promise<CameraInfo[]> {
+export async function fetchCameras(): Promise<CameraInfo[]> {
   if (REPLAY) return [{ index: 0, name: '', label: 'Replay (no camera)' }]
   const response = await fetch('/api/cameras')
   if (!response.ok) throw new Error(String(response.status))
@@ -34,7 +54,12 @@ export default function CameraSelect({ value, onChange, disabled, load = fetchCa
     return () => { live = false }
   }, [load])
   const options = cameras.some(c => c.index === value) ? cameras : [...cameras, { index: value, name: '', label: `Camera ${value}` }]
-  return <select value={value} disabled={disabled} onChange={e => onChange(Number(e.target.value))}>
+  const choose = (index: number) => {
+    const camera = cameras.find(c => c.index === index)
+    if (camera) saveCameraName(camera.name)
+    onChange(index)
+  }
+  return <select value={value} disabled={disabled} onChange={e => choose(Number(e.target.value))}>
     {options.map(c => <option key={c.index} value={c.index} title={c.name || undefined}>{c.label}</option>)}
   </select>
 }

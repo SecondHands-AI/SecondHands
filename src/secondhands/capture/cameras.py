@@ -10,11 +10,14 @@ is returned, so the UI always has something to start.
 
 import json
 import platform
+import re
 import subprocess
 import time
 from pathlib import Path
 
 CACHE_S = 15.0
+# Depth and infrared sensors enumerate as video devices but give no colour picture.
+NOT_COLOUR = re.compile(r"\b(depth|infrared|ir)\b", re.IGNORECASE)
 _cache: tuple[float, list[dict]] | None = None
 
 # WinRT's DeviceInformation lists video capture devices, with the enclosure panel
@@ -88,7 +91,12 @@ def _linux() -> list[dict]:
 
 
 def list_cameras(*, refresh: bool = False) -> list[dict]:
-    """`[{index, name, label}]` in the order OpenCV numbers them; never empty."""
+    """`[{index, name, label, preferred}]` in the order OpenCV numbers them; never empty.
+
+    Depth and infrared sensors are left out (their indices are skipped, not renumbered).
+    `preferred` marks the camera to start on: the built-in front camera when there is one,
+    so plugging in another camera does not change the default.
+    """
     global _cache
     now = time.monotonic()
     if not refresh and _cache and now - _cache[0] < CACHE_S:
@@ -98,8 +106,16 @@ def list_cameras(*, refresh: bool = False) -> list[dict]:
         found = {"Windows": _windows, "Darwin": _macos, "Linux": _linux}.get(system, list)()
     except Exception:
         found = []
-    cameras = [{"index": i, **camera} for i, camera in enumerate(found[:11])]
+    cameras = [
+        {"index": i, **camera}
+        for i, camera in enumerate(found[:11])
+        if not NOT_COLOUR.search(camera.get("name", ""))
+    ]
     if not cameras:
         cameras = [{"index": 0, "name": "", "label": "Camera 0"}]
+    preferred = next((c for c in cameras if c["label"].startswith("Front camera")), None)
+    preferred = preferred or next((c for c in cameras if "(built-in)" in c["label"]), cameras[0])
+    for camera in cameras:
+        camera["preferred"] = camera is preferred
     _cache = (now, cameras)
     return cameras

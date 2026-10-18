@@ -83,6 +83,8 @@ from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
 from secondhands.analysis.start_gesture import StartGesture, StopGesture
 from secondhands.analysis.tug import TugThresholds
 from secondhands.api.observability import EventLog, HardwareFeed, Metrics
+from secondhands.capture.camera import CameraError
+from secondhands.capture.cameras import list_cameras
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -524,6 +526,15 @@ def protocol_description(protocol: Protocol) -> dict[str, Any]:
 def new_session_id() -> str:
     now = datetime.now(UTC)
     return f"s-{now.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}"
+
+
+def _camera_label(index: int) -> str:
+    """The camera's name as the picker shows it, for messages."""
+    try:
+        cameras = list_cameras()
+    except Exception:
+        cameras = []
+    return next((c["label"] for c in cameras if c["index"] == index), f"Camera {index}")
 
 
 class TrackerSession:
@@ -1209,12 +1220,21 @@ def register_tracker(
                         except Exception as exc:
                             metrics.count("start_failures")
                             await finish(False)
-                            await error(
-                                "Cannot start the tracker. Check the camera index, camera "
-                                f"access, and the pose model ({POSE_MODEL_ENV}): "
-                                f"{type(exc).__name__}",
-                                status=503,
-                            )
+                            if isinstance(exc, CameraError):
+                                events.add("warning", "camera_no_picture", str(exc))
+                                await error(
+                                    f"{_camera_label(index)} gave no picture. It may be in "
+                                    "use by another program, or not be a colour camera. "
+                                    "Pick another camera in Clinic, then start again.",
+                                    status=503,
+                                )
+                            else:
+                                await error(
+                                    "Cannot start the tracker. Check the camera index, camera "
+                                    f"access, and the pose model ({POSE_MODEL_ENV}): "
+                                    f"{type(exc).__name__}",
+                                    status=503,
+                                )
                             continue
                         classifier = None
                         classifier_error = None
