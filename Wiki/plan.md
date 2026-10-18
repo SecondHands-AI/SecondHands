@@ -12,7 +12,7 @@
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-078, question SH-Q-018, source SH-S-037. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-086, question SH-Q-020, source SH-S-038. Check again before using them.
 
 ## Dependencies and order
 
@@ -27,6 +27,8 @@ C1 perception ──► D1 analysis ──► E1 service ──► F1 Home + Cli
 ```
 
 C1, D1, D2, and E1 can be built and tested on any computer with a fake backend and synthetic traces; they do not wait for the laptop or the clinicians. F1 can start against the prototype's message shapes today. A changes numbers, not structure, so it can land any time before the rehearsal.
+
+[Workstream J](#workstream-j--positioning-analytics-and-decision-layer), added on 2026-10-17 evening, sits on top of C1, D1, and G1: the positioning feature set and filtering extend D1, the MediaPipe recorder extends G1, the decision layer consumes both, and its NPU task follows G2. [The positioning analytics page](design/positioning-analytics.md) owns the design and the per-task specifications.
 
 ## Timeline
 
@@ -121,6 +123,20 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 - [x] **SH-T-072 — Document 5xSTS camera capture and clinician review.** Added the [design owner](design/5xsts-camera-assessment.md), reference capture and video alignment, phase-specific differences, synchronized review panels, and links to existing specifications. Verified changed local links, heading targets, and Markdown whitespace; implementation and clinical validation remain open.
 - [ ] **SH-T-042 — Confirm GitHub owner accounts.** Resolve [SH-Q-003](project.md#sh-q-003--github-accounts-for-the-named-owners) so the remaining owners can be assigned.
 - [ ] **SH-T-034 — Expand the design documentation.** Now covered by the tech stack, briefs, and team workflow pages; close by linking them from [the design index](design/index.md) and removing the stale proposal list.
+
+## Workstream J · Positioning analytics and decision layer
+
+**Owner: to be claimed; Jacqueline requested the plan, the clinicians answer SH-T-082.** Design and task specifications: [positioning analytics stack](design/positioning-analytics.md). The first three tasks need no camera and no laptop.
+
+- [ ] **SH-T-078 — Feature set and causal filtering.** `analysis/features.py`, `analysis/filters.py`, per-repetition metrics, synthetic-trace tests, `just replay-keypoints --protocol 5xsts`. Spec: [SH-T-078](design/positioning-analytics.md#sh-t-078--feature-set-and-causal-filtering). Extends D1.
+- [ ] **SH-T-079 — MediaPipe Pose recorder and replay files.** Real `perception/mediapipe_pose.py`, `just record-keypoints` from a webcam or a video file, Pose Landmarker bundle download, replay through SH-T-078. Spec: [SH-T-079](design/positioning-analytics.md#sh-t-079--mediapipe-pose-recorder-and-replay-files). Extends C1 and G1.
+- [ ] **SH-T-080 — Decision layer with weighted evidence.** `decisions/evidence.py` and `decisions/attempt.py`; weights from the protocol JSON; rules reproduce D1 exactly; zero-weight sources never change a decision. Spec: [SH-T-080](design/positioning-analytics.md#sh-t-080--decision-layer-with-weighted-evidence).
+- [ ] **SH-T-081 — Vision-Jev adapter on selected frames.** `decisions/jev.py` from the benchmark adapter; four 5xSTS questions on the reference snapshots and up to five endpoint frames, after the attempt, default weight zero, derived revision. Spec: [SH-T-081](design/positioning-analytics.md#sh-t-081--vision-jev-adapter-on-selected-frames).
+- [ ] **SH-T-082 — Confirm the 5xSTS clinical data set with the clinicians.** Resolve [SH-Q-019](design/positioning-analytics.md#sh-q-019--which-5xsts-measurements-go-into-the-record-and-the-review-view); transcribe the required rows into the protocol JSON. Depends on SH-T-073.
+- [ ] **SH-T-083 — NPU delegation evidence for the window classifier.** Qualcomm-backend export of the SH-T-053 classifier, native runner on the laptop, profiler or ETDump trace, CPU-fallback operators, warmed latency. Spec: [SH-T-083](design/positioning-analytics.md#sh-t-083--npu-delegation-evidence-for-the-window-classifier). Needs the laptop.
+- [ ] **SH-T-084 — Assessment record, export, and Clinic panels for the positioning data.** Storage and export rows, evidence lists, derived revisions, repetition table, quality lane, evidence popover; feed the clinician prototype or its React successor from a replayed recording. Spec: [SH-T-084](design/positioning-analytics.md#sh-t-084--assessment-record-export-and-clinic-panels-for-the-positioning-data). Extends E1 and F1.
+- [ ] **SH-T-085 — Validate the decision layer on held-out clips.** Ten held-out clips, independent annotation, agreement per source, false and missed flags, abstention share; precondition for any non-zero weight under [SH-Q-018](design/positioning-analytics.md#sh-q-018--which-evidence-sources-may-influence-a-displayed-result). Spec: [SH-T-085](design/positioning-analytics.md#sh-t-085--validate-the-decision-layer-on-held-out-clips).
+- [ ] **Resolve SH-Q-018 — Which evidence sources may influence a displayed result?** Team decision recorded on [the positioning analytics page](design/positioning-analytics.md#sh-q-018--which-evidence-sources-may-influence-a-displayed-result); the recommended demonstration default is rules only with the other sources shown at weight zero.
 
 ## Later
 

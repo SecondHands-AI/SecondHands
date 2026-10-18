@@ -4,7 +4,7 @@
 
 This page owns the end-to-end stack selection and the interface contract between layers. [Runtime stack](runtime-stack.md) owns the general PyTorch/ExecuTorch/MediaPipe framework roles, [the Compute summary](../hackathon-compute.md) owns event rules, [the plan](../plan.md#dependencies-and-order) owns task status, and the hardware pages own camera and laptop findings.
 
-The [5xSTS capture and review design](5xsts-camera-assessment.md) owns the requested video-and-snapshot workflow, personal pose references, difference detection, and synchronized clinician panels. It proposes extensions to this stack and links the MotionVitals specification; protocol approval, measurement validation, and retention choices remain open.
+The [5xSTS capture and review design](5xsts-camera-assessment.md) owns the requested video-and-snapshot workflow, personal pose references, difference detection, and synchronized clinician panels. It proposes extensions to this stack and links the MotionVitals specification; protocol approval, measurement validation, and retention choices remain open. [The positioning analytics page](positioning-analytics.md) owns the later plan for the feature set, causal filtering, the evidence-weighted decision layer, Vision-Jev's role, and the clinical measurement set; it extends the contract below without renaming it.
 
 ## What the product does
 
