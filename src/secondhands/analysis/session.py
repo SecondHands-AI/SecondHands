@@ -7,8 +7,20 @@ from typing import Any
 from secondhands.perception.base import Keypoints
 
 from .angles import ExponentialSmoother, MedianOfThree, RangeCalibrator, Slope, features
+from .balance import BalanceHoldTimer, BalanceThresholds
 from .reps import SitToStandCounter, SitToStandThresholds, SquatCounter, SquatThresholds
-from .scorers import ChairStand30, FiveTimesSitToStand
+from .scorers import BalanceHold, ChairStand30, FiveTimesSitToStand, TwoMinuteStep
+from .steps import StepTestCounter, StepTestThresholds, limb_features
+
+# Counters that read per-limb positions straight from the keypoints (no leg-drop
+# smoothing or range calibration): the step test and the balance holds.
+POSE_COUNTERS = ("step", "balance")
+THRESHOLD_FIELDS = {
+    "sit_to_stand": "sit_to_stand",
+    "squat": "squat",
+    "step": "step",
+    "balance": "balance",
+}
 
 
 @dataclass(frozen=True)
@@ -20,6 +32,9 @@ class Protocol:
     counter: str
     sit_to_stand: SitToStandThresholds = SitToStandThresholds()
     squat: SquatThresholds = SquatThresholds()
+    step: StepTestThresholds = StepTestThresholds()
+    balance: BalanceThresholds = BalanceThresholds()
+    variant: str = ""
     target_reps: int | None = None
     window_s: float | None = None
     threshold_s: float | None = None
@@ -31,7 +46,45 @@ PROTOCOLS: dict[str, Protocol] = {
     "cs-30": Protocol("cs-30", "chair_stand", "sit_to_stand", window_s=30.0),
     "5xsts": Protocol("5xsts", "chair_stand", "sit_to_stand", target_reps=5, threshold_s=15.0),
     "squat": Protocol("squat", "squat", "squat"),
+    # Two-minute step test: Wiki/MotionVitals AI/Protocols/two-minute-step-test-protocol.md
+    # (target halfway between knee and hip, right-knee count, 120 s continuous clock).
+    "step-2min": Protocol(
+        "step-2min", "step_test", "step", step=StepTestThresholds(window_s=120.0), window_s=120.0
+    ),
+    # Side-by-side stance (SPPB balance item): feet together, hold up to 10 s;
+    # Wiki/MotionVitals AI/clinical-performance-library.md (SPPB rows).
+    "balance-sbs": Protocol(
+        "balance-sbs",
+        "balance",
+        "balance",
+        balance=BalanceThresholds(target_s=10.0),
+        variant="side-by-side",
+        threshold_s=10.0,
+    ),
+    # Wiki/MotionVitals AI/Protocols/custom-forward-knee-lift-balance.md: 5 s each side.
+    "balance-knee-lift": Protocol(
+        "balance-knee-lift",
+        "balance",
+        "balance",
+        balance=BalanceThresholds(target_s=5.0),
+        variant="forward-knee-lift",
+        threshold_s=5.0,
+    ),
+    # Wiki/MotionVitals AI/Protocols/custom-side-leg-lift-balance.md: 5 s each side.
+    "balance-side-leg": Protocol(
+        "balance-side-leg",
+        "balance",
+        "balance",
+        balance=BalanceThresholds(target_s=5.0),
+        variant="side-leg-lift",
+        threshold_s=5.0,
+    ),
 }
+
+
+def thresholds_field(protocol: Protocol) -> str:
+    """The `Protocol` field holding the thresholds of its counter."""
+    return THRESHOLD_FIELDS.get(protocol.counter, "squat")
 
 
 class SessionAnalyzer:
@@ -80,6 +133,17 @@ class SessionAnalyzer:
                 session_id, self.protocol.sit_to_stand, self.protocol.exercise
             )
             self.signal = "leg_drop"
+        elif self.protocol.counter == "step":
+            self.counter = StepTestCounter(session_id, self.protocol.step, self.protocol.exercise)
+            self.signal = "knee_lift"
+        elif self.protocol.counter == "balance":
+            self.counter = BalanceHoldTimer(
+                session_id,
+                self.protocol.balance,
+                self.protocol.exercise,
+                self.protocol.variant or "side-by-side",
+            )
+            self.signal = "balance"
         else:
             self.counter = SquatCounter(session_id, self.protocol.squat, self.protocol.exercise)
             self.signal = "knee"
@@ -113,6 +177,8 @@ class SessionAnalyzer:
         if keypoints is not None:
             self.frames_with_person += 1
             self.inference_ms.append(keypoints.inference_ms)
+        if self.protocol.counter in POSE_COUNTERS:
+            return self._push_limbs(keypoints, sample, t_ms)
         if sample[self.signal] is None:
             # A gap: hold the last smoothed value for up to hold_ms, then report nothing.
             # The counter never changes state on a held value.
@@ -171,6 +237,17 @@ class SessionAnalyzer:
             elif event["phase"] == "standing":
                 self._sit_trough = None
 
+    def _push_limbs(self, keypoints, sample: dict[str, Any], t_ms: float) -> list[dict[str, Any]]:
+        """Step and balance counters: per-limb positions, unsmoothed; gaps are flagged."""
+        limbs = limb_features(keypoints, self.min_confidence)
+        sample.update(limbs)
+        sample["core_confidence"] = min(sample["core_confidence"], limbs["limb_confidence"])
+        if keypoints is None or limbs["knee_drop_right"] is None or limbs["knee_drop_left"] is None:
+            sample["gap"] = True
+        events = self.counter.step(sample, t_ms)
+        self.events.extend(events)
+        return events
+
     def set_references(self, seated_drop: float, standing_drop: float) -> None:
         """Fix the leg-drop range from a calibration step instead of learning it."""
         if self._calibrator is None:
@@ -228,6 +305,18 @@ class SessionAnalyzer:
                 round(self._calibrator.low, 3),
                 round(self._calibrator.high, 3),
             ]
+        if self.protocol.counter in POSE_COUNTERS:
+            fields = self.counter.summary_fields(self.last_ms)
+            summary.update(fields)
+            summary["reps"] = fields.get("steps", self.counter.reps)
+            if self.protocol.counter == "step":
+                summary["score"] = TwoMinuteStep(self.protocol.step.window_s).score(fields)
+            else:
+                summary["score"] = BalanceHold(
+                    self.protocol.variant or "side-by-side",
+                    self.protocol.balance.target_s,
+                    self.protocol.name,
+                ).score(fields)
         if self.protocol.name == "cs-30":
             summary["score"] = ChairStand30(
                 self.protocol.window_s or 30.0, self.protocol.sit_to_stand.rise_s

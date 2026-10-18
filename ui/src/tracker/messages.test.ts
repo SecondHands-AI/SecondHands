@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  allFlags, attemptComplete, initialTrackerState, instructionFor, qualityStatus, reduceTracker,
-  repRows, totalTimeMs, type TrackerState,
+  allFlags, attemptComplete, initialTrackerState, instructionFor, metricsFor, progressFor, qualityStatus,
+  reduceTracker, repRows, totalTimeMs, type TrackerState,
 } from './messages'
 import type { TrackerMessage } from './types'
 
@@ -122,6 +122,123 @@ test('errors and disconnects are reported without losing the stored session id',
   expect(lost.pose).toBeNull()
   const resources = run([started, { type: 'resources', cpu_percent: 12, process_cpu_percent: 30, process_rss_mb: 410 }])
   expect(resources.resources?.process_rss_mb).toBe(410)
+})
+
+const stepStart: TrackerMessage = {
+  ...started, protocol: 'step-2min', exercise: 'step_test', target_reps: null, variant: null, window_s: 120, target_s: null,
+  thresholds: { target_lift: .5, low_lift: .15, window_s: 120 },
+}
+function step(rep: number, side: 'right' | 'left', t: number, sideCount = rep): TrackerMessage {
+  return {
+    type: 'step', session_id: 's-1', rep, side, side_count: sideCount, counted: side === 'right', t_ms: t,
+    lift_start_ms: t - 300, rise_ms: 300, elapsed_ms: t - 500, flags: [],
+  }
+}
+
+test('the step test: Home says march in place, Clinic shows steps and steps per minute', () => {
+  let state = run([stepStart])
+  expect(instructionFor(state).text).toBe('Stand still')
+  state = run([{ type: 'phase', phase: 'ready', t_ms: 500, rep: 0 }], state)
+  expect(instructionFor(state).text).toBe('March in place')
+  expect(instructionFor(state).detail).toMatch(/right leg/)
+  state = run([{ type: 'phase', phase: 'stepping', t_ms: 800, rep: 0 }, step(1, 'right', 1100), step(1, 'left', 2200, 1)], state)
+  expect(state.reps).toBe(1)
+  expect(state.steps).toHaveLength(2)
+  state = run([{ type: 'phase', phase: 'resting', t_ms: 6000, rep: 1 }], state)
+  expect(instructionFor(state).text).toBe('March in place')
+  state = run([step(2, 'right', 30500)], state)
+  expect(metricsFor(state)).toEqual([
+    { label: 'right-knee raises', value: '2' },
+    { label: 'left raises', value: '1' },
+    { label: 'steps per minute', value: '4.0' },
+    { label: 'elapsed of 120 s', value: '30 s' },
+    { label: 'status', value: 'resting' },
+  ])
+  expect(progressFor(state)).toBeCloseTo(0.25)
+  expect(attemptComplete(state)).toBe(false)
+  state = run([{ type: 'phase', phase: 'done', t_ms: 120500, rep: 2 }], state)
+  expect(attemptComplete(state)).toBe(true)
+  expect(instructionFor(state).text).toBe('Done')
+  expect(progressFor(state)).toBe(1)
+  const summary = {
+    type: 'session_summary', session_id: 's-1', exercise: 'step_test', protocol: 'step-2min', reps: 2, cycles: 2,
+    median_rep_ms: 800, form_score: null, flags: [], quality: 'pass', duration_ms: 121000, median_inference_ms: 40,
+    steps: 2, left_steps: 1, steps_per_minute: 1, elapsed_ms: 120000, status: 'completed_with_rests', rests: 1,
+  }
+  state = run([summary], state)
+  expect(metricsFor(state)[0]).toEqual({ label: 'right-knee raises', value: '2' })
+  expect(metricsFor(state)[2]).toEqual({ label: 'steps per minute', value: '1.0' })
+  expect(metricsFor(state)[4]).toEqual({ label: 'status', value: 'completed_with_rests' })
+  // The Home view never needs a number: every instruction text is free of digits.
+  expect(instructionFor(state).text).not.toMatch(/\d/)
+})
+
+const kneeLiftStart: TrackerMessage = {
+  ...started, protocol: 'balance-knee-lift', exercise: 'balance', target_reps: null, variant: 'forward-knee-lift',
+  window_s: null, target_s: 5, thresholds: { target_s: 5, knee_lift: .2 },
+}
+function holdStart(side: 'right' | 'left' | 'both', t: number): TrackerMessage {
+  return { type: 'hold_start', session_id: 's-1', side, stance_side: side === 'right' ? 'left' : 'right', attempt: 1, t_ms: t, target_ms: 5000, flags: [] }
+}
+function holdEnd(side: 'right' | 'left' | 'both', start: number, held: number, reason: string, rep: number): TrackerMessage {
+  return {
+    type: 'hold_end', session_id: 's-1', side, stance_side: side === 'right' ? 'left' : 'right', attempt: 1, rep, t_ms: start + held,
+    start_ms: start, held_ms: held, target_ms: 5000, target_reached: reason === 'target', reason,
+    status: reason === 'target' ? 'completed' : 'ended_early', quality: { status: 'pass' }, flags: reason === 'target' ? [] : [reason],
+    cues: reason === 'foot_down' ? ['Try to keep your foot up a little longer.'] : [],
+  }
+}
+
+test('the knee-lift balance: Home names the knee to lift, Clinic shows hold seconds per side', () => {
+  let state = run([kneeLiftStart, { type: 'phase', phase: 'ready_right', t_ms: 500, rep: 0 }])
+  expect(instructionFor(state).text).toBe('Lift your right knee')
+  state = run([{ type: 'phase', phase: 'holding_right', t_ms: 1000, rep: 0 }, holdStart('right', 1000), pose({ captured_ms: 3000, phase: 'holding_right' })], state)
+  expect(instructionFor(state).text).toBe('Hold still')
+  expect(metricsFor(state)[0]).toEqual({ label: 'right lifted hold', value: '2.0 s …' })
+  expect(progressFor(state)).toBeCloseTo(0.2)
+  state = run([{ type: 'phase', phase: 'recover_right', t_ms: 6000, rep: 0 }, holdEnd('right', 1000, 5000, 'target', 1)], state)
+  expect(instructionFor(state).text).toBe('Lower your foot')
+  expect(state.reps).toBe(1)
+  state = run([{ type: 'phase', phase: 'ready_left', t_ms: 7000, rep: 1 }], state)
+  expect(instructionFor(state).text).toBe('Lift your left knee')
+  state = run([holdStart('left', 8000), { type: 'phase', phase: 'holding_left', t_ms: 8000, rep: 1 }, holdEnd('left', 8000, 2200, 'foot_down', 2)], state)
+  expect(state.cue).toMatch(/foot up/)
+  expect(metricsFor(state)).toEqual([
+    { label: 'right lifted hold', value: '5.00 s ✓' },
+    { label: 'left lifted hold', value: '2.20 s (foot_down)' },
+    { label: 'target per hold', value: '5 s' },
+  ])
+  expect(progressFor(state)).toBe(1)
+  state = run([{ type: 'phase', phase: 'done', t_ms: 10500, rep: 2 }], state)
+  expect(attemptComplete(state)).toBe(true)
+  expect(instructionFor(state).text).toBe('Done')
+  const summary = {
+    type: 'session_summary', session_id: 's-1', exercise: 'balance', protocol: 'balance-knee-lift', reps: 2, cycles: 0,
+    median_rep_ms: null, form_score: null, flags: ['foot_down'], quality: 'pass', duration_ms: 11000, median_inference_ms: 40,
+    variant: 'forward-knee-lift', target_s: 5, hold_s: { right: 5, left: 2.2 },
+    holds: { right: { held_ms: 5000, target_reached: true, reason: 'target', status: 'completed' }, left: { held_ms: 2200, target_reached: false, reason: 'foot_down', status: 'ended_early' } },
+  }
+  state = run([summary], state)
+  expect(metricsFor(state)[1]).toEqual({ label: 'left lifted hold', value: '2.20 s (foot_down)' })
+  expect(qualityStatus(state)).toBe('pass')
+})
+
+test('the side-by-side balance: Home says hold still, one hold for both feet', () => {
+  const sbsStart = { ...kneeLiftStart, protocol: 'balance-sbs', variant: 'side-by-side', target_s: 10, thresholds: { target_s: 10 } }
+  let state = run([sbsStart as TrackerMessage, { type: 'phase', phase: 'ready', t_ms: 500, rep: 0 }])
+  expect(instructionFor(state).text).toBe('Hold still')
+  state = run([{ type: 'phase', phase: 'holding', t_ms: 500, rep: 0 }, holdStart('both', 500), { ...holdEnd('both', 500, 6000, 'step', 1), target_ms: 10000 }], state)
+  expect(metricsFor(state)).toEqual([
+    { label: 'feet together hold', value: '6.00 s (step)' },
+    { label: 'target per hold', value: '10 s' },
+  ])
+  expect(progressFor(state)).toBe(1)
+  const sideLeg = run([{ ...kneeLiftStart, protocol: 'balance-side-leg', variant: 'side-leg-lift' } as TrackerMessage, { type: 'phase', phase: 'ready_right', t_ms: 0, rep: 0 }])
+  expect(instructionFor(sideLeg).text).toBe('Lift your right leg')
+  // A thresholds change clears the holds and steps with the rest of the attempt.
+  state = run([{ type: 'thresholds', attempt_reset: true, version: 2, thresholds: { target_s: 10 } }], state)
+  expect(state.holds).toEqual([])
+  expect(state.steps).toEqual([])
 })
 
 test('squat reps come from rep_event when there are no stand events', () => {

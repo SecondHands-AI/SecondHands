@@ -49,6 +49,28 @@ test('the Home view shows one instruction, dots for progress, and no digits', ()
   expect(container.textContent).not.toMatch(/\d/)
 })
 
+test('the Home view on the step test shows one instruction and a time bar, still no digits', () => {
+  const stepStarted: TrackerMessage = { ...started, protocol: 'step-2min', exercise: 'step_test', target_reps: null, window_s: 120, variant: null }
+  let state = [stepStarted, { type: 'phase', phase: 'ready', t_ms: 500, rep: 0 }].reduce(reduceTracker, initialTrackerState)
+  const { container, rerender } = render(<HomeView controls={controls(state)} options={{ ...options, protocol: 'step-2min' }} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('March in place')
+  expect(container.querySelector('.timebar')).not.toBeNull()
+  expect(container.querySelectorAll('.dots i')).toHaveLength(0)
+  state = [
+    { type: 'phase', phase: 'stepping', t_ms: 800, rep: 0 },
+    { type: 'step', session_id: 's-1', rep: 1, side: 'right', side_count: 1, counted: true, t_ms: 60500, lift_start_ms: 60200, rise_ms: 300, elapsed_ms: 60000, flags: [] },
+  ].reduce(reduceTracker, state)
+  rerender(<HomeView controls={controls(state)} options={{ ...options, protocol: 'step-2min' }} />)
+  expect((container.querySelector('.timebar i') as HTMLElement).style.width).toBe('50%')
+  expect(container.textContent).not.toMatch(/\d/)
+  state = [{ type: 'phase', phase: 'done', t_ms: 120500, rep: 1 }].reduce(reduceTracker, state)
+  rerender(<HomeView controls={controls(state)} options={{ ...options, protocol: 'step-2min' }} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Done')
+  // Before a session starts, the idle instruction follows the selected protocol.
+  rerender(<HomeView controls={controls(initialTrackerState)} options={{ ...options, protocol: 'balance-knee-lift' }} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stand still')
+})
+
 test('preferences persist per browser and read-aloud uses the Web Speech API when present', () => {
   const speak = vi.fn()
   vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
