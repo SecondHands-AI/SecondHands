@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-18",
+  "authorization": "The user explicitly requested publication of these seven pending videos after they were identified as excluded from the application branch.",
+  "scope": "These exact file hashes; no other local recordings or artifacts.",
+  "source": "Existing local files supplied in the repository working directory. Original authorship and external source URLs were not independently verified.",
+  "files": [
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.30.36 AM.mp4",
+      "bytes": 2554827,
+      "sha256": "6e3e54e8469224faa8806600e18062b0a29d7e71fcef847c2e2fc3751dac117c",
+      "duration_seconds": 11.833,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.30.39 AM.mp4",
+      "bytes": 2506987,
+      "sha256": "ebecef667b1dff893df5dbdf813746ec89b6b4125a262bffb553622ed7dffe8a",
+      "duration_seconds": 11.5,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.30.44 AM.mp4",
+      "bytes": 2881024,
+      "sha256": "dfcc0a6f0678da4558bc2875126b604f66ae1dc39c410446b05ccf5a502ea7dc",
+      "duration_seconds": 13.067,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.30.47 AM.mp4",
+      "bytes": 1873021,
+      "sha256": "ac15fbcd8606bb13d87748a1cc944e7eb20a24d606a5597cdc43dd0afe0e93d9",
+      "duration_seconds": 8.6,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.30.53 AM.mp4",
+      "bytes": 3776220,
+      "sha256": "19544ca2648c80bea0b67350d2c679ab3f1876a180f32d092989db785e980042",
+      "duration_seconds": 18.0,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/WhatsApp Video 2026-10-18 at 1.31.06 AM.mp4",
+      "bytes": 1285203,
+      "sha256": "c6b3b1f4cbd76dd44e428ecfcf587480e7bb0f14cdaa1c58c73bf1d39612f63e",
+      "duration_seconds": 5.867,
+      "width": 1024,
+      "height": 576,
+      "audio": true
+    },
+    {
+      "path": "videos/tug-cdc-0m47-1m03.mp4",
+      "bytes": 2297945,
+      "sha256": "9d3b2aac5d82c3e38c988acc8a4143351a0edf4002ef39d642327b82466aa646",
+      "duration_seconds": 16.016,
+      "width": 1280,
+      "height": 720,
+      "audio": true
+    }
+  ]
+}
