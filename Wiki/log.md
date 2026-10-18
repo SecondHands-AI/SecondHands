@@ -1,5 +1,21 @@
 # Wiki change log
 
+## 2026-10-17 — Two custom balance tasks documented separately
+
+Saved the user-described [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.
+
+## 2026-10-17 — Two-minute step-test instructions saved
+
+Added the [two-minute step-test draft](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) using PhenX and RehabMeasures guidance. Specified the anatomical target, right-sided count, rests within a continuous two-minute window, support documentation, and early-stop handling. Camera logic remains proposed and requires manual-reference verification.
+
+## 2026-10-17 — Four-meter gait-speed instructions saved
+
+Added the [standing-start gait-speed draft](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md), including participant instructions, foot-based timing events, faster-valid-trial selection, safety, documentation, and proposed camera checks. Harvard eFrailty guidance was checked; the previously retrieved Look AHEAD PDF could not be re-fetched. No camera validation or clinician sign-off is claimed.
+
+## 2026-10-17 — Timed Up and Go protocol saved
+
+Added the [TUG administration draft](MotionVitals%20AI/Protocols/timed-up-and-go-protocol.md) from the user-requested written instructions, with CDC and RehabMeasures sources. Linked it from the Wiki index. Camera setup is a proposal, not verified automated scoring.
+
 ## 2026-10-17 — Presentation and 1 PM readiness draft
 
 Added the [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) and a linked checklist in the [plan](plan.md#presentation-readiness-by-1-pm). Incorporated the user-selected five demonstration tasks and flagged the fifth-stand versus fifth-seat-contact discrepancy in existing presentation material. The organizer attachment could not be read; its requirements and the deadline date remain unconfirmed. No execution, validation, or submission completion is claimed.

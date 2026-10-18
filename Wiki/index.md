@@ -8,6 +8,10 @@ This Wiki holds maintained project knowledge. **Current direction (2026-10-17):*
 
 ## Plan and experiments
 
+- Custom five-second balance demonstrations: [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md). Separate user-designed tasks, not validated clinical instruments; sideways lift angle remains unspecified.
+- [Two-minute step-test administration protocol](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) — anatomical knee-height target, right-knee counting, continuous timer, safety, and proposed camera checks.
+- [Four-meter gait-speed administration protocol](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md) — standing-start, usual-pace instructions, timing events, two-trial scoring, and proposed camera setup.
+- [Timed Up and Go administration protocol](MotionVitals%20AI/Protocols/timed-up-and-go-protocol.md) — supervised three-meter TUG instructions, timing, safety, recording fields, and proposed fixed-camera setup.
 - [Presentation and 1 PM readiness](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) — draft five-test scope, presentation sequence, proposed deadline schedule, and evidence requirements; organizer attachment remains inaccessible. Live checklist is in the plan.
 - [Five Times Sit-to-Stand administration protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) — sourced administration draft with fifth-seat-contact timing, safety criteria, and documentation fields; clinician approval is not established by this addition.
 - [System design](design/index.md) — the implemented exploration dashboard and trigger policy, remaining proposals, and PyTorch/ExecuTorch runtime boundaries.
