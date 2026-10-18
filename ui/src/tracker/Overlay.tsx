@@ -6,6 +6,8 @@ interface Props {
   pose: PoseMessage | null; preview: string | null; hipTrace: [number, number][]; running: boolean
   /** Home view: mirrored like a mirror, no numbers, no toggles, a plain-words status tag. */
   compact?: boolean
+  /** Camera mode on the static build: the browser camera the pose was computed from. */
+  stream?: MediaStream | null
 }
 
 const MIN_CONFIDENCE = 0.5
@@ -16,11 +18,12 @@ const MIN_CONFIDENCE = 0.5
  * own camera through `getUserMedia` (same physical camera, so the keypoints line up only
  * when both see the same view), else a plain background with the skeleton alone.
  */
-export default function Overlay({ pose, preview, hipTrace, running, compact = false }: Props) {
+export default function Overlay({ pose, preview, hipTrace, running, compact = false, stream = null }: Props) {
   const [show, setShow] = useState({ skeleton: true, angles: !compact, box: false, trace: false })
   const [browserCamera, setBrowserCamera] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const video = useRef<HTMLVideoElement>(null)
+  const streamVideo = useRef<HTMLVideoElement>(null)
   const [width, height] = pose?.image_size ?? [640, 480]
 
   useEffect(() => {
@@ -32,6 +35,13 @@ export default function Overlay({ pose, preview, hipTrace, running, compact = fa
       .catch(() => setBrowserCamera(false))
     return () => { stream?.getTracks().forEach(track => track.stop()); if (element) element.srcObject = null }
   }, [browserCamera])
+
+  useEffect(() => {
+    const element = streamVideo.current
+    if (!element || !stream) return
+    element.srcObject = stream
+    return () => { element.srcObject = null }
+  }, [stream])
 
   useEffect(() => {
     const element = canvas.current
@@ -91,8 +101,9 @@ export default function Overlay({ pose, preview, hipTrace, running, compact = fa
   const seen = Boolean(pose?.keypoints && pose.keypoints.filter(k => k[2] >= MIN_CONFIDENCE).length >= 8)
   return <div className={`overlay${compact ? ' compact' : ''}`}>
     <div className="cam" style={{ aspectRatio: `${width} / ${height}` }} role="img" aria-label="Live camera frame with keypoint overlay">
-      {browserCamera && <video ref={video} autoPlay muted playsInline />}
-      {!browserCamera && preview && <img src={preview} alt="" />}
+      {stream && <video ref={streamVideo} autoPlay muted playsInline />}
+      {!stream && browserCamera && <video ref={video} autoPlay muted playsInline />}
+      {!stream && !browserCamera && preview && <img src={preview} alt="" />}
       <canvas ref={canvas} />
       <span className="frame-corner c1" aria-hidden="true" /><span className="frame-corner c2" aria-hidden="true" />
       <span className="frame-corner c3" aria-hidden="true" /><span className="frame-corner c4" aria-hidden="true" />

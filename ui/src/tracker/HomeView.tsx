@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { cameraStore } from '../camera/cameraSocket'
 import DemoFigure from './DemoFigure'
 import Overlay from './Overlay'
 import { attemptComplete, instructionFor, isTimedProtocol, progressFor, targetReps } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { StartOptions } from './types'
 
-interface Props { controls: TrackerControls; options: StartOptions }
+interface Props {
+  controls: TrackerControls; options: StartOptions
+  /** Static build, camera mode: the browser's own camera behind the skeleton, no hands-free gestures. */
+  cameraMode?: boolean
+}
 
 function readPreference(key: string, fallback = false): boolean {
   try {
@@ -19,14 +24,17 @@ function readPreference(key: string, fallback = false): boolean {
  * numbers. Every instruction comes from `instructionFor`, the mapping table in
  * `messages.ts`; the view never recomputes anything from keypoints.
  */
-export default function HomeView({ controls, options }: Props) {
+export default function HomeView({ controls, options, cameraMode = false }: Props) {
   const { state, start, stop } = controls
   const instruction = instructionFor(state, options.protocol)
   const [bigText, setBigText] = useState(() => readPreference('sh-tracker-big-text'))
   const [readAloud, setReadAloud] = useState(() => readPreference('sh-tracker-read-aloud'))
   const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
   // On by default: a person testing alone cannot press Start and already be in position.
-  const [handsFree, setHandsFree] = useState(() => readPreference('sh-tracker-hands-free', true))
+  const [handsFreePreference, setHandsFree] = useState(() => readPreference('sh-tracker-hands-free', true))
+  // Camera mode has no gesture start: the counter simply waits for the first time you sit.
+  const handsFree = handsFreePreference && !cameraMode
+  const cameraStream = useSyncExternalStore(cameraStore.subscribe, () => cameraStore.get().stream)
   // On by default: seeing yourself with the skeleton drawn on is the best feedback that the camera sees you.
   const [showCamera, setShowCamera] = useState(() => readPreference('sh-tracker-show-camera', true))
   useEffect(() => {
@@ -34,10 +42,10 @@ export default function HomeView({ controls, options }: Props) {
       localStorage.setItem('sh-tracker-big-text', String(bigText))
       localStorage.setItem('sh-tracker-read-aloud', String(readAloud))
       localStorage.setItem('sh-tracker-contrast', String(contrast))
-      localStorage.setItem('sh-tracker-hands-free', String(handsFree))
+      localStorage.setItem('sh-tracker-hands-free', String(handsFreePreference))
       localStorage.setItem('sh-tracker-show-camera', String(showCamera))
     } catch { /* preferences are a convenience only */ }
-  }, [bigText, readAloud, contrast, handsFree, showCamera])
+  }, [bigText, readAloud, contrast, handsFreePreference, showCamera])
   useEffect(() => {
     if (!readAloud || typeof window === 'undefined' || !('speechSynthesis' in window)) return
     try {
@@ -64,7 +72,7 @@ export default function HomeView({ controls, options }: Props) {
       <h1 className="say" aria-live="assertive">{instruction.text}</h1>
       <p className="sub" aria-live="polite">{state.cue && running && !complete ? state.cue : instruction.detail}</p>
       {!complete && running && showCamera
-        ? <div className="home-cam"><Overlay compact pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
+        ? <div className="home-cam"><Overlay compact pose={state.pose} preview={state.preview} stream={cameraMode ? cameraStream : null} hipTrace={state.hipTrace} running={running} />
           {state.arming !== 'waiting' && <DemoFigure protocol={protocolId} phase={state.phase} className="inset" />}</div>
         : !complete && (state.arming === 'waiting'
           ? <DemoFigure protocol={protocolId} gesture={{ kind: 'start', seated: seatedStart }} />
@@ -96,7 +104,7 @@ export default function HomeView({ controls, options }: Props) {
       <button type="button" aria-pressed={bigText} onClick={() => setBigText(!bigText)}>Bigger text</button>
       <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
       <button type="button" aria-pressed={contrast} onClick={() => setContrast(!contrast)}>More contrast</button>
-      <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>
+      {!cameraMode && <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>}
       <button type="button" aria-pressed={showCamera} disabled={running} onClick={() => setShowCamera(!showCamera)}>Show camera</button>
     </div>
     <p className="sub small">Your clinician sees the details in the Clinic view. You only see what to do next.</p>
