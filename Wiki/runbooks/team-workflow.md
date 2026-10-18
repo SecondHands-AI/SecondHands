@@ -79,6 +79,8 @@ C:\sh\qnn\                  QAIRT libraries, the supplied DeepLabV3 bundle, the 
 C:\sh\runs\<initials>\      each person's results, logs, and reports; nothing personal, nothing committed
 ```
 
+[`scripts/laptop-setup.ps1`](../../scripts/laptop-setup.ps1), from brief B6, installs the tools under `C:\sh\tools` and builds the x64 environment in the checkout's own `.venv`, uv's default; `C:\sh\envs\x64` above stays a proposal until the steward confirms the layout ([runbook section](mac-and-snapdragon-development.md#set-up-tier-0-on-the-snapdragon-laptop)).
+
 **The camera is exclusive.** Only one process can hold the camera, and only one pipeline should drive it at a time. Before starting anything that opens the camera, post "laptop camera: <who>, <what>, until <time>" in the team chat and clear it when done. Exports, unit tests, conversions, and documentation can run concurrently in other sessions because they do not touch the camera.
 
 **Ports.** Two things already claim port 8765: the SecondHands API in `src/secondhands/api` and Jacqueline's [depth bridge viewer](../setup/ms-09-femto-bolt-bridge.md#how-to-use-the-installed-setup). Do not run both at once until the API port is configurable (see [SH-T-059](../plan.md#dependencies-and-order)). Proposed plan:

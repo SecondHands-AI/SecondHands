@@ -191,6 +191,20 @@ The final command checks that the Python package imports and reports the executi
 
 Install the UI dependencies on the PC only if building or running the UI there. With just installed, use `just setup-ui` and `just dev-ui`. The justfile selects PowerShell on Windows; this setting and the recipes remain untested on the PC. Do not copy the Mac's `node_modules` or `.venv`.
 
+## Set up Tier 0 on the Snapdragon laptop
+
+[`scripts/laptop-setup.ps1`](../../scripts/laptop-setup.ps1) reproduces the Tier 0 steps of [brief B6](../design/implementation-briefs.md#b6--tier-0-environment-on-the-laptop) in one run. It records the machine facts (Windows build, OS and process architecture, CPU, RAM, free disk), installs the tools that are missing under `C:\sh\tools` (uv, an x64 CPython 3.12 managed by uv, the x64 build of `just`, and the x64 build of Bun), clones or updates `C:\sh\SecondHands`, then runs `uv sync --locked --extra vision --extra dashboard`, an interpreter check, `just test-vision`, `just smoke-executorch`, `just smoke-yolo-pose-executorch`, and `bun install --cwd ui --frozen-lockfile`. Every command's output, a transcript, and a summary JSON with the timings land under `C:\sh\runs\<initials>\`. The script never opens the camera. Tier 0 uses x64 Python under emulation because ExecuTorch and OpenCV publish no Windows ARM64 wheels ([package availability](../design/tech-stack.md#runtime-on-the-snapdragon-laptop)).
+
+Run it on the laptop from any checkout, for example a scratch clone, in a local PowerShell or over SSH from [the Tailscale session](#access-the-snapdragon-laptop-over-tailscale). Git must already be installed.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\laptop-setup.ps1 -Root C:\sh -Initials <initials>
+```
+
+Flags: `-DryRun` prints the plan and the machine facts without installing or downloading anything; `-SkipYolo` skips the YOLO export check and its 500 MB environment; `-SkipUi` skips Bun; `-NoPersist` leaves the user's PATH and `UV_PYTHON` unchanged; `-Branch` checks out a branch under test. Without `-NoPersist`, the script adds the tool folders to the user PATH and sets the user environment variable `UV_PYTHON=cpython-3.12-windows-x86_64-none`, so that every later `uv` command in a new terminal, including the `just` recipes and the per-script experiment environments, uses the x64 interpreter. Both changes are visible and reversible in Windows' environment-variable settings. The Python environment is the checkout's `.venv`, uv's default, rather than the `C:\sh\envs\x64` folder proposed in [the team workflow](team-workflow.md#sharing-the-one-snapdragon-laptop); the steward confirms the final layout.
+
+Status: not yet executed on the laptop. On 2026-10-17 the script passed every step on the steward's x64 Windows workstation ([observation](../experiments-before-saturday.md#tier-0-setup-rehearsal-on-windows-x64-observation)), which verifies the script and the lock files on Windows x64, not the laptop. Record the laptop numbers on [the experiments page](../experiments-before-saturday.md) under a dated heading and the status under [Workstream B in the plan](../plan.md#workstream-b--laptop-and-environments), as task SH-T-051 requires. The 60-second live run with `just recognize-pose` in brief B6 waits for brief C1, which has not been built.
+
 ## Send changes between machines
 
 1. On the Mac, edit and test the intended change. Review `git status`, stage the intended files, and commit them.
