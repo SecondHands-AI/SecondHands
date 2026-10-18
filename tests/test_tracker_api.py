@@ -666,3 +666,172 @@ def test_api_port_env_var_is_honoured():
     assert api_port({"SECONDHANDS_API_PORT": "8800"}) == 8800
     assert api_port({"SECONDHANDS_API_PORT": "not-a-port"}) == 8765
     assert api_port({"SECONDHANDS_API_PORT": "70000"}) == 8765
+
+
+class FakeClassifier:
+    """Stands in for the phase `.pte`: reads the newest frame's leg-drop fraction."""
+
+    runtime = "executorch-xnnpack"
+    model = "phase-mlp"
+
+    def __init__(self):
+        self.forward_ms: list[float] = []
+        self.calls = 0
+        self.closed = False
+
+    def predict(self, window):
+        from secondhands.analysis.phase_features import CLASSES, FEATURES
+
+        self.calls += 1
+        self.forward_ms.append(0.05)
+        drop = float(window[-len(FEATURES) + FEATURES.index("leg_drop")])
+        label = "seated" if drop < 0.3 else "standing" if drop > 0.7 else "rising"
+        probabilities = [0.9 if name == label else 0.025 for name in CLASSES]
+        return label, probabilities
+
+    @property
+    def median_ms(self):
+        return 0.05 if self.forward_ms else None
+
+    def close(self):
+        self.closed = True
+
+
+def classifier_client(tmp_path, factory):
+    FakePoseBackend.instances = []
+    app = create_app(
+        tracker_backend_factory=FakePoseBackend,
+        tracker_classifier_factory=factory,
+        db_path=tmp_path / "db.sqlite",
+        resources=False,
+    )
+    return TestClient(app)
+
+
+def run_five_stands(ws, **start_overrides):
+    assert start(ws, **start_overrides)["type"] == "started"
+    messages = collect_until(ws, lambda m: m["type"] == "stand" and m["rep"] == 5)
+    ws.send_json({"type": "stop"})
+    tail = collect_until(ws, lambda m: m["type"] == "stopped")
+    return messages + tail, next(m for m in tail if m["type"] == "session_summary")
+
+
+def test_phase_classifier_runs_beside_the_rules_without_changing_counts(tmp_path):
+    fake = FakeClassifier()
+    with classifier_client(tmp_path, lambda: fake) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            messages, summary = run_five_stands(ws)
+        outputs = [m for m in messages if m["type"] == "classifier"]
+        assert outputs, "expected classifier messages"
+        sample = outputs[-1]
+        assert set(sample) >= {
+            "label",
+            "confidence",
+            "rule_phase",
+            "agrees",
+            "agreement",
+            "inference_ms",
+            "runtime",
+            "model",
+        }
+        assert sample["runtime"] == "executorch-xnnpack" and sample["model"] == "phase-mlp"
+        assert 0 <= sample["agreement"] <= 1 and sample["inference_ms"] == 0.05
+        assert {m["label"] for m in outputs} >= {"seated", "standing"}
+        times = [m["t_ms"] for m in outputs]
+        assert all(b - a >= 200 for a, b in zip(times, times[1:], strict=False))  # <= 5 Hz
+        frames = max(m["frame_id"] for m in messages if m["type"] == "pose")
+        assert fake.calls <= frames // 2 + 2  # one prediction every stride (2) frames
+        assert summary["reps"] == 5 and summary["score"]["complete"]
+        assert 0.5 <= summary["classifier_agreement"] <= 1
+        assert summary["classifier_median_ms"] == 0.05
+        assert summary["classifier_model"] == "phase-mlp"
+        assert fake.closed
+        session_id = summary["session_id"]
+        export = client.get(f"/api/sessions/{session_id}/export").json()
+        assert export["reps"] == 5
+        assert export["classifier_agreement"] == summary["classifier_agreement"]
+        listed = client.get("/api/sessions").json()
+        assert listed[0]["classifier_agreement"] == summary["classifier_agreement"]
+
+
+def test_classifier_counts_match_a_run_without_it(tmp_path):
+    with classifier_client(tmp_path / "a", lambda: None) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            messages, plain = run_five_stands(ws)
+        assert not [m for m in messages if m["type"] == "classifier"]
+        assert "classifier_agreement" not in plain
+        export = client.get(f"/api/sessions/{plain['session_id']}/export").json()
+        assert export["classifier_agreement"] is None
+    with classifier_client(tmp_path / "b", FakeClassifier) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            _, with_model = run_five_stands(ws)
+    assert with_model["reps"] == plain["reps"]
+    assert with_model["score"]["total_s"] == plain["score"]["total_s"]
+
+
+def test_classifier_load_failure_is_one_non_fatal_error(tmp_path):
+    def broken():
+        raise FileNotFoundError("missing phase.pte")
+
+    with classifier_client(tmp_path, broken) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            messages, summary = run_five_stands(ws)
+    errors = [m for m in messages if m["type"] == "error"]
+    assert len(errors) == 1 and errors[0]["fatal"] is False
+    assert "Phase classifier" in errors[0]["message"]
+    assert not [m for m in messages if m["type"] == "classifier"]
+    assert summary["reps"] == 5
+
+
+def test_classifier_is_skipped_for_other_protocols(tmp_path):
+    calls = []
+
+    def factory():
+        calls.append(1)
+        return FakeClassifier()
+
+    with classifier_client(tmp_path, factory) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            assert start(ws, protocol="squat")["type"] == "started"
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+    assert calls == [] and not [m for m in tail if m["type"] == "classifier"]
+
+
+def test_load_phase_classifier_is_off_without_a_model(tmp_path, monkeypatch):
+    from secondhands.api import tracker
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv(tracker.PHASE_CLASSIFIER_ENV, raising=False)
+    monkeypatch.delenv(tracker.PHASE_BACKEND_ENV, raising=False)
+    assert tracker.load_phase_classifier() is None
+    monkeypatch.setenv(tracker.PHASE_CLASSIFIER_ENV, "off")
+    assert tracker.load_phase_classifier() is None
+    monkeypatch.setenv(tracker.PHASE_CLASSIFIER_ENV, str(tmp_path / "missing.pte"))
+    with pytest.raises(RuntimeError, match="missing"):
+        tracker.load_phase_classifier()
+    monkeypatch.delenv(tracker.PHASE_CLASSIFIER_ENV)
+    monkeypatch.setenv(tracker.PHASE_BACKEND_ENV, "qnn")
+    monkeypatch.setenv("SECONDHANDS_PHASE_PTE", str(tmp_path / "phase_qnn.pte"))
+    with pytest.raises(FileNotFoundError, match="SECONDHANDS_PHASE_PTE"):
+        tracker.load_phase_classifier()
+
+
+def test_demo_dir_replays_a_keypoint_trace_without_a_pose_model(tmp_path, monkeypatch):
+    """SECONDHANDS_DEMO_DIR/<protocol>.jsonl feeds recorded keypoints straight through."""
+    import json
+
+    from secondhands.api.tracker import PoseCameraBackend
+    from secondhands.perception.base import COCO_JOINTS, Keypoints
+
+    pose = Keypoints(tuple((0.5, 0.5, 0.9) for _ in COCO_JOINTS), (640, 480), 1.0, "s", "s", 0.9)
+    lines = [json.dumps({"captured_ms": i * 33, **pose.to_dict()}) for i in range(3)]
+    (tmp_path / "balance-sbs.jsonl").write_text("\n".join(lines) + "\n")
+    monkeypatch.setenv("SECONDHANDS_DEMO_DIR", str(tmp_path))
+    backend = PoseCameraBackend(preview=True)
+    backend.protocol_id = "balance-sbs"
+    assert backend.open(0) == 0.0
+    keypoints, _, size, preview = backend.frame()
+    assert keypoints is not None and size == (640, 480) and preview
+    assert backend.runtime == "synthetic-replay"
+    backend.close()

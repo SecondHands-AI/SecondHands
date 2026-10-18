@@ -32,6 +32,17 @@ and `SECONDHANDS_QNN_SDK` (see `perception/executorch_qnn_rtmpose.py`). When
 `SECONDHANDS_VIDEO_SOURCE` names a video file, frames come from that file at its own
 frame rate instead of the camera (a rehearsal without a camera); the last frame is held
 once the file ends.
+
+For the chair-stand protocols (`5xsts`, `cs-30`) the System 1 phase classifier runs
+beside the rules when a model is configured; it never changes counts or times. On the
+CPU, `SECONDHANDS_PHASE_CLASSIFIER` names the XNNPACK `.pte` (default
+`artifacts/phase-classifier/phase_mlp_xnnpack.pte` when that file exists, else the
+classifier is off; `off` turns it off). `SECONDHANDS_PHASE_CLASSIFIER_BACKEND=qnn` runs it
+on the NPU instead, through a second native stream process over `SECONDHANDS_PHASE_PTE`
+(see `analysis/phase_classifier.py`). Predictions are reported at most every
+`CLASSIFIER_INTERVAL_MS` as `classifier` messages, and the summary gains
+`classifier_agreement`, `classifier_median_ms`, and `classifier_model`. A model that fails
+to load is reported once as a non-fatal `error` and the session continues without it.
 """
 
 import asyncio
@@ -50,6 +61,13 @@ from fastapi.responses import JSONResponse
 
 from secondhands.analysis.angles import features
 from secondhands.analysis.gait import Course
+from secondhands.analysis.phase_classifier import DEFAULT_PTE_PATH as DEFAULT_PHASE_PTE
+from secondhands.analysis.phase_classifier import (
+    AgreementTracker,
+    PhaseClassifier,
+    QnnPhaseClassifier,
+)
+from secondhands.analysis.phase_features import DEFAULT_STRIDE, PhaseWindowBuilder
 from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
 from secondhands.analysis.tug import TugThresholds
 from secondhands.perception.base import Keypoints
@@ -58,10 +76,15 @@ from secondhands.storage.db import SessionStore, validate_role_label
 POSE_BACKEND_ENV = "SECONDHANDS_POSE_BACKEND"
 POSE_MODEL_ENV = "SECONDHANDS_POSE_MODEL"
 VIDEO_SOURCE_ENV = "SECONDHANDS_VIDEO_SOURCE"
+DEMO_DIR_ENV = "SECONDHANDS_DEMO_DIR"
 DEFAULT_POSE_BACKEND = "executorch-xnnpack"
 POSE_INTERVAL_MS = 66  # about 15 Hz
 PREVIEW_INTERVAL_MS = 200  # about 5 Hz when the UI asks for frames
 PREVIEW_WIDTH = 480
+PHASE_CLASSIFIER_ENV = "SECONDHANDS_PHASE_CLASSIFIER"
+PHASE_BACKEND_ENV = "SECONDHANDS_PHASE_CLASSIFIER_BACKEND"
+CLASSIFIER_PROTOCOLS = frozenset({"5xsts", "cs-30"})
+CLASSIFIER_INTERVAL_MS = 200  # at most about 5 Hz
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
     origin.strip()
     for origin in os.environ.get("SECONDHANDS_ALLOWED_ORIGINS", "").split(",")
@@ -116,6 +139,97 @@ class VideoFileSource:
         self._capture.release()
 
 
+class KeypointFileSource:
+    """Demo input: a keypoint JSONL trace replayed on its own clock instead of a camera.
+
+    Each line is a `Keypoints` record with `captured_ms` (what `recognize-pose video`
+    writes, or a synthetic trace). The pose model is skipped; `frame()` hands the
+    recorded keypoints straight to the analysis. The last pose is held after the end.
+    """
+
+    runtime = "synthetic-replay"
+    model = "synthetic trace"
+
+    def __init__(self, path: Path):
+        import json
+
+        from secondhands.perception.base import Keypoints
+
+        self.records = []
+        for line in path.read_text().splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            keypoints = Keypoints.from_dict(record) if record.get("keypoints") else None
+            self.records.append((float(record.get("captured_ms", 0.0)), keypoints))
+        if not self.records:
+            raise RuntimeError(f"Empty keypoint trace: {path}")
+        self._t0 = self.records[0][0]
+        self._start = monotonic_ns() / 1e9
+        self._index = 0
+
+    def read(self):
+        """Return the keypoints due now, waiting for the next record if early."""
+        from time import sleep
+
+        if self._index < len(self.records):
+            due = self._start + (self.records[self._index][0] - self._t0) / 1000
+            now = monotonic_ns() / 1e9
+            if now < due:
+                sleep(due - now)
+            elapsed_ms = (monotonic_ns() / 1e9 - self._start) * 1000 + self._t0
+            while (
+                self._index + 1 < len(self.records)
+                and self.records[self._index + 1][0] <= elapsed_ms
+            ):
+                self._index += 1
+            keypoints = self.records[self._index][1]
+            self._index += 1
+            return keypoints
+        return self.records[-1][1]
+
+    def __exit__(self, *args):
+        return None
+
+
+def draw_skeleton(keypoints, size=(640, 480)):
+    """A plain stick figure for the preview when the input has no camera image."""
+    import cv2
+    import numpy as np
+
+    width, height = keypoints.image_size if keypoints is not None else size
+    canvas = np.full((height, width, 3), 24, dtype=np.uint8)
+    if keypoints is None:
+        return canvas
+    points = [(int(x * width), int(y * height), c) for x, y, c in keypoints.joints]
+    bones = [
+        (5, 6),
+        (5, 7),
+        (7, 9),
+        (6, 8),
+        (8, 10),
+        (5, 11),
+        (6, 12),
+        (11, 12),
+        (11, 13),
+        (13, 15),
+        (12, 14),
+        (14, 16),
+        (0, 5),
+        (0, 6),
+    ]
+    for a, b in bones:
+        if points[a][2] > 0.3 and points[b][2] > 0.3:
+            cv2.line(canvas, points[a][:2], points[b][:2], (90, 200, 230), 3)
+    for x, y, c in points:
+        if c > 0.3:
+            cv2.circle(canvas, (x, y), 5, (240, 150, 60), -1)
+    cv2.putText(
+        canvas, "SYNTHETIC DEMO TRACE", (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2
+    )
+    return canvas
+
+
 def pose_model_path() -> Path:
     from secondhands.perception.executorch_xnnpack import DEFAULT_MODEL_PATH
 
@@ -132,16 +246,35 @@ class PoseCameraBackend:
 
     def __init__(self, preview: bool = False):
         self.preview = preview
+        self.protocol_id: str | None = None
+        self.synthetic = False
         self.camera = None
         self.pose = None
         self.runtime = "unavailable"
         self.model = "unavailable"
         self._last_preview_ms = -PREVIEW_INTERVAL_MS
 
+    def _demo_file(self) -> Path | None:
+        """`$SECONDHANDS_DEMO_DIR/<protocol>.{jsonl,mov,mp4}` when demo mode is on."""
+        folder = os.environ.get(DEMO_DIR_ENV)
+        if not folder or not self.protocol_id:
+            return None
+        for suffix in (".jsonl", ".mov", ".mp4"):
+            candidate = Path(folder) / f"{self.protocol_id}{suffix}"
+            if candidate.is_file():
+                return candidate
+        return None
+
     def open(self, index: int) -> float:
         from secondhands.capture.camera import Camera
         from secondhands.perception.base import load_backend
 
+        demo = self._demo_file()
+        if demo is not None and demo.suffix == ".jsonl":
+            self.camera = KeypointFileSource(demo)
+            self.synthetic = True
+            self.runtime, self.model = KeypointFileSource.runtime, KeypointFileSource.model
+            return 0.0
         name = os.environ.get(POSE_BACKEND_ENV) or DEFAULT_POSE_BACKEND
         options: dict[str, Any] = {}
         if name == "executorch-xnnpack":
@@ -158,7 +291,7 @@ class PoseCameraBackend:
         load_ms = (perf_counter_ns() - start) / 1e6
         self.runtime, self.model = self.pose.runtime, self.pose.model
         try:
-            source = os.environ.get(VIDEO_SOURCE_ENV)
+            source = str(demo) if demo is not None else os.environ.get(VIDEO_SOURCE_ENV)
             self.camera = VideoFileSource(Path(source)) if source else Camera(index).__enter__()
         except BaseException:
             self.pose.close()
@@ -167,12 +300,23 @@ class PoseCameraBackend:
         return load_ms
 
     def frame(self):
-        rgb = self.camera.read()
-        captured_ms = monotonic_ns() // 1_000_000
-        keypoints = self.pose.infer(rgb)
-        height, width = rgb.shape[:2]
+        if self.synthetic:
+            keypoints = self.camera.read()
+            captured_ms = monotonic_ns() // 1_000_000
+            rgb = draw_skeleton(keypoints) if self.preview else None
+            size = keypoints.image_size if keypoints is not None else (640, 480)
+            width, height = size
+        else:
+            rgb = self.camera.read()
+            captured_ms = monotonic_ns() // 1_000_000
+            keypoints = self.pose.infer(rgb)
+            height, width = rgb.shape[:2]
         preview = None
-        if self.preview and captured_ms - self._last_preview_ms >= PREVIEW_INTERVAL_MS:
+        if (
+            self.preview
+            and rgb is not None
+            and captured_ms - self._last_preview_ms >= PREVIEW_INTERVAL_MS
+        ):
             import cv2
 
             self._last_preview_ms = captured_ms
@@ -195,6 +339,107 @@ class PoseCameraBackend:
             with suppress(Exception):
                 self.pose.close()
             self.pose = None
+
+
+def load_phase_classifier():
+    """The configured phase classifier, or `None` when none is configured.
+
+    Raises when a configured model cannot be loaded, so the caller can report it.
+    """
+    backend = (os.environ.get(PHASE_BACKEND_ENV) or "xnnpack").strip().lower()
+    configured = os.environ.get(PHASE_CLASSIFIER_ENV, "").strip()
+    if configured.lower() in ("off", "0", "none", "false"):
+        return None
+    if backend == "qnn":
+        return QnnPhaseClassifier()
+    if backend != "xnnpack":
+        raise ValueError(f"Unknown {PHASE_BACKEND_ENV} {backend!r}; use xnnpack or qnn")
+    path = Path(configured) if configured else DEFAULT_PHASE_PTE
+    if not configured and not path.is_file():
+        return None
+    classifier = PhaseClassifier(path)
+    if not classifier.available:
+        raise RuntimeError(classifier.reason)
+    return classifier
+
+
+class LivePhaseClassifier:
+    """The phase classifier beside the rules during one attempt; never changes counts.
+
+    `step(keypoints, t_ms, rule_phase)` feeds every analysed frame to the window builder,
+    predicts every `stride` frames, and returns a `classifier` message at most every
+    `CLASSIFIER_INTERVAL_MS`. The live agreement compares with the counter's current
+    state, which lags the movement; `summary(events, reps)` scores the same predictions
+    against the rules' event boundaries, as the replay CLI does.
+    """
+
+    def __init__(self, classifier, stride: int = DEFAULT_STRIDE):
+        self.classifier = classifier
+        self.stride = stride
+        self.reset()
+
+    def reset(self) -> None:
+        self.builder = PhaseWindowBuilder(stride=self.stride)
+        self.agreement = AgreementTracker(self.classifier, self.stride)
+        self.frames = 0
+        self.agreed = 0
+        self.compared = 0
+        self.last_sent_ms: float | None = None
+
+    def step(self, keypoints: Keypoints | None, t_ms: float, rule_phase: str):
+        window = self.builder.push(keypoints, t_ms)
+        self.frames += 1
+        if (self.frames - 1) % self.stride:
+            return None
+        before = len(self.classifier.forward_ms)
+        prediction = self.classifier.predict(window)
+        if prediction is None:
+            return None
+        label, probabilities = prediction
+        valid = self.builder.valid
+        self.agreement.frames.append((t_ms, valid, label))
+        expected = rule_phase if valid else "invalid"
+        if expected == "idle":
+            expected = "seated"
+        agrees = label == expected
+        self.compared += 1
+        self.agreed += agrees
+        if self.last_sent_ms is not None and t_ms - self.last_sent_ms < CLASSIFIER_INTERVAL_MS:
+            return None
+        self.last_sent_ms = t_ms
+        timings = self.classifier.forward_ms
+        return {
+            "type": "classifier",
+            "t_ms": t_ms,
+            "label": label,
+            "confidence": round(max(probabilities), 3),
+            "rule_phase": expected,
+            "agrees": agrees,
+            "agreement": round(self.agreed / self.compared, 3),
+            "inference_ms": round(timings[-1], 3) if len(timings) > before else None,
+            "runtime": self.classifier.runtime,
+            "model": self.classifier.model,
+        }
+
+    def summary(self, events: list[dict[str, Any]], reps: list[dict[str, Any]]):
+        result: dict[str, Any] = {
+            "classifier_agreement": None,
+            "classifier_median_ms": self.classifier.median_ms,
+            "classifier_model": self.classifier.model,
+            "classifier_runtime": self.classifier.runtime,
+        }
+        if self.agreement.frames:
+            detail = self.agreement.summary(events, reps)
+            result.update(
+                {
+                    "classifier_agreement": detail["agreement"],
+                    "classifier_live_agreement": round(self.agreed / self.compared, 3),
+                    "classifier_frames": detail["frames"],
+                    "classifier_by_phase": detail["by_phase"],
+                    "classifier_per_rep": detail["per_rep"],
+                }
+            )
+        return result
 
 
 def flat_thresholds(protocol: Protocol) -> dict[str, Any]:
@@ -265,6 +510,7 @@ class TrackerSession:
         baseline: dict[str, Any] | None = None,
         runtime: str = "unknown",
         model: str = "unknown",
+        classifier=None,
     ):
         if protocol_id not in PROTOCOLS:
             raise ValueError(f"Unknown protocol; choose one of {', '.join(sorted(PROTOCOLS))}")
@@ -280,6 +526,11 @@ class TrackerSession:
         self.frame_id = 0
         self.last_pose_ms: float | None = None
         self.analyzer = self._new_analyzer()
+        self.classifier = (
+            LivePhaseClassifier(classifier)
+            if classifier is not None and protocol_id in CLASSIFIER_PROTOCOLS
+            else None
+        )
 
     def _new_analyzer(self) -> SessionAnalyzer:
         return SessionAnalyzer(self.protocol, self.id, baseline=self.baseline)
@@ -322,6 +573,8 @@ class TrackerSession:
         self.version += 1
         self.last_pose_ms = None
         self.analyzer = self._new_analyzer()
+        if self.classifier is not None:
+            self.classifier.reset()
         return {"type": "thresholds", "attempt_reset": True, **self.status()}
 
     def cue(self) -> dict[str, Any]:
@@ -344,7 +597,28 @@ class TrackerSession:
             messages.append(self.pose_message(keypoints, captured_ms, image_size, preview))
         for event in events:
             messages.append({**event, "version": self.version})
+        if self.classifier is not None:
+            messages.extend(self._classify(keypoints, captured_ms))
         return messages
+
+    def _classify(self, keypoints, captured_ms) -> list[dict[str, Any]]:
+        """The classifier message for this frame, if due; a failure turns the model off."""
+        try:
+            result = self.classifier.step(keypoints, captured_ms, self.analyzer.counter.state)
+        except Exception as exc:  # The rules carry on without the model.
+            self.classifier = None
+            return [
+                {
+                    "type": "error",
+                    "fatal": False,
+                    "status": 500,
+                    "message": "Phase classifier stopped; the rules continue: "
+                    f"{type(exc).__name__}",
+                }
+            ]
+        if result is None:
+            return []
+        return [{**result, "session_id": self.id, "version": self.version}]
 
     def pose_message(self, keypoints, captured_ms, image_size, preview) -> dict[str, Any]:
         sample = features(keypoints, self.analyzer.min_confidence)
@@ -400,6 +674,8 @@ class TrackerSession:
                 "version": self.version,
             }
         )
+        if self.classifier is not None:
+            summary.update(self.classifier.summary(self.analyzer.events, self.analyzer.reps))
         return summary
 
 
@@ -422,6 +698,7 @@ def register_tracker(
     *,
     camera_owner: asyncio.Lock,
     backend_factory=PoseCameraBackend,
+    classifier_factory=load_phase_classifier,
     store: SessionStore,
     resources: bool = True,
 ) -> None:
@@ -482,6 +759,7 @@ def register_tracker(
         loop = asyncio.get_running_loop()
         session: TrackerSession | None = None
         backend = None
+        classifier = None
         producer: asyncio.Task | None = None
         monitor: asyncio.Task | None = None
         owns_camera = False
@@ -530,7 +808,7 @@ def register_tracker(
                 return
 
         async def finish(store_session: bool):
-            nonlocal backend, session, owns_camera, producer, monitor, last_stored
+            nonlocal backend, classifier, session, owns_camera, producer, monitor, last_stored
             current = session
             if current:
                 current.stop()
@@ -558,6 +836,10 @@ def register_tracker(
             if backend:
                 await asyncio.shield(loop.run_in_executor(executor, backend.close))
                 backend = None
+            if classifier is not None:
+                with suppress(Exception):
+                    classifier.close()
+                classifier = None
             if owns_camera:
                 camera_owner.release()
                 owns_camera = False
@@ -593,6 +875,8 @@ def register_tracker(
                         await camera_owner.acquire()
                         owns_camera = True
                         backend = backend_factory(preview=bool(message.get("preview", False)))
+                        if hasattr(backend, "protocol_id"):
+                            backend.protocol_id = protocol_id
                         try:
                             load_ms = await loop.run_in_executor(executor, backend.open, index)
                         except Exception as exc:
@@ -604,6 +888,18 @@ def register_tracker(
                                 status=503,
                             )
                             continue
+                        classifier = None
+                        classifier_error = None
+                        if protocol_id in CLASSIFIER_PROTOCOLS:
+                            try:
+                                classifier = await loop.run_in_executor(
+                                    executor, classifier_factory
+                                )
+                            except Exception as exc:
+                                classifier_error = (
+                                    "Phase classifier not loaded; the rules run alone "
+                                    f"({PHASE_CLASSIFIER_ENV}): {type(exc).__name__}: {exc}"
+                                )
                         session = TrackerSession(
                             protocol_id,
                             label,
@@ -612,6 +908,7 @@ def register_tracker(
                             baseline=store.baseline_for(label, protocol_id),
                             runtime=getattr(backend, "runtime", "unknown"),
                             model=getattr(backend, "model", "unknown"),
+                            classifier=classifier,
                         )
                         await send(
                             {
@@ -620,6 +917,8 @@ def register_tracker(
                                 **session.status(),
                             }
                         )
+                        if classifier_error:
+                            await error(classifier_error, status=503)
                         producer = asyncio.create_task(stream(session))
                         if resources:
                             monitor = asyncio.create_task(monitor_resources())

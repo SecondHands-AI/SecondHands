@@ -12,7 +12,7 @@ from secondhands.storage.db import SessionStore
 
 from .backend import CameraBackend
 from .session import DashboardSession
-from .tracker import PoseCameraBackend, register_tracker
+from .tracker import PoseCameraBackend, load_phase_classifier, register_tracker
 
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"} | {
     origin.strip()
@@ -25,6 +25,7 @@ def create_app(
     backend_factory=CameraBackend,
     *,
     tracker_backend_factory=PoseCameraBackend,
+    tracker_classifier_factory=load_phase_classifier,
     db_path=None,
     store=None,
     resources=True,
@@ -32,7 +33,8 @@ def create_app(
     """The dashboard socket and the tracker socket share one camera owner lock.
 
     `db_path` defaults to `SECONDHANDS_DB_PATH` or `data/secondhands.sqlite`; tests pass
-    a temporary path and a fake `tracker_backend_factory`.
+    a temporary path, a fake `tracker_backend_factory`, and a fake phase
+    `tracker_classifier_factory` (it returns the classifier or `None`).
     """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     camera_owner = asyncio.Lock()
@@ -40,6 +42,7 @@ def create_app(
         app,
         camera_owner=camera_owner,
         backend_factory=tracker_backend_factory,
+        classifier_factory=tracker_classifier_factory,
         store=store or SessionStore(db_path),
         resources=resources,
     )
