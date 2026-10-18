@@ -1009,3 +1009,32 @@ def test_a_camera_failure_mid_session_frees_the_camera_without_the_browser(tmp_p
             assert client.get("/api/tracker/status").json() == {"busy": False}
             assert client.get("/api/metrics").json()["live"] is None
             assert FakePoseBackend.instances[-1].closed.is_set()
+
+
+def test_a_browser_that_stops_reading_frees_the_camera(tmp_path, monkeypatch):
+    """A send that times out (hidden tab, busy laptop) must not leave the camera locked."""
+    from starlette.websockets import WebSocket
+
+    real_send = WebSocket.send_json
+    state = {"sent": 0}
+
+    async def stalling_send(self, data, mode="text"):
+        state["sent"] += 1
+        if state["sent"] > 8:
+            raise TimeoutError()
+        return await real_send(self, data, mode)
+
+    monkeypatch.setattr(WebSocket, "send_json", stalling_send)
+    app = create_app(
+        tracker_backend_factory=FakePoseBackend, db_path=tmp_path / "db.sqlite", resources=False
+    )
+    with TestClient(app) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            assert start(ws)["type"] == "started"
+            for _ in range(100):
+                if client.get("/api/tracker/status").json() == {"busy": False}:
+                    break
+                sleep(0.05)
+            assert client.get("/api/tracker/status").json() == {"busy": False}
+            kinds = [e["kind"] for e in client.get("/api/logs").json()["events"]]
+            assert "browser_stalled" in kinds and "camera_failure" not in kinds

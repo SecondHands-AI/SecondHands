@@ -2,6 +2,8 @@
 
 <h3 align="center">Beyond Weight. Measure What Matters.</h3>
 
+<p align="center"><b><a href="https://secondhands-ai.github.io/SecondHands/">Project site: secondhands-ai.github.io/SecondHands</a></b><br>Video, live test recordings, pitch deck, the app in your browser, and the technical documentation.</p>
+
 **MotionVitals AI** uses a camera to turn standardized physical-performance tests into measured results. A person stands up from a chair, walks a marked course or holds a balance position. The system tracks their body landmarks and applies each assessment's own scoring rules.
 
 MotionVitals AI is built on **SecondHands AI** for the ExecuTorch Hackathon. It is a working research prototype, not a medical device. It has not been analytically or clinically validated.

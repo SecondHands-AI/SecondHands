@@ -528,6 +528,10 @@ def new_session_id() -> str:
     return f"s-{now.strftime('%Y%m%d-%H%M%S')}-{os.urandom(2).hex()}"
 
 
+class _BrowserStalled(Exception):
+    """The browser stopped reading the session's updates (send timed out)."""
+
+
 def _camera_label(index: int) -> str:
     """The camera's name as the picker shows it, for messages."""
     try:
@@ -1064,6 +1068,7 @@ def register_tracker(
                 await send({"type": "error", "fatal": fatal, "status": status, "message": message})
 
         async def stream(current: TrackerSession):
+            nonlocal producer
             try:
                 while current.running:
                     token = current.token
@@ -1090,29 +1095,49 @@ def register_tracker(
                                 "Raised hand seen: test started",
                                 session_id=current.id,
                             )
-                        await send(message)
+                        try:
+                            await send(message)
+                        except TimeoutError as exc:
+                            raise _BrowserStalled from exc
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                metrics.count("camera_failures")
-                events.add(
-                    "error",
-                    "camera_failure",
-                    f"Frame loop stopped: {type(exc).__name__}: {exc}",
-                    session_id=current.id,
-                )
                 current.stop()
-                await error(
-                    "Camera processing stopped. Check camera access and the pose model.",
-                    fatal=True,
-                    status=500,
-                )
-                with suppress(Exception):
-                    await ws.close(code=1011)
-                # The browser may never answer that close (a sleeping tab, a dropped
-                # link), so clean up now instead of waiting for its disconnect: store what
-                # was measured and free the camera for the next person.
+                # Free the camera first: the browser may never answer (a hidden tab, a
+                # busy laptop, a dropped link), and closing a socket it no longer reads
+                # can hang. Cleanup stores what was measured and releases the lock. It must
+                # not cancel this task, which still tells the browser what happened.
+                if producer is asyncio.current_task():
+                    producer = None
                 asyncio.ensure_future(finish(True))
+                if isinstance(exc, _BrowserStalled):
+                    metrics.count("browser_stalls")
+                    events.add(
+                        "warning",
+                        "browser_stalled",
+                        "The browser stopped reading updates for 5 s; session saved, camera freed",
+                        session_id=current.id,
+                    )
+                else:
+                    metrics.count("camera_failures")
+                    events.add(
+                        "error",
+                        "camera_failure",
+                        f"Frame loop stopped: {type(exc).__name__}: {exc}",
+                        session_id=current.id,
+                    )
+                    with suppress(Exception):
+                        await asyncio.wait_for(
+                            error(
+                                "Camera processing stopped. Check camera access and the "
+                                "pose model.",
+                                fatal=True,
+                                status=500,
+                            ),
+                            timeout=5,
+                        )
+                with suppress(Exception):
+                    await asyncio.wait_for(ws.close(code=1011), timeout=2)
 
         async def monitor_resources():
             try:

@@ -1,5 +1,7 @@
 # SecondHands Wiki
 
+**Project site:** [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/) — video, live test recordings, pitch deck, the browser app and the technical pages, published from `docs/`.
+
 **Our stream: Compute Track.** [Hackathon developer guide](https://github.com/aaishikasb/qc-executorch-guide) · [Compute rules and technical summary](hackathon-compute.md)
 
 [Judging criteria](hackathon/judging-criteria.md) records the five criteria and their 100-point allocation from the attendee-guide photograph supplied on 2026-10-17.
