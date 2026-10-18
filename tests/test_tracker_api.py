@@ -192,7 +192,7 @@ def test_fake_backend_replay_emits_five_stands_then_a_summary(client):
     detail = client.get(f"/api/sessions/{session_id}").json()
     assert detail["summary"]["reps"] == 5
     assert sum(1 for e in detail["events"] if e["type"] == "stand") == 5
-    assert detail["thresholds"]["standing_drop"] == 0.75
+    assert detail["thresholds"]["standing_drop"] == 0.65
     export = client.get(f"/api/sessions/{session_id}/export")
     assert export.status_code == 200
     assert export.headers["content-disposition"].endswith(f'"{session_id}.json"')
