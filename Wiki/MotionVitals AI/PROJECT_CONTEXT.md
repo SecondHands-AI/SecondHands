@@ -33,6 +33,8 @@ The initial brief proposes:
 
 Hardware availability, operating systems, model choice, camera integration, and deployment architecture have not yet been confirmed.
 
+Later on 17 October 2026, the user replaced the Orbbec Astra 2 with the [Orbbec Femto Bolt](../hardware/femto-bolt.md). The brief's original wording is kept here as a record.
+
 ## Longer-term vision
 
 Potential customers are pharmaceutical companies, biotechnology companies, and contract research organizations. The proposed business model includes study-level licensing, validated assessment modules, and integration into clinical trial data systems.
@@ -99,7 +101,7 @@ Collect the remaining discussions. When the user says “done,” reconcile them
 
 The user saved a new authoritative brief as `request.txt.rtf`, explicitly requesting a complete product/business, evidence/regulatory, technical, pitch and commercialization package. This supersedes the earlier wait-to-consolidate step for this task. Six numbered supporting documents, `00_START_HERE.md`, a convertible ten-slide Markdown presentation and an adjustable Python/JSON ROI model were created. They specify the intended product; no application or target-device execution is implemented or demonstrated.
 
-The brief now explicitly identifies 5xSTS as the initial assessment and Snapdragon X Elite/Astra 2 as available hardware. Runtime and camera compatibility remain unverified. The user confirmed the event URL: https://hackersquad.io/events/executorch-hackathon-compute-track . Its public builder guide does not yet publish detailed judging criteria or a submission deadline at review. The brief’s 40/25/15 weights remain user-supplied.
+The brief now explicitly identifies 5xSTS as the initial assessment and Snapdragon X Elite/Astra 2 as available hardware; the Astra 2 was later replaced by the Orbbec Femto Bolt. Runtime and camera compatibility remain unverified. The user confirmed the event URL: https://hackersquad.io/events/executorch-hackathon-compute-track . Its public builder guide does not yet publish detailed judging criteria or a submission deadline at review. The brief’s 40/25/15 weights remain user-supplied.
 
 The user added `IMG_4572.mov` for demo requirements. It is present in this workspace but has not been reviewed because media runtime access is blocked. A HEIC judging image was inaccessible; the later JPG event photo was explicitly disregarded at the user’s request. Do not infer the missing rubric or spoken instructions. Presentation generation also encountered runtime access restrictions; the brief-authorized Markdown fallback is supplied, not a PPTX.
 

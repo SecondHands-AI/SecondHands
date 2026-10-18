@@ -41,7 +41,7 @@ Reviewed 17 October 2026. Public primary sources only for substantive clinical, 
 ## Evidence gaps and follow-up
 
 1. Exact full organizer rubric, submission deadline and demo length; recording review pending.
-2. Actual Snapdragon OS/runtime/backend and Astra 2 compatibility, model/checkpoint license and performance.
+2. Actual Snapdragon OS/runtime/backend and Orbbec Femto Bolt compatibility, model/checkpoint license and performance.
 3. Locked 5xSTS instructions and start/stop convention chosen with a clinical lead.
 4. Target-population relevance, analytical error limits, reliability and meaningful change.
 5. Independent measure-specific competitor validation and procurement/security diligence.

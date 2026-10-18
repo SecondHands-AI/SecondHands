@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-17 — Astra mentions changed to Orbbec Femto Bolt
+
+At the user's request, changed the current-state Astra 2 mentions in the [MotionVitals package](MotionVitals%20AI/00_START_HERE.md) (start page, team spec, technical specifications, sources) and on the decision board and [decisions page](motionvitals-decision.md) to Orbbec Femto Bolt. Removed the separate Orbbec Astra option from [the tech stack sensing table and SH-Q-006](design/tech-stack.md#sh-q-006--which-camera-serves-the-demonstration). Added a replacement note to the package's project context. Left historical records unchanged: the conversation archive, this log, source records, the user's original request file, and statements recording the switch from Astra 2.
+
 ## 2026-10-17 — MotionVitals package reviewed and decisions opened
 
 Read Szvier's MotionVitals AI package in full and added [the decisions page](motionvitals-decision.md): relation to the build, five items adopted without a vote (protocol precision, failure demonstration, evidence bar, record schema, claim controls), seven Questions SH-Q-007 to SH-Q-013 with recommendations, and open items for the author. Opened [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33) for the vote, published a decision board with live voting, added a read-only copy to the Pages site, linked the package from the index, added SH-T-069 to the plan, and recorded source SH-S-030.

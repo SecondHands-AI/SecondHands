@@ -27,7 +27,7 @@ The convertible presentation is `MotionVitals_Hackathon_Pitch.md`: ten slides wi
 | Priority | Requirement | Proof needed |
 |---|---|---|
 | P0 | Run a meaningful `.pte` model on the actual Snapdragon laptop | Device identity, runtime/build, model hash, execution log and outputs |
-| P0 | Resolve camera capture | Astra 2 stream test; webcam and consented recording fallback |
+| P0 | Resolve camera capture | Orbbec Femto Bolt stream test; webcam and consented recording fallback |
 | P0 | Freeze one 5xSTS protocol | Chair, instructions, start/stop events, assistance and incomplete-test rules |
 | P0 | Model-driven events and deterministic scoring | Reference-annotated test clips; count/timing and failure review |
 | P0 | Quality control and explicit invalid outcomes | Occlusion, missing frames, incomplete test and tracking-loss demonstrations |
@@ -53,7 +53,7 @@ The convertible presentation is `MotionVitals_Hackathon_Pitch.md`: ten slides wi
 
 | ID | Status | Decision or dependency |
 |---|---|---|
-| A1 | User-specified | Available hardware: Snapdragon X Elite laptop and Astra 2; no Arduino or actuators |
+| A1 | User-specified | Available hardware: Snapdragon X Elite laptop and Orbbec Femto Bolt (replaced Astra 2 on 2026-10-17); no Arduino or actuators |
 | A2 | User-specified | Primary assessment 5xSTS; primary market pharmaceutical trials |
 | A3 | Proposed | Begin with supervised site use; home use requires separate evidence and safety design |
 | A4 | Unverified | Windows ARM64 build, camera drivers and supported model operators on the actual device |
