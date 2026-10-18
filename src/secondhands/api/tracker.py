@@ -7,12 +7,18 @@ is answered with `{"type": "error", "status": 409}`.
 
 Control messages:
 
-- `start {protocol, participant_label, camera_index, thresholds?, preview?}` opens the
-  camera and the pose backend and begins streaming. `thresholds` overrides fields of the
-  protocol's counter thresholds (`SitToStandThresholds`, `SquatThresholds`,
-  `StepTestThresholds`, or `BalanceThresholds`).
-- `set_thresholds {thresholds}` replaces the counter thresholds and invalidates the
-  running attempt: in-flight frames are discarded and counting restarts from zero.
+- `start {protocol, participant_label, camera_index, thresholds?, course?, preview?}`
+  opens the camera and the pose backend and begins streaming. `thresholds` overrides
+  fields of the protocol's counter thresholds (`SitToStandThresholds`,
+  `SquatThresholds`, `GaitThresholds`, `TugThresholds`, `StepTestThresholds`, or
+  `BalanceThresholds`); `course` overrides the marked course lines of the walking
+  protocols (`gait-4m`, `tug`): `{axis: "x"|"y", start, finish, metres, band}`, see
+  `analysis.gait.Course`.
+- `set_thresholds {thresholds?, course?}` replaces the counter thresholds and the
+  course and invalidates the running attempt: in-flight frames are discarded and
+  counting restarts from zero.
+- `cue` marks the operator's spoken "Go" for the timed up and go at the last frame
+  time; the TUG clock starts there (without it, at the first movement, flagged).
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
 - `mark_baseline` makes the last stored session the baseline for its participant and
   protocol; `note {text}` stores a clinician note on it.
@@ -43,7 +49,9 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from secondhands.analysis.angles import features
-from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer, thresholds_field
+from secondhands.analysis.gait import Course
+from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
+from secondhands.analysis.tug import TugThresholds
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -189,15 +197,27 @@ class PoseCameraBackend:
             self.pose = None
 
 
-def thresholds_for(protocol: Protocol, overrides: dict[str, Any] | None) -> Protocol:
-    """A protocol with its counter thresholds replaced by validated overrides."""
+def flat_thresholds(protocol: Protocol) -> dict[str, Any]:
+    """The protocol's counter thresholds as one flat object of numbers."""
+    current = getattr(protocol, protocol.thresholds_field)
+    return current.flat() if isinstance(current, TugThresholds) else asdict(current)
+
+
+def thresholds_for(
+    protocol: Protocol, overrides: dict[str, Any] | None, course: dict[str, Any] | None = None
+) -> Protocol:
+    """A protocol with its counter thresholds and course replaced by validated overrides."""
+    if course is not None:
+        if protocol.course is None:
+            raise ValueError("This protocol has no course")
+        protocol = replace(protocol, course=Course.from_options(course, protocol.course))
     if not overrides:
         return protocol
     if not isinstance(overrides, dict):
         raise ValueError("Thresholds must be an object")
-    field = thresholds_field(protocol)
+    field = protocol.thresholds_field
     current = getattr(protocol, field)
-    allowed = asdict(current)
+    allowed = flat_thresholds(protocol)
     clean: dict[str, Any] = {}
     for key, value in overrides.items():
         if key not in allowed:
@@ -205,11 +225,15 @@ def thresholds_for(protocol: Protocol, overrides: dict[str, Any] | None) -> Prot
         if isinstance(value, bool) or not isinstance(value, int | float):
             raise ValueError(f"Threshold {key!r} must be a number")
         clean[key] = type(allowed[key])(value)
-    return replace(protocol, **{field: replace(current, **clean)})
+    updated = (
+        current.with_overrides(clean)
+        if isinstance(current, TugThresholds)
+        else replace(current, **clean)
+    )
+    return replace(protocol, **{field: updated})
 
 
 def protocol_description(protocol: Protocol) -> dict[str, Any]:
-    field = thresholds_field(protocol)
     return {
         "id": protocol.name,
         "exercise": protocol.exercise,
@@ -218,7 +242,8 @@ def protocol_description(protocol: Protocol) -> dict[str, Any]:
         "target_reps": protocol.target_reps,
         "window_s": protocol.window_s,
         "threshold_s": protocol.threshold_s,
-        "thresholds": asdict(getattr(protocol, field)),
+        "thresholds": flat_thresholds(protocol),
+        "course": asdict(protocol.course) if protocol.course is not None else None,
     }
 
 
@@ -236,6 +261,7 @@ class TrackerSession:
         participant_label: str,
         *,
         thresholds: dict[str, Any] | None = None,
+        course: dict[str, Any] | None = None,
         baseline: dict[str, Any] | None = None,
         runtime: str = "unknown",
         model: str = "unknown",
@@ -247,7 +273,7 @@ class TrackerSession:
         self.running = True
         self.participant_label = validate_role_label(participant_label)
         self.base_protocol = PROTOCOLS[protocol_id]
-        self.protocol = thresholds_for(self.base_protocol, thresholds)
+        self.protocol = thresholds_for(self.base_protocol, thresholds, course)
         self.baseline = baseline
         self.runtime, self.model = runtime, model
         self.started_at = datetime.now(UTC).isoformat(timespec="seconds")
@@ -266,6 +292,10 @@ class TrackerSession:
     def thresholds(self) -> dict[str, Any]:
         return protocol_description(self.protocol)["thresholds"]
 
+    @property
+    def course(self) -> dict[str, Any] | None:
+        return protocol_description(self.protocol)["course"]
+
     def status(self) -> dict[str, Any]:
         return {
             "session_id": self.id,
@@ -278,18 +308,25 @@ class TrackerSession:
             "window_s": self.protocol.window_s,
             "target_s": self.protocol.threshold_s,
             "thresholds": self.thresholds,
+            "course": self.course,
             "runtime": self.runtime,
             "model": self.model,
             "baseline": self.baseline,
         }
 
-    def set_thresholds(self, overrides: dict[str, Any]) -> dict[str, Any]:
+    def set_thresholds(
+        self, overrides: dict[str, Any], course: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """Replace the thresholds and restart the attempt; stale frames are discarded."""
-        self.protocol = thresholds_for(self.base_protocol, overrides)
+        self.protocol = thresholds_for(self.base_protocol, overrides, course)
         self.version += 1
         self.last_pose_ms = None
         self.analyzer = self._new_analyzer()
         return {"type": "thresholds", "attempt_reset": True, **self.status()}
+
+    def cue(self) -> dict[str, Any]:
+        """The operator's start cue for the timed up and go, at the last frame time."""
+        return {**self.analyzer.cue(), "version": self.version}
 
     def stop(self) -> None:
         self.running = False
@@ -332,7 +369,7 @@ class TrackerSession:
             "angles": angles,
             "phase": self.analyzer.counter.state,
             "rep": len(self.analyzer.stands)
-            if self.analyzer.signal == "leg_drop"
+            if self.analyzer.signal == "leg_drop" and not self.analyzer.walking
             else self.analyzer.counter.reps,
             "person_confidence": 0.0,
         }
@@ -359,6 +396,7 @@ class TrackerSession:
                 "runtime": self.runtime,
                 "model": self.model,
                 "thresholds": self.thresholds,
+                "course": self.course,
                 "version": self.version,
             }
         )
@@ -547,10 +585,11 @@ def register_tracker(
                         protocol_id = str(message.get("protocol", "cs-30"))
                         label = message.get("participant_label", "P-A")
                         overrides = message.get("thresholds")
+                        course = message.get("course")
                         if protocol_id not in PROTOCOLS:
                             raise ValueError("Unknown protocol")
                         validate_role_label(label)
-                        thresholds_for(PROTOCOLS[protocol_id], overrides)
+                        thresholds_for(PROTOCOLS[protocol_id], overrides, course)
                         await camera_owner.acquire()
                         owns_camera = True
                         backend = backend_factory(preview=bool(message.get("preview", False)))
@@ -569,6 +608,7 @@ def register_tracker(
                             protocol_id,
                             label,
                             thresholds=overrides,
+                            course=course,
                             baseline=store.baseline_for(label, protocol_id),
                             runtime=getattr(backend, "runtime", "unknown"),
                             model=getattr(backend, "model", "unknown"),
@@ -591,7 +631,15 @@ def register_tracker(
                     elif command == "set_thresholds":
                         if not session or not session.running:
                             raise ValueError("Start a session first")
-                        await send(session.set_thresholds(message.get("thresholds") or {}))
+                        await send(
+                            session.set_thresholds(
+                                message.get("thresholds") or {}, message.get("course")
+                            )
+                        )
+                    elif command == "cue":
+                        if not session or not session.running:
+                            raise ValueError("Start a session first")
+                        await send(session.cue())
                     elif command == "mark_baseline":
                         if not last_stored:
                             raise ValueError("Stop a session before marking it as the baseline")

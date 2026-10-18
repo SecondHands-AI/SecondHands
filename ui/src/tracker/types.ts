@@ -69,6 +69,41 @@ export interface RepEventMessage {
 
 export interface ShallowAttemptMessage { type: 'shallow_attempt'; rep: number; t_ms: number; cues: string[] }
 
+/** The marked walking course: two lines on one normalised image axis and their distance. */
+export interface Course { axis: 'x' | 'y'; start: number; finish: number; metres: number; band: number }
+
+/** One timed four-metre walk (`gait-4m`): the service's `trial` event. */
+export interface TrialMessage {
+  type: 'trial'
+  trial: number
+  walk_start_ms: number
+  walk_end_ms: number
+  elapsed_ms: number
+  elapsed_s: number
+  metres: number
+  speed_m_s: number | null
+  status: 'completed' | 'invalid'
+  quality: RepQuality
+  flags: string[]
+  cues: string[]
+}
+
+/** The timed up and go result: cue (or first movement) to seat contact, with phase times. */
+export interface TugResultMessage {
+  type: 'tug_result'
+  start_ms: number
+  start_rule: 'cue' | 'first_movement'
+  cue_ms: number | null
+  first_movement_ms: number
+  seated_ms: number
+  total_ms: number
+  total_s: number
+  phases: Record<string, number | null>
+  quality: RepQuality
+  flags: string[]
+  cues: string[]
+}
+
 /** One qualifying knee raise of the two-minute step test; `rep` is the right-knee count. */
 export interface StepMessage {
   type: 'step'
@@ -139,6 +174,7 @@ export interface SessionInfo {
   participant_label: string
   target_reps: number | null
   thresholds: Record<string, number>
+  course?: Course | null
   runtime: string
   model: string
   baseline: Baseline | null
@@ -168,6 +204,7 @@ export interface SessionSummary {
   runtime?: string
   model?: string
   thresholds?: Record<string, number>
+  course?: Course | null
   // Two-minute step test (`steps.py`) and balance holds (`balance.py`).
   steps?: number
   left_steps?: number
@@ -208,6 +245,7 @@ export interface ProtocolInfo {
   counter: string
   target_reps: number | null
   thresholds: Record<string, number>
+  course?: Course | null
   variant?: string | null
   window_s?: number | null
   threshold_s?: number | null
@@ -220,5 +258,6 @@ export interface StartOptions {
   participant_label: string
   camera_index: number
   thresholds?: Record<string, number>
+  course?: Partial<Course>
   preview?: boolean
 }

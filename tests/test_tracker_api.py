@@ -3,6 +3,7 @@
 The fake backend replays a synthetic 5xSTS trace (five clean sit-to-stand cycles at
 30 frames per second) through the real analysis engine, so the socket must emit five
 `stand` events and a `session_summary` with five reps, without any model or camera.
+The walking tests replay the synthetic traces from `walk_traces.py` the same way.
 """
 
 import json
@@ -10,6 +11,7 @@ import threading
 from time import sleep
 
 import pytest
+from walk_traces import gait_trace, tug_trace
 
 pytest.importorskip("fastapi", reason="Install the dashboard extra for API tests")
 from fastapi.testclient import TestClient
@@ -122,7 +124,7 @@ class FakePoseBackend:
         self.index += 1
         self.frames += 1
         if drop is None or isinstance(drop, Keypoints):
-            pose = drop
+            pose = drop  # a walking trace supplies whole frames
         else:
             pose = frontal_pose(drop)
         preview = "ZmFrZQ==" if self.preview and self.index % 6 == 1 else None
@@ -317,6 +319,9 @@ def test_start_rejects_bad_labels_and_protocols(client):
         protocols["5xsts"]["target_reps"] == 5 and "seated_drop" in protocols["5xsts"]["thresholds"]
     )
     assert "down_deg" in protocols["squat"]["thresholds"]
+    assert protocols["5xsts"]["course"] is None
+    assert protocols["gait-4m"]["course"]["metres"] == 4.0
+    assert protocols["tug"]["course"]["metres"] == 3.0
 
 
 def test_origin_is_required(client):
@@ -360,6 +365,101 @@ def test_baseline_and_note_round_trip(client):
         "ok": True
     }
     assert client.post("/api/sessions/nope/baseline").status_code == 404
+
+
+def walking_client(tmp_path, trace):
+    app = create_app(
+        tracker_backend_factory=lambda preview=False: FakePoseBackend(preview, trace=trace),
+        db_path=tmp_path / "db.sqlite",
+        resources=False,
+    )
+    return TestClient(app)
+
+
+def test_gait_4m_start_with_a_course_times_two_trials(tmp_path):
+    with walking_client(tmp_path, gait_trace()) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="gait-4m", course={"start": 0.2, "finish": 0.8, "metres": 4})
+            assert hello["type"] == "started" and hello["exercise"] == "gait"
+            assert hello["course"] == {
+                "axis": "x",
+                "start": 0.2,
+                "finish": 0.8,
+                "metres": 4.0,
+                "band": 0.02,
+            }
+            assert "ready_ms" in hello["thresholds"] and hello["target_reps"] is None
+            messages = collect_until(ws, lambda m: m["type"] == "trial" and m["trial"] == 2)
+            types = [m["type"] for m in messages]
+            assert types.count("walk_start") == 2 and types.count("walk_end") == 2
+            trials = [m for m in messages if m["type"] == "trial"]
+            assert trials[0]["speed_m_s"] == pytest.approx(1.0, abs=0.02)
+            assert trials[1]["speed_m_s"] == pytest.approx(0.77, abs=0.02)
+            pose = next(m for m in messages if m["type"] == "pose" and m["keypoints"])
+            assert pose["phase"] in ("idle", "ready", "walking", "finished")
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["protocol"] == "gait-4m" and summary["quality"] == "pass"
+            assert summary["score"]["selected_trial"] == 1
+            assert summary["score"]["selected_speed_m_s"] == pytest.approx(1.0, abs=0.02)
+            assert summary["score"]["below_reference"] is False
+            assert summary["course"]["metres"] == 4.0
+            session_id = summary["session_id"]
+        export = client.get(f"/api/sessions/{session_id}/export").json()
+        assert export["score"]["selected_speed_m_s"] == summary["score"]["selected_speed_m_s"]
+        assert export["protocol"] == "gait-4m"
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            assert start(ws, protocol="gait-4m", course={"axis": "z"})["type"] == "error"
+            assert start(ws, protocol="5xsts", course={"start": 0.1})["type"] == "error"
+            assert start(ws, protocol="gait-4m", thresholds={"ready_ms": "x"})["type"] == "error"
+
+
+def test_tug_start_cue_and_summary_with_phase_times(tmp_path):
+    frames, _ = tug_trace()
+    with walking_client(tmp_path, frames) as client:
+        with client.websocket_connect("/api/tracker", headers=ORIGIN) as ws:
+            hello = start(ws, protocol="tug", course={"start": 0.3, "finish": 0.8, "metres": 3})
+            assert hello["type"] == "started" and hello["exercise"] == "tug"
+            assert hello["course"]["metres"] == 3.0
+            assert "seated_drop" in hello["thresholds"] and "turn_band" in hello["thresholds"]
+            # Cue once the person is seen, as the operator says "Go". With the leg-drop
+            # range learned rather than set, the counter cannot report `seated` before
+            # the first rise, so the cue precedes the first phase message.
+            collect_until(ws, lambda m: m["type"] == "pose")
+            ws.send_json({"type": "cue"})
+            cue = collect_until(ws, lambda m: m["type"] == "cue")[-1]
+            assert cue["accepted"] is True
+            messages = collect_until(ws, lambda m: m["type"] == "tug_result")
+            phases = [m["phase"] for m in messages if m["type"] == "phase"]
+            assert phases[-6:] == [
+                "rising",
+                "walking_out",
+                "turn",
+                "walking_back",
+                "sitting",
+                "seated",
+            ]
+            result = messages[-1]
+            assert result["start_rule"] == "cue" and result["total_s"] > 0
+            assert set(result["phases"]) == {
+                "rising",
+                "walking_out",
+                "turn",
+                "walking_back",
+                "sitting",
+            }
+            ws.send_json({"type": "stop"})
+            tail = collect_until(ws, lambda m: m["type"] == "stopped")
+            summary = next(m for m in tail if m["type"] == "session_summary")
+            assert summary["protocol"] == "tug" and summary["score"]["complete"]
+            assert summary["score"]["total_s"] == result["total_s"]
+            assert summary["score"]["above_reference"] is False
+            assert summary["quality"] == "pass"
+            session_id = summary["session_id"]
+        export = client.get(f"/api/sessions/{session_id}/export").json()
+        assert export["total_time_ms"] == round(result["total_s"] * 1000)
+        assert export["score"]["phases"]["turn"] > 0
 
 
 def test_store_round_trips_a_session_and_defaults_its_path(tmp_path, monkeypatch):

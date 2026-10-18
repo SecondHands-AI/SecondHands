@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { attemptComplete, initialTrackerState, reduceTracker, type TrackerState } from './messages'
-import type { StartOptions, TrackerMessage } from './types'
+import type { Course, StartOptions, TrackerMessage } from './types'
 
 type SocketLike = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'onerror' | 'send' | 'close' | 'readyState'>
 
@@ -13,7 +13,9 @@ export interface TrackerControls {
   state: TrackerState
   start: (options: StartOptions) => void
   stop: () => void
-  setThresholds: (thresholds: Record<string, number>) => void
+  setThresholds: (thresholds: Record<string, number>, course?: Partial<Course>) => void
+  /** The operator's spoken "Go" for the timed up and go; the service stamps the frame time. */
+  cue: () => void
   markBaseline: () => void
   note: (text: string) => void
 }
@@ -70,7 +72,10 @@ export function useTrackerSession(factory: () => SocketLike = defaultSocketFacto
   }, [connect])
 
   const stop = useCallback(() => { send({ type: 'stop' }) }, [send])
-  const setThresholds = useCallback((thresholds: Record<string, number>) => { send({ type: 'set_thresholds', thresholds }) }, [send])
+  const setThresholds = useCallback((thresholds: Record<string, number>, course?: Partial<Course>) => {
+    send(course ? { type: 'set_thresholds', thresholds, course } : { type: 'set_thresholds', thresholds })
+  }, [send])
+  const cue = useCallback(() => { send({ type: 'cue' }) }, [send])
   const markBaseline = useCallback(() => { send({ type: 'mark_baseline' }) }, [send])
   const note = useCallback((text: string) => { send({ type: 'note', text }) }, [send])
 
@@ -91,5 +96,5 @@ export function useTrackerSession(factory: () => SocketLike = defaultSocketFacto
     current?.close()
   }, [])
 
-  return { state, start, stop, setThresholds, markBaseline, note }
+  return { state, start, stop, setThresholds, cue, markBaseline, note }
 }

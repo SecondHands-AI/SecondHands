@@ -3,7 +3,8 @@ import Overlay from './Overlay'
 import RepTable from './RepTable'
 import SessionList from './SessionList'
 import ThresholdEditor from './ThresholdEditor'
-import { allFlags, formatSeconds, isTimedProtocol, median, metricsFor, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
+import { CourseEditor } from './WalkResult'
+import { allFlags, formatSeconds, isTimedProtocol, isWalkingProtocol, median, metricsFor, qualityStatus, repRows, targetReps, totalTimeMs } from './messages'
 import type { TrackerControls } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
 
@@ -17,6 +18,8 @@ interface Props {
 const PHASES: Record<string, string[]> = {
   chair_stand: ['seated', 'rising', 'standing', 'sitting'],
   squat: ['standing', 'down', 'bottom', 'up'],
+  gait: ['ready', 'walking', 'finished'],
+  tug: ['seated', 'rising', 'walking_out', 'turn', 'walking_back', 'sitting'],
   step_test: ['ready', 'stepping', 'resting', 'done'],
   'balance-sbs': ['ready', 'holding', 'done'],
   balance: ['ready_right', 'holding_right', 'ready_left', 'holding_left', 'done'],
@@ -24,12 +27,15 @@ const PHASES: Record<string, string[]> = {
 
 /** The clinician's view: overlay, measurements, per-rep table, flags, thresholds, baseline, notes, sessions. */
 export default function ClinicView({ controls, options, setOptions, protocols }: Props) {
-  const { state, start, stop, setThresholds, markBaseline, note } = controls
+  const { state, start, stop, setThresholds, cue, markBaseline, note } = controls
   const running = state.connection === 'running'
   const busy = running || state.connection === 'connecting' || state.connection === 'stopping'
   const protocol = protocols.find(p => p.id === options.protocol) ?? null
   const thresholds = state.session?.thresholds ?? options.thresholds ?? protocol?.thresholds ?? null
   const exercise = state.session?.exercise ?? protocol?.exercise ?? 'chair_stand'
+  const walking = isWalkingProtocol(state) || exercise === 'gait' || exercise === 'tug'
+  const baseCourse = state.session?.course ?? protocol?.course ?? null
+  const course = baseCourse ? { ...baseCourse, ...(state.session ? {} : options.course ?? {}) } : null
   const rows = repRows(state)
   const quality = qualityStatus(state)
   const flags = allFlags(state)
@@ -48,7 +54,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const baseline = state.summary?.baseline ?? state.baseline
   const delta = state.summary?.baseline_delta
   const score = state.summary?.score as Record<string, unknown> | undefined
-  const timed = isTimedProtocol(state) || protocol?.exercise === 'step_test' || protocol?.exercise === 'balance'
+  // Protocols whose numbers are a generic metrics list rather than the chair-stand stats.
+  const timed = walking || isTimedProtocol(state) || protocol?.exercise === 'step_test' || protocol?.exercise === 'balance'
   const metrics = timed ? metricsFor(state) : []
   const phaseKey = exercise === 'balance' && (state.session?.variant ?? protocol?.variant) === 'side-by-side' ? 'balance-sbs' : exercise
 
@@ -57,7 +64,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
       <div className="fields2">
         <label>Participant (role label)<input value={options.participant_label} disabled={busy} maxLength={32}
           onChange={e => setOptions({ ...options, participant_label: e.target.value })} /></label>
-        <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined })}>
+        <label>Protocol<select value={options.protocol} disabled={busy} onChange={e => setOptions({ ...options, protocol: e.target.value, thresholds: undefined, course: undefined })}>
           {(protocols.length ? protocols : [{ id: options.protocol, exercise: '', counter: '', target_reps: null, thresholds: {} }]).map(p => <option key={p.id} value={p.id}>{p.id}{p.target_reps ? ` · ${p.target_reps} stands` : p.window_s && p.exercise === 'step_test' ? ` · ${p.window_s} s` : p.threshold_s && p.exercise === 'balance' ? ` · hold ${p.threshold_s} s` : ''}</option>)}
         </select></label>
         <label>Camera index<input type="number" min={0} max={10} value={options.camera_index} disabled={busy}
@@ -69,6 +76,9 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <div className="actions">
           <button type="button" className="primary" disabled={busy} onClick={() => start(options)}>{state.connection === 'connecting' ? 'Starting…' : 'Start'}</button>
           <button type="button" disabled={!running} onClick={stop}>Stop and save</button>
+          {exercise === 'tug' && <button type="button" className="primary" disabled={!running || state.cueMs !== null || state.tugResult !== null} onClick={cue}>
+            {state.cueMs !== null ? 'Go given' : 'Go (start cue)'}
+          </button>}
           <button type="button" disabled={!state.lastStoredId || running} onClick={markBaseline}>Mark last session as baseline</button>
         </div>
         <RuntimeBadge state={state} liveMedian={liveMedian} />
@@ -129,6 +139,8 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
     <div className="clinic-grid">
       <div className="card">
         <h3>Thresholds · {options.protocol}</h3>
+        {course && <CourseEditor course={course} running={running}
+          onApply={next => running ? setThresholds(thresholds ?? {}, next) : setOptions({ ...options, course: next })} />}
         <ThresholdEditor thresholds={thresholds} running={running}
           onApply={values => running ? setThresholds(values) : setOptions({ ...options, thresholds: values })} />
       </div>
