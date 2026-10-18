@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  allFlags, attemptComplete, initialTrackerState, instructionFor, metricsFor, progressFor, qualityStatus,
+  allFlags, attemptComplete, classifierView, initialTrackerState, instructionFor, metricsFor, progressFor, qualityStatus,
   reduceTracker, repRows, totalTimeMs, walkResult, type TrackerState,
 } from './messages'
 import type { TrackerMessage } from './types'
@@ -32,6 +32,27 @@ function repEvent(rep: number, flags: string[] = [], status = 'pass'): TrackerMe
 function run(messages: TrackerMessage[], from: TrackerState = initialTrackerState) {
   return messages.reduce(reduceTracker, from)
 }
+
+test('classifier messages are kept for display and never change reps or phase', () => {
+  const classifier = (overrides: Record<string, unknown> = {}): TrackerMessage => ({
+    type: 'classifier', session_id: 's-1', version: 1, t_ms: 1200, label: 'standing', confidence: .9,
+    rule_phase: 'rising', agrees: false, agreement: .75, inference_ms: .4, runtime: 'executorch-xnnpack', model: 'phase-mlp', ...overrides,
+  })
+  let state = run([started, pose(), stand(1, 1500)])
+  expect(classifierView(state)).toBeNull()
+  state = run([classifier()], state)
+  expect(state.classifier?.label).toBe('standing')
+  expect(state.reps).toBe(1)
+  expect(state.phase).toBe('seated')
+  expect(classifierView(state)).toEqual({ label: 'standing', confidencePct: 90, agreementPct: 75, device: 'CPU', runtime: 'executorch-xnnpack', ms: .4 })
+  // A label from an older attempt version is ignored; a reset clears the label.
+  state = run([classifier({ version: 0, label: 'seated' })], state)
+  expect(state.classifier?.label).toBe('standing')
+  state = run([classifier({ runtime: 'executorch-qnn-htp' })], state)
+  expect(classifierView(state)?.device).toBe('NPU')
+  state = run([{ ...started, type: 'thresholds', version: 2 }], state)
+  expect(state.classifier).toBeNull()
+})
 
 test('messages map to state: started, pose, phases, stands, reps, summary, stopped', () => {
   let state = run([{ type: 'connecting' }])

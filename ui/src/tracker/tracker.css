@@ -93,3 +93,6 @@
 .tracker textarea { resize: vertical; }
 @media (max-width: 900px) { .tracker .clinic-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .tracker table.reps { font-size: .78rem; } .tracker .reps th, .tracker .reps td { padding: 5px 4px; } }
+.tracker .classifier { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.tracker .classifier h3 { margin: 0 0 6px; font-size: .9rem; }
+.tracker .classifier-label b { font-size: 1.1rem; text-transform: capitalize; }

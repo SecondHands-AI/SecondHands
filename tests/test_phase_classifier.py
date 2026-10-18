@@ -8,6 +8,7 @@ import pytest
 
 from secondhands.analysis.phase_classifier import (
     PhaseClassifier,
+    QnnPhaseClassifier,
     agreement_with_rules,
     softmax,
 )
@@ -114,3 +115,51 @@ def test_adapter_skips_cleanly_without_a_model(tmp_path):
     assert agreement_with_rules(frames, PhaseClassifier(None)) is None
     probabilities = softmax(np.array([1.0, 2.0, 3.0, 4.0, 5.0]))
     assert probabilities.sum() == pytest.approx(1.0) and probabilities.argmax() == 4
+
+
+class FakeStreamRunner:
+    """Speaks like `StreamRunner`: one 1 x 5 logits output and a native time per call."""
+
+    def __init__(self, logits):
+        self.logits = np.asarray(logits, dtype=np.float32)
+        self.inputs = []
+        self.closed = False
+
+    def run(self, inputs):
+        self.inputs.append(np.array(inputs))
+        return [self.logits.copy()], 0.42
+
+    def close(self):
+        self.closed = True
+
+
+def test_qnn_classifier_softmaxes_the_stream_logits():
+    runner = FakeStreamRunner([0.0, 0.0, 6.0, 0.0, 0.0])
+    classifier = QnnPhaseClassifier(runner=runner)
+    assert classifier.available and classifier.runtime == "executorch-qnn-htp"
+    assert classifier.model == "phase-mlp"
+    label, probabilities = classifier.predict(np.zeros(WINDOW_SIZE, dtype=np.float32))
+    assert label == "standing" and probabilities[2] > 0.9
+    assert sum(probabilities) == pytest.approx(1.0, abs=1e-3)
+    assert runner.inputs[0].shape == (1, WINDOW_SIZE) and runner.inputs[0].dtype == np.float32
+    assert classifier.median_ms == 0.42
+    with pytest.raises(ValueError):
+        classifier.predict(np.zeros(10, dtype=np.float32))
+    classifier.close()
+    assert runner.closed and classifier.predict(np.zeros(WINDOW_SIZE)) is None
+
+
+def test_qnn_classifier_rejects_a_wrong_output_size():
+    classifier = QnnPhaseClassifier(runner=FakeStreamRunner([0.0, 1.0]))
+    with pytest.raises(ValueError, match="5 logits"):
+        classifier.predict(np.zeros(WINDOW_SIZE, dtype=np.float32))
+
+
+def test_qnn_classifier_reports_missing_files(tmp_path, monkeypatch):
+    monkeypatch.setenv("SECONDHANDS_PHASE_PTE", str(tmp_path / "phase_qnn.pte"))
+    with pytest.raises(FileNotFoundError, match="SECONDHANDS_PHASE_PTE"):
+        QnnPhaseClassifier()
+    (tmp_path / "phase_qnn.pte").write_bytes(b"pte")
+    monkeypatch.setenv("SECONDHANDS_QNN_STREAM_EXE", str(tmp_path / "missing.exe"))
+    with pytest.raises(FileNotFoundError, match="SECONDHANDS_QNN_STREAM_EXE"):
+        QnnPhaseClassifier()

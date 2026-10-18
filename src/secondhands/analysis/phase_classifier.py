@@ -19,8 +19,14 @@ and knees counts as `invalid` whatever the rules hold across the gap.
 `SessionAnalyzer` and `PhaseWindowBuilder` side by side and returns the fraction of
 frames where the classifier's argmax equals the rules' phase, plus the same fraction per
 completed repetition.
+
+`QnnPhaseClassifier` has the same interface over the Snapdragon NPU: the QNN `.pte`
+(input 1 x 180 float32, output 1 x 5 logits) runs in the native stream process that
+`perception/executorch_qnn_rtmpose.py` starts for RTMPose (`StreamRunner`), a second
+process beside the pose model's; the softmax stays in Python.
 """
 
+import os
 from bisect import bisect_right
 from collections.abc import Iterable
 from pathlib import Path
@@ -36,6 +42,9 @@ from .phase_features import CLASSES, DEFAULT_STRIDE, WINDOW_SIZE, PhaseWindowBui
 from .session import SessionAnalyzer
 
 DEFAULT_PTE_PATH = Path("artifacts/phase-classifier/phase_mlp_xnnpack.pte")
+DEFAULT_QNN_PTE_PATH = Path("artifacts/qnn/phase/phase_qnn.pte")
+QNN_PTE_ENV = "SECONDHANDS_PHASE_PTE"
+MODEL_NAME = "phase-mlp"
 Timeline = list[tuple[float, str]]
 
 
@@ -98,6 +107,9 @@ def rule_labels(times: Iterable[float], valid: Iterable[bool], events) -> list[s
 class PhaseClassifier:
     """Predict the phase of one feature window with the ExecuTorch runtime."""
 
+    runtime = "executorch-xnnpack"
+    model = MODEL_NAME
+
     def __init__(self, pte_path: Path | str | None, classes: tuple[str, ...] = CLASSES):
         self.classes = classes
         self.path = Path(pte_path) if pte_path is not None else None
@@ -148,6 +160,81 @@ class PhaseClassifier:
     @property
     def median_ms(self) -> float | None:
         return round(median(self.forward_ms), 3) if self.forward_ms else None
+
+    def close(self) -> None:
+        self._method = None
+        self.available = False
+
+
+class QnnPhaseClassifier(PhaseClassifier):
+    """The phase MLP on the NPU through the native QNN stream process.
+
+    Paths default to `SECONDHANDS_PHASE_PTE`, `SECONDHANDS_QNN_STREAM_EXE`, and
+    `SECONDHANDS_QNN_SDK`. A missing file raises `FileNotFoundError`, like the RTMPose
+    backend, so the caller can report it. Tests pass a fake `runner`. `forward_ms` holds
+    the native forward time the process reports.
+    """
+
+    runtime = "executorch-qnn-htp"
+
+    def __init__(
+        self,
+        pte_path: Path | str | None = None,
+        stream_exe: Path | str | None = None,
+        sdk_root: Path | str | None = None,
+        *,
+        runner=None,
+        classes: tuple[str, ...] = CLASSES,
+        log_path: Path | str = Path("data/qnn_phase_stream.log"),
+    ):
+        self.classes = classes
+        self.forward_ms = []
+        self._method = None
+        self._torch = None
+        if runner is None:
+            from secondhands.perception.executorch_qnn_rtmpose import (
+                DEFAULT_SDK_ROOT,
+                DEFAULT_STREAM_EXE,
+                SDK_ENV,
+                STREAM_EXE_ENV,
+                StreamRunner,
+            )
+
+            pte = Path(pte_path or os.environ.get(QNN_PTE_ENV) or DEFAULT_QNN_PTE_PATH)
+            exe = Path(stream_exe or os.environ.get(STREAM_EXE_ENV) or DEFAULT_STREAM_EXE)
+            sdk = Path(sdk_root or os.environ.get(SDK_ENV) or DEFAULT_SDK_ROOT)
+            required = ((pte, "phase .pte", QNN_PTE_ENV), (exe, "stream process", STREAM_EXE_ENV))
+            for path, what, env_name in required:
+                if not path.is_file():
+                    raise FileNotFoundError(f"Missing {what} {path}; set {env_name}")
+            if not sdk.is_dir():
+                raise FileNotFoundError(f"Missing QNN SDK folder {sdk}; set {SDK_ENV}")
+            runner = StreamRunner.launch(exe, pte, sdk, log_path)
+            self.path = pte
+        else:
+            self.path = Path(pte_path) if pte_path is not None else None
+        self._runner = runner
+        self.available = True
+        self.reason = "loaded"
+
+    def logits(self, window: np.ndarray) -> np.ndarray | None:
+        if not self.available or self._runner is None:
+            return None
+        vector = np.asarray(window, dtype=np.float32).reshape(1, -1)
+        if vector.shape[1] != WINDOW_SIZE:
+            raise ValueError(f"Expected a window of {WINDOW_SIZE} floats, got {vector.shape[1]}")
+        outputs, native_ms = self._runner.run(vector)
+        if not outputs or outputs[0].size != len(self.classes):
+            sizes = [int(output.size) for output in outputs]
+            raise ValueError(f"Expected one output of {len(self.classes)} logits, got {sizes}")
+        self.forward_ms.append(float(native_ms))
+        return np.asarray(outputs[0], dtype=np.float32).reshape(-1)
+
+    def close(self) -> None:
+        self.available = False
+        if self._runner is not None:
+            self._runner.close()
+            self._runner = None
 
 
 class AgreementTracker:

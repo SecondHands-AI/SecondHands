@@ -90,7 +90,8 @@ phase-dataset *args:
 phase-train *args:
     uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/train.py {{args}}
 
-# Export the phase MLP to an XNNPACK .pte and check it against PyTorch on the CPU.
+# Export the phase MLP (the committed models/phase_mlp/phase_mlp.pt unless `just phase-train` made a newer one)
+# to artifacts/phase-classifier/phase_mlp_xnnpack.pte, which the live tracker loads; part of setup-dashboard.
 phase-export-xnnpack *args:
     uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/export_xnnpack.py {{args}}
 
@@ -99,6 +100,7 @@ phase-export-xnnpack *args:
 setup-dashboard:
     uv sync --locked --extra pytorch --extra vision --extra dashboard --extra pose
     bun install --cwd ui --frozen-lockfile
+    just phase-export-xnnpack
 
 # Run the local camera API with the tracker; use dev-ui in a second terminal.
 # SECONDHANDS_API_PORT (default 8765), SECONDHANDS_POSE_MODEL (the .pte path), and

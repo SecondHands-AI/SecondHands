@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ClassifierPanel from './ClassifierPanel'
 import Overlay from './Overlay'
 import RepTable from './RepTable'
 import SessionList from './SessionList'
@@ -109,6 +110,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         <div className="phases" aria-label="Phase">
           {(PHASES[phaseKey] ?? PHASES.chair_stand)!.map(phase => <span key={phase} className={state.phase === phase ? 'on' : ''}>{phase.replace('_', ' ')}</span>)}
         </div>
+        <ClassifierPanel state={state} />
         <p className={`flag ${flags.length ? '' : 'ok'}`}>
           <b>{flags.length ? `Flags: ${flags.join(', ')}` : running ? 'No flags so far' : 'Waiting to start.'}</b>
           {' '}{state.cue || (state.shallowAttempts ? `${state.shallowAttempts} shallow attempt(s) not counted.` : '')}
