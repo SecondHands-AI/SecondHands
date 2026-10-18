@@ -67,6 +67,18 @@ recognize-pose-camera *args:
 replay-keypoints path *args:
     uv run --locked --extra vision --extra pose python -m secondhands.analysis replay {{quote(path)}} {{args}}
 
+# Build the phase-classifier dataset from rule labels on the recordings under videos/ (artifacts/phase-dataset/).
+phase-dataset *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/make_dataset.py {{args}}
+
+# Train the phase MLP, print held-out accuracy per recording, save artifacts/phase-classifier/phase_mlp.pt.
+phase-train *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/train.py {{args}}
+
+# Export the phase MLP to an XNNPACK .pte and check it against PyTorch on the CPU.
+phase-export-xnnpack *args:
+    uv run --locked --extra vision --extra dashboard --extra pose python experiments/phase_classifier/export_xnnpack.py {{args}}
+
 # Install the local dashboard API and recognition dependencies.
 setup-dashboard:
     uv sync --locked --extra pytorch --extra vision --extra dashboard

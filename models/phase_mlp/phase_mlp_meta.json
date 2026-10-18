@@ -1,0 +1,145 @@
+{
+  "features": [
+    "hip_y",
+    "knee_y",
+    "ankle_y",
+    "shoulder_y",
+    "leg_drop",
+    "torso"
+  ],
+  "classes": [
+    "seated",
+    "rising",
+    "standing",
+    "sitting",
+    "invalid"
+  ],
+  "window": 30,
+  "stride": 2,
+  "input_size": 180,
+  "invalid_frame": [
+    -1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    -1.0
+  ],
+  "normalisation": "Median-of-three and exponential smoothing per feature; hip above ankle, knee below hip, ankle below knee, and shoulder above hip in seated-torso units; leg drop as a fraction of the seated-to-standing range; torso length relative to the seated torso; references at the running leg-drop minimum and maximum, span floored at min_range 0.15.",
+  "fps": 60.0,
+  "labels": "rules: SessionAnalyzer 5xsts events (rise_start, stand, sit_start, seated times), leg-drop range fixed from a first pass",
+  "augmentation": "time scale 0.8-1.2, framing zoom and shift, jitter, gaps",
+  "model": "PhaseMLP 180-64-32-5, ReLU, logits",
+  "parameters": 13829,
+  "epochs": 60,
+  "training_windows": 71276,
+  "held_out": {
+    "recording-1": {
+      "windows": 453,
+      "accuracy": 0.6645,
+      "within_frames": 6,
+      "accuracy_within": 0.819,
+      "per_class": {
+        "seated": 0.615,
+        "rising": 0.33,
+        "standing": 0.898,
+        "sitting": 0.609,
+        "invalid": null
+      },
+      "confusion": [
+        [
+          59,
+          0,
+          0,
+          37,
+          0
+        ],
+        [
+          11,
+          35,
+          5,
+          55,
+          0
+        ],
+        [
+          0,
+          19,
+          168,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          25,
+          39,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "recording-2": {
+      "windows": 701,
+      "accuracy": 0.602,
+      "within_frames": 6,
+      "accuracy_within": 0.7047,
+      "per_class": {
+        "seated": 1.0,
+        "rising": 0.352,
+        "standing": 0.667,
+        "sitting": 0.421,
+        "invalid": 1.0
+      },
+      "confusion": [
+        [
+          62,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          62,
+          45,
+          20,
+          0,
+          1
+        ],
+        [
+          0,
+          53,
+          172,
+          33,
+          0
+        ],
+        [
+          57,
+          53,
+          0,
+          80,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          63
+        ]
+      ]
+    }
+  },
+  "training_fit": {
+    "accuracy": 0.9307
+  },
+  "train_seconds": 28.1,
+  "torch": "2.14.1",
+  "state_dict": "phase_mlp.pt",
+  "state_dict_bytes": 58285
+}
