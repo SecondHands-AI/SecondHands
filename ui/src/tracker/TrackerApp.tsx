@@ -4,6 +4,7 @@ import HomeView from './HomeView'
 import { useTrackerSession } from './useTrackerSession'
 import type { ProtocolInfo, StartOptions } from './types'
 import './tracker.css'
+import BrandLogo from '../shared/BrandLogo'
 import { REPLAY } from '../replay'
 
 type Mode = 'home' | 'clinic'
@@ -31,7 +32,7 @@ export default function TrackerApp() {
   return <div className="tracker">
     <div className="wrap">
       <header className="top">
-        <span className="brand"><span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>SecondHands</span>
+        <span className="brand"><BrandLogo size={34} /></span>
         <div className="seg" role="group" aria-label="View">
           <button type="button" aria-pressed={mode === 'home'} onClick={() => setMode('home')}>Home</button>
           <button type="button" aria-pressed={mode === 'clinic'} onClick={() => setMode('clinic')}>Clinic</button>

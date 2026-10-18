@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import './ops.css'
+import BrandLogo from '../shared/BrandLogo'
 
 /**
  * Observability and data dashboard at `/ops`: live service health, automated analysis of
@@ -43,7 +44,7 @@ export default function OpsApp() {
   useEffect(() => { history.replaceState(null, '', `#${tab}`) }, [tab])
   return <div className="ops">
     <header className="ops-top">
-      <a className="ops-brand" href="/tracker"><span className="ops-dot" />MotionVitals · Data</a>
+      <a className="ops-brand" href="/tracker"><BrandLogo size={30} suffix="Data" /></a>
       <nav className="ops-tabs" role="tablist">
         {(['live', 'analysis', 'logs'] as Tab[]).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'live' ? 'Live' : t === 'analysis' ? 'Analysis' : 'Logs'}</button>)}
       </nav>
