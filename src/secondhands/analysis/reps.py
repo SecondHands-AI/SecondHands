@@ -139,6 +139,32 @@ class _RepTrace:
         }
 
 
+class _Debounce:
+    """Confirm a candidate state once it has been requested for `min_phase_ms`.
+
+    Kept for the limb counters (steps, balance); the chair-stand counter now fires on
+    threshold crossings and only uses `min_phase_ms` to reject chatter.
+    """
+
+    def __init__(self, min_phase_ms: int):
+        self.min_phase_ms = min_phase_ms
+        self.candidate: str | None = None
+        self.since: float | None = None
+
+    def confirm(self, wanted: str | None, t_ms: float) -> float | None:
+        """Return the time the change first appeared once it is confirmed, else `None`."""
+        if wanted is None:
+            self.candidate = self.since = None
+            return None
+        if wanted != self.candidate:
+            self.candidate, self.since = wanted, t_ms
+        if t_ms - self.since >= self.min_phase_ms:
+            since = self.since
+            self.candidate = self.since = None
+            return since
+        return None
+
+
 class _Counter:
     exercise = ""
     phases: tuple[str, ...] = ()
