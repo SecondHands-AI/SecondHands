@@ -82,7 +82,7 @@ from secondhands.analysis.phase_features import DEFAULT_STRIDE, PhaseWindowBuild
 from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
 from secondhands.analysis.start_gesture import StartGesture, StopGesture
 from secondhands.analysis.tug import TugThresholds
-from secondhands.api.observability import EventLog, Metrics
+from secondhands.api.observability import EventLog, HardwareFeed, Metrics
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
 
@@ -97,6 +97,8 @@ PREVIEW_WIDTH = 480
 PHASE_CLASSIFIER_ENV = "SECONDHANDS_PHASE_CLASSIFIER"
 # Data-collection days: "1" saves a keypoint trace for every session, whatever the UI asks.
 RECORD_TRACES_ENV = "SECONDHANDS_RECORD_TRACES"
+# The team stats server's WebSocket (CPU, memory, GPU, NPU percent), e.g. ws://127.0.0.1:8790/stats.
+HWSTATS_URL_ENV = "SECONDHANDS_HWSTATS_URL"
 PHASE_BACKEND_ENV = "SECONDHANDS_PHASE_CLASSIFIER_BACKEND"
 CLASSIFIER_PROTOCOLS = frozenset({"5xsts", "cs-30"})
 # The tests the clinical lead specified, in the order the UI offers them. Other engine
@@ -796,12 +798,14 @@ def register_tracker(
     """Add the tracker WebSocket and the sessions endpoints to an existing app."""
     metrics = metrics or Metrics()
     events = events or EventLog(store.path.parent / "logs")
-    app.state.metrics, app.state.events = metrics, events
+    hardware = HardwareFeed(os.environ.get(HWSTATS_URL_ENV) or None)
+    app.state.metrics, app.state.events, app.state.hardware = metrics, events, hardware
 
     @app.get("/api/metrics")
-    def get_metrics():
+    async def get_metrics():
         """Live service health: the running session, frame rate, latency, counters."""
-        return metrics.snapshot(busy=camera_owner.locked())
+        hardware.ensure_started()
+        return {**metrics.snapshot(busy=camera_owner.locked()), "hardware": hardware.snapshot()}
 
     @app.get("/api/logs")
     def get_logs(

@@ -12,6 +12,7 @@ const metrics = {
   last_session: null, counters: { sessions_started: 3, sessions_stored: 2, sessions_rejected_busy: 1 },
   inference_ms: { samples: 90, p50: 1.6, p95: 2.1, p99: 2.4, recent: [1.5, 1.6, 1.7] },
   frame_interval_ms: { samples: 89, p50: 47, p95: 60, fps_median: 21.3 }, resources: null,
+  hardware: { connected: true, latest: { t: 1, cpu: 31, mem: 40, gpu: 2, npu: 44 }, npu_recent: [10, 44], gpu_recent: [1, 2], npu_peak: 44 },
 }
 const analysis = {
   sessions: 2, participants: 1, flags: { shallow: 1 }, per_day: {}, per_hour: { '2026-10-18T09': 2 },
@@ -36,6 +37,7 @@ test('the dashboard shows the live session, the analysis and the log', async () 
   render(<OpsApp />)
   expect(await screen.findByText('Session running')).toBeInTheDocument()
   expect(screen.getAllByText('21.3 fps').length).toBeGreaterThan(0)
+  expect(screen.getByText('44%')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab', { name: 'Analysis' }))
   expect(await screen.findByText('2 sessions · 1 participants')).toBeInTheDocument()
   expect(screen.getByText('0.12 s')).toBeInTheDocument()
