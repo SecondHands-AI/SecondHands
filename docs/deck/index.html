@@ -36,6 +36,12 @@
   .frame.on > section { animation: fadein .35s ease; }
   @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
+  .frame div { min-width: 0; }
+  .frame div:not([style*="display"]) { display: flex; flex-direction: column; }
+  .frame div[style*="display:flex"] { flex-direction: row; }
+  .frame.on > section { animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
 </style>
 </head>
 <body>
@@ -61,25 +67,6 @@
 <g fill="#9fb3cc"><circle cx="190" cy="220" r="7"/><circle cx="176" cy="400" r="7"/><circle cx="318" cy="408" r="7"/><circle cx="318" cy="604" r="7"/></g>
 </svg>
 <p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">A working research prototype · not a medical device · not yet clinically validated</p>
-</section>
-</div>
-<div class="frame"><section id="problem" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">The problem</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">GLP-1 success needs better functional outcomes</h2>
-<div style="display:flex;gap:64px;flex:1">
-<div style="flex:1;display:flex;flex-direction:column;gap:36px">
-<p style="font-size:30px;line-height:1.5;color:#3a4a62">GLP-1–based therapies are transforming obesity treatment, with large, measurable changes in weight and metabolic health. One question is still unanswered:</p>
-<div style="border-left:4px solid #1f5fa8;padding:8px 0 8px 32px">
-<p style="font-size:40px;font-weight:500;line-height:1.3">Are patients keeping or improving their physical function as their bodies change?</p>
-</div>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;border-top:2px solid #0c2340">
-<div style="padding:24px 0;border-bottom:2px solid #c9d5e5;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600">Weight and biomarkers</h3><p style="font-size:26px;line-height:1.4;color:#5f6f86">Important but incomplete: they don’t show whether a person can rise, walk or balance.</p></div>
-<div style="padding:24px 0;border-bottom:2px solid #c9d5e5;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600">Clinic-based assessments</h3><p style="font-size:26px;line-height:1.4;color:#5f6f86">Objective but demanding: trained assessors, manual timing, in-person visits.</p></div>
-<div style="padding:24px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600;color:#1f5fa8">The missing layer</h3><p style="font-size:26px;line-height:1.4;color:#3a4a62">A scalable, clinically meaningful way to measure physical performance repeatedly, wherever patients are.</p></div>
-</div>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Next: what weight loss does to the body, and why body composition and function are different outcomes.</p>
 </section>
 </div>
 <div class="frame"><section id="biology" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
