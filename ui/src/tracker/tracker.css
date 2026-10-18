@@ -223,3 +223,11 @@
 .tracker .demo-figure.mini path, .tracker .demo-figure.mini circle { stroke-width: 9; }
 .tracker .demo-figure.mini .demo-prop path { stroke-width: 5; }
 .tracker .demo-figure.mini .demo-ground { display: none; }
+
+/* Home view camera: mirrored like a mirror, the skeleton on top, the demo figure as an inset. */
+.tracker .home-cam { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
+.tracker .home-cam .overlay.compact .cam { border-radius: 18px; overflow: hidden; }
+.tracker .overlay.compact .cam img, .tracker .overlay.compact .cam canvas, .tracker .overlay.compact .cam video { transform: scaleX(-1); }
+.tracker .overlay.compact .tag .pill { font-size: 15px; padding: 7px 14px; }
+.tracker .home-cam .demo-figure.inset { position: absolute; right: 10px; bottom: 10px; width: 30%; max-width: 170px; background: color-mix(in srgb, var(--card, #fffdf8) 88%, transparent); border-radius: 14px; padding: 4px; }
+.tracker .home-cam .demo-figure.inset.pair { width: 46%; max-width: 280px; }
