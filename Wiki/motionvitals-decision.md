@@ -4,7 +4,7 @@
 
 ## Relation to the current build
 
-The package describes the same engine as [the tech stack](design/tech-stack.md): frames, a local ExecuTorch pose model, event detection, deterministic counting and timing, quality control, review, and export. Its measurement advice (hip vertical displacement normalized to body scale, with knee and hip angles, hysteresis, and dwell time) is the signal adopted in [brief D1](design/implementation-briefs.md#d1--analysis-angles-rep-counter-scorers) after the frontal-camera finding. Its four workstreams map onto Workstreams C, D, E and F, and G and H of [the plan](plan.md). It assumes an Astra 2 camera and proposes ViTPose-S as a feasibility model; both are differences of detail, not of architecture. Two files it references, the ten-slide pitch (04) and the commercialization roadmap (05), are not in the upload, and the organiser demo video it mentions was not reviewed.
+The package describes the same engine as [the tech stack](design/tech-stack.md): frames, a local ExecuTorch pose model, event detection, deterministic counting and timing, quality control, review, and export. Its measurement advice (hip vertical displacement normalized to body scale, with knee and hip angles, hysteresis, and dwell time) is the signal adopted in [brief D1](design/implementation-briefs.md#d1--analysis-angles-rep-counter-scorers) after the frontal-camera finding. Its four workstreams map onto Workstreams C, D, E and F, and G and H of [the plan](plan.md). It proposes ViTPose-S as a feasibility model, a difference of detail, not of architecture; its camera references now name the Orbbec Femto Bolt. Two files it references, the ten-slide pitch (04) and the commercialization roadmap (05), are not in the upload, and the organiser demo video it mentions was not reviewed.
 
 ## Adopted without a vote
 
@@ -22,7 +22,7 @@ Each question follows [the Wiki question conventions](AGENTS.md#questions). Opti
 
 ### SH-Q-007 — Positioning for the pitch
 
-**Context.** The package sells to sponsors and contract research organizations; [the use-case page](use-cases.md) spans clinic, rehabilitation, home, and field settings. The five-minute pitch needs one story. Use case and impact carries 40 of 100 points ([criteria](hackathon/judging-criteria.md#scoring)).
+**Context.** The package sells to sponsors and contract research organizations; [the use-case page](use-cases.md) spans clinic, rehabilitation, home, and field settings. The five-minute pitch needs one story. Use case and impact carries 40 of 100 points ([criteria](hackathon/judging-criteria.md#scoring)). A later proposal would combine a trial-endpoint story with sarcopenia and oncology as the first applications; see [clinical performance tests](MotionVitals%20AI/clinical-performance-library.md#recommendation-for-the-hackathon).
 
 - **C, recommended: one engine, first product is the trial endpoint.** Lead with the MotionVitals demonstration and close with the platform reach. Example: slides 1 to 4 are the supervised 5xSTS, slide 5 is phones and low-cost reach.
 - **A: trial endpoint only.** Example: the reach slide is dropped for a buyer slide.
@@ -32,7 +32,7 @@ Criteria: a specific user with a specific problem, demo credibility within the t
 
 ### SH-Q-008 — Primary protocol for the demonstration
 
-**Context.** The counter supports both stop rules; the demo rehearses one. Files: [use-case protocol template](use-cases.md#protocol-template), [brief D2](design/implementation-briefs.md#d2--protocol-schema-and-loader).
+**Context.** The counter supports both stop rules; the demo rehearses one. Files: [use-case protocol template](use-cases.md#protocol-template), [brief D2](design/implementation-briefs.md#d2--protocol-schema-and-loader). A later proposal keeps 5xSTS essential, adds Timed Up and Go only if time and space allow, and leaves SPPB for later: [clinical performance tests](MotionVitals%20AI/clinical-performance-library.md#recommendation-for-the-hackathon).
 
 - **A, recommended: 5xSTS, cue to fifth stand.** One number, timed against a stopwatch, clear failure cases.
 - **B: CS-30, stands in 30 seconds.** Count-based; a repetition near the end is ambiguous.

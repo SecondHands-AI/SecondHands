@@ -1,0 +1,28 @@
+{
+  "variant": "02",
+  "name": null,
+  "requested_model": "gpt-image-2.5-sunburst",
+  "cli_version": "openai version 1.15.0",
+  "saved_at_utc": "2026-10-18T02:17:28.5122449Z",
+  "api_created": 1792289847,
+  "output_path": "02-clinician-concept.png",
+  "size": "2560x1440",
+  "quality": "auto",
+  "usage": {
+    "input_tokens": 640,
+    "input_tokens_details": {
+      "image_tokens": 0,
+      "text_tokens": 640
+    },
+    "output_tokens": 1843,
+    "output_tokens_details": {
+      "image_tokens": 1843,
+      "text_tokens": 0
+    },
+    "total_tokens": 2483
+  },
+  "prompt_source": "prompts.json",
+  "image_sha256": "a62ca9ec813d5fdcec8dd52c6ef9a20771fda816210176fdf91f4f0427115a1e",
+  "status": "generated; visually reviewed",
+  "visual_review": "Concept boards reviewed for layout and readable role-specific UI. Generated values are illustrative. The patient concept has an arms-down standing thumbnail; the implemented reference asset uses crossed arms in both states. Reference illustrations were reviewed for two distinct full-body positions and no patient imagery."
+}

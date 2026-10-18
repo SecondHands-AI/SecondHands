@@ -12,6 +12,8 @@ The product is a test engine, not a fitness app. The engine turns camera frames 
 
 Detailed requirement pages added in parallel own the specifics behind several rows: [candidate skeletal medical tests](requirements/skeletal-medical-tests.md) for the clinical family, [the field sobriety example](requirements/field-sobriety.md), and [the on-device advantages](requirements/on-device.md). This table routes to them; it does not restate their content.
 
+The requested [5xSTS capture and review design](design/5xsts-camera-assessment.md) develops the clinical family's video recording, crossed-arm seated and standing references, and synchronized clinician review. Its protocol choices remain with clinicians; its reference poses are distinct from a prior-visit baseline.
+
 | Family | What is measured | Hackathon status | Owner of requirements | Conditions |
 | --- | --- | --- | --- | --- |
 | Clinical movement assessment | Standardized functional tests scored from the camera: 30-second chair stand, single-leg stance time and sway, timed up and go, joint range of motion | Demonstration target | Clinicians | Validate against stopwatch, goniometer, and clinician rating on the same session |
@@ -62,7 +64,7 @@ ExecuTorch targets mobile, so the same PyTorch models export to a `.pte` for a S
 
 ## Rules
 
-- Frames stay on the device; keypoints and scores are stored, video is not, unless a clinician starts an explicit consented recording.
+- Frames stay on the device; keypoints and scores are stored, video is not, unless a clinician starts an explicit consented recording. The requested [5xSTS video and snapshot workflow](design/5xsts-camera-assessment.md#data-record-retention-and-integration) uses this recording mode; retention and export defaults remain open.
 - Every report states that it is screening or decision support, not diagnosis or evidence.
 - Validation covers body types, skin tones, clothing, mobility aids, lighting, and camera placement before any accuracy claim.
 - Sensitive imagery is never demonstrated on people; public datasets only.

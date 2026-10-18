@@ -1,0 +1,63 @@
+{
+  "project": "SecondHands",
+  "created": "2026-10-17",
+  "status": "Design proposals, not implemented or clinically validated screens",
+  "requested_model": "gpt-image-2.5-sunburst",
+  "size": "2560x1440",
+  "quality": "auto",
+  "output_format": "png",
+  "use_case": "ui-mockup",
+  "repository_sources": [
+    "Wiki/project.md#established-user-direction",
+    "Wiki/use-cases.md",
+    "Wiki/design/tech-stack.md#frontend",
+    "Wiki/design/implementation-briefs.md#f1--home-and-clinic-views",
+    "Wiki/requirements/on-device.md",
+    "docs/companion.html",
+    "docs/live.html"
+  ],
+  "accessibility_sources": [
+    "https://www.w3.org/WAI/older-users/",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
+    "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+  ],
+  "design_targets": {
+    "body_text_css_px": 22,
+    "primary_instruction_css_px": "40-56 on desktop, 32-40 on phone",
+    "button_height_css_px": 56,
+    "text_contrast_target": "At least 4.5:1; verify in the implemented interface",
+    "interaction_requirements": "Keyboard access, visible focus, labelled controls, text resizing, single-column phone reflow, text alternatives, user-controlled read-aloud, persistent break and stop actions",
+    "qualification": "These are implementation targets. Generated raster mockups cannot verify keyboard, screen-reader, zoom, responsive, or clinical behavior."
+  },
+  "shared_prompt": "Use case: ui-mockup. Create a polished, restrained, production-quality UI concept board for SecondHands, an on-device camera-guided movement-screening app for older adults. The user should understand the current movement and easily pause or stop. This is the patient Home view, not a clinician dashboard. The clinician defines the protocol. Do not invent a diagnosis, a health score, a risk category, a pass/fail decision, a clinical threshold, automatic clinician sharing, or a treatment recommendation. Show only an illustrative chair-stand session, not a validated test.\n\nCanvas: 2560 by 1440 landscape. A carefully typeset design presentation with one large straight-on desktop interface on the left and one complete matching narrow phone interface on the right. Keep both entire interfaces within the canvas, with generous outer margins and a clear gutter. Desktop occupies about two thirds of the useful width; phone occupies about one fifth. The phone must be an independently reflowed single-column design, not a shrunken desktop screenshot. No perspective, laptops, hands holding devices, decorative 3D objects, large shadows, gradients, floating cards, marketing copy, or extra mini screens. Use flat browser-like panels with quiet thin borders. Phone may have a simple thin rounded outline but no ornamental hardware. Small labels outside the interfaces: 'Computer' and 'Phone'. At the board bottom, legible text: 'Design concept · Illustrative session'.\n\nUse extremely readable, generously spaced humanist sans-serif typography with clear letterforms, similar to Atkinson Hyperlegible. Patient body text should visually correspond to 22 CSS pixels, main instructions 40-56 on desktop and 32-40 on phone. Strong text contrast, calm light backgrounds, large controls with about 56 CSS pixels height, solid outlines. Essential controls must have full text labels, not icons alone. All words must be sharp, correctly spelled and readable. No fine print. No dense dashboards, graphs, numerical medical readings, skeleton joints, technical overlays, NPU badges, timers, calendars, notification badges, personal names, avatars, gamification, sign-in forms, or stock hospital imagery.\n\nBoth interfaces depict the SAME moment of an active example chair-stand session. Brand wordmark: 'SecondHands'. Small context label: 'Movement check'. Test label: 'Chair stand'. The main instruction is exactly 'Stand up slowly.' Supporting line exactly 'Then sit back down.' Show '2 done' as the only numeric patient data. A clearly visible primary pause button is labelled 'I need a break'. A separate substantial outlined button is labelled 'Stop for today'. These two controls must be available on both desktop and phone. Since this is an active session, DO NOT include a Start button or any setup action that conflicts with the active state. Provide accessible labelled preferences 'Read aloud' and 'Text & contrast'; the latter represents bigger text and more-contrast choices. A simple camera status reads 'Camera on · Recording off', supported by a small camera icon, never by colour alone. Include the short safety text 'Stop if you feel dizzy or unsteady.' The patient footer reads 'Movement screening, not a diagnosis.' Keep all essential content visible on the phone with careful vertical spacing. Camera status and privacy text illustrate intended behavior, not verified production capabilities. Do not add a clinical-results screen or fabricated history.\n\nIf a camera preview is requested in the variant below, make it an explicitly synthetic, respectful flat illustration of one older adult wearing ordinary comfortable clothes next to a stable chair in a very simple uncluttered home. Show the full seated or rising body and chair without cropping feet. Label the preview 'Example camera view'. No real patient image is supplied or implied. Do not add a skeletal overlay or imply that merely seeing the person determines their health. The design should feel dignified, adult, calm, and easy to operate.",
+  "variants": [
+    {
+      "id": "01",
+      "name": "One clear step",
+      "output": "01-one-clear-step.png",
+      "selected_output": "01-one-clear-step.png",
+      "rationale": "Instruction-first layout for the lowest visual load, with a small camera preview for reassurance.",
+      "palette": {"background": "#F7F6F0", "surface": "#FFFFFF", "text": "#172B2A", "action": "#145C4A", "action_text": "#FFFFFF"},
+      "prompt": "Board title: '01 / One clear step'. An exceptionally simple, instruction-first design. Warm off-white background #F7F6F0, white surfaces, deep forest #145C4A primary controls, near-black green #172B2A text. On desktop, a spare header contains SecondHands on the left and Read aloud / Text & contrast on the right. Under it, one spacious main session area: very large left-aligned instruction text dominates the left two thirds; a smaller calm camera illustration sits at the right with its caption and camera status. Place the count underneath the instruction, then two very large stacked buttons, I need a break first and Stop for today second. Avoid a grid of small tiles. Safety and screening footer are legible at the bottom. On phone, brand and preference controls at top; Movement check and Chair stand labels; the large instruction and its supporting line; a small wide camera illustration; count; full-width break and stop buttons; concise safety and screening footer. The instruction is always the first visual focus, with the preview subordinate. The desktop and phone must use the exact same wording and visual language. Make the overall feeling quiet, clear, and spacious."
+    },
+    {
+      "id": "02",
+      "name": "See your movement",
+      "output": "02-see-your-movement.png",
+      "selected_output": "02-see-your-movement.png",
+      "rationale": "Camera-first layout that helps the person understand framing while keeping the instruction and safety controls prominent.",
+      "palette": {"background": "#F2F6FA", "surface": "#FFFFFF", "text": "#101F33", "action": "#154D82", "action_text": "#FFFFFF"},
+      "prompt": "Board title: '02 / See your movement'. A clearly different CAMERA-FIRST design. Clean white and very pale blue #F2F6FA surfaces, dark navy #101F33 text, strong blue #154D82 actions. Desktop has a slim top bar with SecondHands at left and Read aloud / Text & contrast at right. A large wide camera-preview illustration dominates the left half to three fifths, showing an older adult and stable chair fully framed in an uncluttered home. Use quiet corner framing guides only, never skeleton lines. Put Example camera view above and Camera on · Recording off immediately below the preview. At right is an uncluttered tall white instruction column with Movement check, Chair stand, Stand up slowly., Then sit back down., 2 done, and the large stacked I need a break and Stop for today controls. Footer safety and screening statement are readable. On phone, show a compact but meaningful wide camera preview near the top under the branding and preferences; place the large instruction immediately underneath, then the count, break and stop buttons, and safety and screening footer. Do not let the preview consume so much phone height that the buttons are clipped. The preview gives context, while text and actions remain very large. Use simple rectangular divisions and a confident familiar healthcare-tool appearance without diagnostic symbols."
+    },
+    {
+      "id": "03",
+      "name": "Quiet companion",
+      "output": "03-quiet-companion.png",
+      "selected_output": "03-quiet-companion-v2.png",
+      "refinement_prompt": "03-refinement.txt",
+      "rationale": "A quiet text-and-audio layout with the camera preview hidden by choice and an explicit way to show it again.",
+      "palette": {"background": "#FCF8F0", "surface": "#FFFFFF", "text": "#29202C", "action": "#583A62", "action_text": "#FFFFFF"},
+      "prompt": "Board title: '03 / Quiet companion'. A distinctly MINIMAL, CENTRED TEXT-AND-AUDIO design with no camera preview shown. Warm cream #FCF8F0, dark charcoal-plum #29202C text, deep plum #583A62 primary actions, white central surface, restrained large-radius borders. Desktop uses one generously padded centred session panel with no sidebar, no dashboard grid, and no decorative illustration. SecondHands at upper left; preferences in a clear top row. Show the read-aloud control in a user-selected enabled state labelled 'Read aloud: on', plus Text & contrast. Within the central panel: Movement check and Chair stand labels, extremely clear large centred 'Stand up slowly.', 'Then sit back down.', a small labelled 'Replay instruction' button with a speaker icon, and '2 done'. Then wide stacked I need a break and Stop for today buttons. Under the main panel, an explicit text-labelled outlined 'Show camera view' control next to Camera on · Recording off. The hidden preview is a user display choice; do not suggest that hiding it turns off capture, provides extra privacy, or means no camera is used. Safety sentence and screening footer remain visible. Phone repeats this same single-column reading order with oversized text and full-width buttons, fitting the whole interface without clipping. Do not draw a microphone, assistant chatbot, audio waveform, or speech-recognition feature. This is optional text-to-speech of the visible instruction, with equal access through text. The resulting layout should feel patient-paced, composed, and easy to follow at a glance."
+    }
+  ]
+}

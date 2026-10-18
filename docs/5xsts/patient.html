@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>My check-in · SecondHands five-times sit-to-stand (prototype)</title>
+<meta name="description" content="Patient-facing local prototype of the SecondHands camera-assisted five-times sit-to-stand check. Example mode by default; camera only when you choose it.">
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./patient.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the check</a>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" aria-label="SecondHands home">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    SecondHands
+  </a>
+  <nav aria-label="Pages">
+    <a href="./patient.html" aria-current="page">My check-in</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="./clinician.html">Clinician view</a>
+  </nav>
+  <span class="pill desktop-only">Patient view</span>
+</header>
+
+<main class="page" id="main">
+  <noscript><p class="notice error">This check needs JavaScript turned on. Nothing works without it.</p></noscript>
+
+  <div class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Your movement check</p>
+      <h1>A little movement. A&nbsp;clearer picture.</h1>
+      <p class="lede" id="subheading">First, choose how you’d like to do this check.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Display options">
+      <button class="button secondary small" type="button" id="largeText" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18 10 5l6 13M6.2 14h7.6M17 11h4M19 9v4"/></svg>
+        Larger text
+      </button>
+    </div>
+  </div>
+
+  <ol class="steps" id="steps" aria-label="Progress through the check">
+    <li data-step="1" aria-current="step"><span class="step-dot" aria-hidden="true">1</span><span class="step-name">Get ready</span></li>
+    <li data-step="2"><span class="step-dot" aria-hidden="true">2</span><span class="step-name">Your positions</span></li>
+    <li data-step="3"><span class="step-dot" aria-hidden="true">3</span><span class="step-name">Movement check</span></li>
+    <li data-step="4"><span class="step-dot" aria-hidden="true">4</span><span class="step-name">All done</span></li>
+  </ol>
+
+  <div class="stage">
+    <!-- Left: reference / camera panel -->
+    <section class="panel viewport-panel" aria-labelledby="viewportLabel">
+      <div class="viewport" id="viewport" data-view="demo">
+        <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+        <div class="viewport-top">
+          <span class="viewport-label" id="viewportLabel">Sample camera view</span>
+          <span class="pill amber dot" id="modeChip">Example mode</span>
+        </div>
+        <div class="reference-art" id="demoArt" role="img" aria-label="Illustration of an older adult seated on a wooden chair with arms crossed over the chest, feet flat on the floor"></div>
+        <video id="cameraVideo" playsinline muted hidden aria-label="Live preview from your camera"></video>
+        <div class="viewport-off" id="viewportOff" hidden>
+          <p><strong>Camera is off.</strong></p>
+          <p class="muted" id="viewportOffText">Nothing is being shown or recorded.</p>
+        </div>
+      </div>
+      <p class="viewport-caption fine muted" id="viewportCaption">Synthetic illustration for demonstration only. Not a photo of a real patient.</p>
+      <canvas id="snapshotCanvas" hidden aria-hidden="true"></canvas>
+
+      <div class="camera-strip" id="cameraStrip" hidden>
+        <label class="consent" for="consent">
+          <input type="checkbox" id="consent">
+          <span>Allow this browser to capture my two reference photos and this attempt video for local review.</span>
+        </label>
+        <div class="row camera-strip-row">
+          <button class="button secondary small" type="button" id="cameraOff" hidden>Turn camera off</button>
+          <span class="fine muted grow" id="cameraStripText">Camera starts only when you choose it. Preview only until you tick the box and press Save or Start.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: current instruction and action -->
+    <section class="panel step-card" aria-labelledby="stepTitle">
+      <p class="state-line" id="stateLine" aria-live="polite">Example mode · Not recording</p>
+      <p class="eyebrow" id="stepKicker">Before we start</p>
+      <h2 id="stepTitle">Choose how you’d like to do this check.</h2>
+      <p class="step-text" id="stepText">Example mode shows the whole check with an illustrated person. Your own camera is used only if you choose it.</p>
+
+      <div class="notice error" id="errorBox" role="alert" hidden></div>
+      <div class="notice" id="breakNote" hidden>Take all the time you need. Nothing is being timed or recorded right now. Carry on when you’re ready.</div>
+
+      <!-- Intro actions -->
+      <div class="actions" id="actIntro">
+        <fieldset class="mode-choice">
+          <legend class="sr-only">How would you like to do this check?</legend>
+          <label class="mode-opt selected" for="modeExample">
+            <input type="radio" name="mode" id="modeExample" value="example" checked>
+            <span><strong>Example mode</strong><small>No camera. An illustrated person shows each step. Nothing is recorded.</small></span>
+          </label>
+          <label class="mode-opt" for="modeCamera">
+            <input type="radio" name="mode" id="modeCamera" value="camera">
+            <span><strong>Use my camera</strong><small>Live preview from this device. Photos and video stay in this browser.</small></span>
+          </label>
+        </fieldset>
+        <p class="fine muted" id="modeExplain">In Example mode nothing is captured and nothing can be saved. You can switch to your camera at any time by starting again.</p>
+        <button class="button patient" type="button" id="startBtn">Start example</button>
+      </div>
+
+      <!-- Sitting reference -->
+      <div class="actions" id="actSitting" hidden>
+        <button class="button patient" type="button" id="saveSeated">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Save sitting position
+        </button>
+        <p class="fine muted consent-hint" id="consentHintSeated" hidden>Tick the consent box under the camera view before saving a photo.</p>
+      </div>
+
+      <!-- Standing reference -->
+      <div class="actions" id="actStanding" hidden>
+        <button class="button patient" type="button" id="saveStanding">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Save standing position
+        </button>
+        <p class="fine muted consent-hint" id="consentHintStanding" hidden>Tick the consent box under the camera view before saving a photo.</p>
+        <button class="button secondary" type="button" id="retakeSeated">Retake sitting position</button>
+      </div>
+
+      <!-- Ready to start the attempt -->
+      <div class="actions" id="actReady" hidden>
+        <button class="button patient" type="button" id="startAttempt">Start movement check</button>
+        <p class="fine muted consent-hint" id="consentHintAttempt" hidden>Tick the consent box under the camera view before recording.</p>
+        <button class="button secondary" type="button" id="retakeRefs">Retake my positions</button>
+        <p class="fine muted">Draft protocol: the check is timed to your fifth stand. Your clinician confirms the protocol before any result is used.</p>
+      </div>
+
+      <!-- Timed attempt -->
+      <div class="actions" id="actAttempt" hidden>
+        <div class="stands" id="standProgress" hidden>
+          <span id="standLabel">Stand 0 of 5</span>
+          <span class="stand-dots" id="standDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <p class="notice" id="attemptNote">Recording only · your clinician checks the movements.</p>
+        <button class="button patient" type="button" id="finishAttempt">I’ve finished all five</button>
+        <p class="fine muted">Use <strong>Stop</strong> or <strong>I need a break</strong> below at any time. The attempt then ends and is marked as interrupted.</p>
+      </div>
+
+      <!-- Camera turned off mid-flow -->
+      <div class="actions" id="actCameraOff" hidden>
+        <button class="button patient" type="button" id="cameraOn">Turn my camera back on</button>
+        <p class="fine muted">The camera never turns itself back on. Only this button does.</p>
+      </div>
+
+      <!-- Finished -->
+      <div class="actions" id="actFinished" hidden>
+        <p class="result-line" id="resultLine"></p>
+        <p class="fine muted" id="savedState"></p>
+        <button class="button patient" type="button" id="saveLocal" hidden>Save for local review</button>
+        <a class="button patient" id="openClinician" href="./clinician.html?local=1" hidden>Open the clinician review</a>
+        <p class="notice" id="retentionNote" hidden>Saved only in this browser on this device, until you delete it. Nothing is uploaded or sent to your doctor by this page.</p>
+        <a class="button secondary" id="demoClinicianLink" href="./clinician.html" hidden>See a sample clinician review</a>
+        <button class="button secondary" type="button" id="restart">Start again</button>
+        <button class="button danger" type="button" id="deleteLocal" hidden>Delete from this browser</button>
+      </div>
+
+      <p class="fine muted step-note" id="stepNote" hidden></p>
+
+      <button class="button secondary read-aloud" type="button" id="readAloud" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+        <span id="readAloudLabel">Read instructions aloud</span>
+      </button>
+
+      <hr class="divider">
+
+      <div class="refs" aria-label="Your two reference positions">
+        <figure class="ref-card" id="refSeated" data-status="next">
+          <div class="ref-thumb">
+            <div class="reference-art" aria-hidden="true"></div>
+            <img alt="Your saved sitting position" hidden>
+            <span class="pill ref-badge">Next</span>
+          </div>
+          <figcaption><strong>Sitting</strong><span class="ref-status">Example pose · illustration</span></figcaption>
+        </figure>
+        <figure class="ref-card" id="refStanding" data-status="later">
+          <div class="ref-thumb">
+            <div class="reference-art standing" aria-hidden="true"></div>
+            <img alt="Your saved standing position" hidden>
+            <span class="pill ref-badge">Later</span>
+          </div>
+          <figcaption><strong>Standing</strong><span class="ref-status">Example pose · illustration</span></figcaption>
+        </figure>
+      </div>
+      <p class="fine muted">“Saved for review” means your clinician will look at the photo later. Saving does not mean it has been accepted.</p>
+    </section>
+  </div>
+
+  <section class="panel control-bar" aria-label="Stop controls">
+    <div class="control-text">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+      <div>
+        <strong>You are in control.</strong>
+        <span class="muted">Stop whenever you need to.</span>
+      </div>
+    </div>
+    <p class="fine muted control-privacy">Camera starts only when you choose it.</p>
+    <div class="control-buttons">
+      <button class="button secondary" type="button" id="breakBtn">I need a break</button>
+      <button class="button danger" type="button" id="stopBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        Stop
+      </button>
+    </div>
+  </section>
+
+  <section class="how" id="how-it-works" aria-labelledby="howTitle">
+    <h2 id="howTitle">How it works</h2>
+    <ol class="how-list">
+      <li><strong>Two positions.</strong> You save one photo sitting and one standing, arms crossed. They are a reference for your clinician, not a judgement.</li>
+      <li><strong>Five stands.</strong> Follow your clinician’s instructions. In this draft, you mark the finish after the fifth stand. Real camera mode records without automatic counting or scoring.</li>
+      <li><strong>Local review.</strong> Everything stays in this browser until you choose to save it for review or delete it. Nothing is sent anywhere by this page.</li>
+    </ol>
+    <p class="fine muted">This prototype gives no medical result or diagnosis. The timing protocol is a draft that a clinician must confirm.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>SecondHands · five-times sit-to-stand prototype · patient view</span>
+  <span>Example imagery is generated. Your own capture stays local.</span>
+</footer>
+
+<dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle">
+  <form method="dialog">
+    <h2 id="confirmTitle">Replace the saved capture?</h2>
+    <p id="confirmText"></p>
+    <div class="row modal-buttons">
+      <button class="button secondary" value="cancel" id="confirmCancel" type="submit">Keep the old one</button>
+      <button class="button" value="ok" id="confirmOk" type="submit">Replace it</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+
+<script src="./storage.js" defer></script>
+<script src="./patient.js" defer></script>
+</body>
+</html>

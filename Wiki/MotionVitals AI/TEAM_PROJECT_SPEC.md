@@ -28,7 +28,7 @@ Cancer cachexia provides the initial clinical-trial story. The demonstration use
 
 A working application that guides an assessment, observes movement, counts five completed chair rises, measures completion time and saves a structured result. A simple longitudinal view will place the demonstration result alongside clearly labeled synthetic historical visits.
 
-**Target hardware:** Snapdragon X Elite laptop and Orbbec Astra 2 camera where compatible.
+**Target hardware:** Snapdragon X Elite laptop and Orbbec Femto Bolt camera where compatible.
 
 **Required AI runtime:** genuine ExecuTorch model inference on the Snapdragon device, contributing directly to movement assessment.
 
@@ -83,7 +83,7 @@ Camera or recorded video
 
 The model estimates movement; application logic applies the assessment rules. Select the model based on successful export, licensing, reliable movement observations and performance on the actual laptop. Model selection remains an engineering decision to verify, not an established dependency.
 
-The Astra 2 supplies movement observations. Depth sensing is an optional enhancement if it integrates reliably. The core project must remain useful without depth-derived measurements.
+The Orbbec Femto Bolt supplies movement observations. Depth sensing is an optional enhancement if it integrates reliably. The core project must remain useful without depth-derived measurements.
 
 ## Minimum assessment record
 

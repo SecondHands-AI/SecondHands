@@ -1,5 +1,18 @@
 # SecondHands plan
 
+## Presentation readiness by 1 PM
+
+Working checklist for the user-requested deadline; [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) owns the proposed schedule, evidence requirements, and source limitations. Deadline date and organizer instructions remain unconfirmed because the new attachment was inaccessible.
+
+- [ ] Obtain the organizer notes and confirm deadline date, presentation length, submission requirements, and permitted fallback.
+- [ ] Assign presentation, clinical/protocol, application, runtime, and evaluation roles; identify implemented versus planned tasks.
+- [ ] Align 5xSTS slides, software, manual reference, and export with the fifth-seat-contact protocol.
+- [ ] Verify one end-to-end assessment and matching export on the presentation device.
+- [ ] Assemble measured device/runtime evidence and manual-reference comparisons, including failures.
+- [ ] Prepare a labeled backup and tracking-loss example; keep private recordings outside public Git.
+- [ ] Finish the five-part presentation and rehearse within the confirmed duration.
+- [ ] Freeze assets, review publishable files, commit/push, and complete the confirmed event submission by the required cutoff.
+
 **Updated 2026-10-17, evening.** This is the single task tracker. The project is the on-device movement assessment tracker confirmed by the user on 2026-10-17; the assistive-control work that came first is kept at the end as the previous idea and as a reusable extension. Checked tasks have evidence; unchecked tasks are open work or marked proposals. Every engineering task below has a self-contained specification in [the implementation briefs](design/implementation-briefs.md) so a teammate or a coding agent can pick it up from a fresh checkout.
 
 **Current position.** Verified: YOLO11n-pose exports to ExecuTorch 1.5.1 and matches PyTorch on the CPU; the React/Bun dashboard, the MediaPipe recognition, and the trigger engine run on the Mac; a local depth bridge captured Femto Bolt depth on the laptop; the laptop is on Tailscale. Not yet verified: any SecondHands code on the laptop, a camera choice, a protocol from the clinicians, the analysis engine, the tracker service and views, the NPU. Public prototypes and reference pages: [secondhands-ai.github.io/SecondHands](https://secondhands-ai.github.io/SecondHands/).
@@ -12,7 +25,7 @@
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-070, question SH-Q-014, source SH-S-031. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-078, question SH-Q-018, source SH-S-037. Check again before using them.
 
 ## Dependencies and order
 
@@ -43,6 +56,7 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 **Owner: the clinicians; Kate coordinates.** Brief [A](design/implementation-briefs.md#a--protocol-definitions-clinicians). GitHub: [issue #19](https://github.com/SecondHands-AI/SecondHands/issues/19).
 
 - [ ] **SH-T-057 — Define CS-30 and SLS-01.** Fill the [protocol template](use-cases.md#protocol-template) for the 30-second chair stand and the single-leg stance, including adapted variants and the demo acceptance criteria. Record on the use-cases page, then as JSON under `src/secondhands/protocols/` once SH-T-061 exists.
+- [ ] **SH-T-073 — Confirm the 5xSTS protocol and adaptations.** Resolve [SH-Q-015](design/5xsts-camera-assessment.md#sh-q-015--which-5xsts-protocol-and-adaptations-apply) for the remaining clinical sign-off and adaptations under the MotionVitals demonstration timing convention. Prepare the definition in parallel; finalize it after [SH-T-069](#workstream-i--documentation-and-pages) records the demonstration protocol outcome.
 - [ ] **SH-T-046 — Define the clinical application.** Kate owns [issue #7](https://github.com/davidmoshal/SecondHands/issues/7); now scoped to the tracker's clinical family and the demo story.
 - [ ] **SH-T-043 — Confirm the presentation lead.** Resolve [SH-Q-004](project.md#sh-q-004--presentation-lead); Kate remains proposed.
 
@@ -79,19 +93,25 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 
 - [ ] **SH-T-063 — Tracker session in the API.** Control messages, the three streamed messages, one camera owner, invalidation on protocol change, fake-backend tests.
 - [ ] **SH-T-062 — SQLite storage and sessions endpoints.** Participants by role label, baselines, sessions, rep events; `GET /api/sessions`, detail, export.
+- [ ] **SH-T-075 — Define retention for 5xSTS recorded evidence.** Resolve [SH-Q-017](design/5xsts-camera-assessment.md#sh-q-017--how-long-is-recorded-evidence-kept).
 
 ## Workstream F · Frontend
 
 **Owner: David.** Brief [F1](design/implementation-briefs.md#f1--home-and-clinic-views). GitHub: [issue #24](https://github.com/SecondHands-AI/SecondHands/issues/24).
 
 - [ ] **SH-T-054 — Home and Clinic views.** Per the [Companion prototype](https://secondhands-ai.github.io/SecondHands/companion.html): Home with one instruction at a time and no numbers, Clinic with overlays, measurements, flags, threshold editor, baseline comparison, notes; mode switch; runtime badge; preferences; transport and mapping tests.
+- [x] **SH-T-076 — Generate 5xSTS patient/doctor concepts and build HTML prototypes.** Created the [GPT Image 2.5 concepts and interactive views](../docs/5xsts/index.html), consented local camera capture, synchronized sample review, and manual review/export. [Observed checks](../output/5xsts-review/verification.json) and [implementation limits](design/5xsts-camera-assessment.md#html-prototype-observation) distinguish fake-media browser verification from pending pose integration and clinical validation. This does not complete SH-T-054's tracker-service integration.
 - [ ] **SH-T-013 — Demonstration interface polish.** Measured capture-to-display latency shown in the Clinic view; replaces the earlier assistive scope of this task.
+- [x] **SH-T-071 — Generate three patient UI concepts with GPT Image 2.5.** Completed three [computer and phone concept boards](design/tech-stack.md#patient-ui-concepts) for older adults. [Verification](../output/images/patient-ui-2026-10-17/review.json): visually reviewed wording and controls, refined the third phone layout, checked PNG dimensions and receipt hashes, parsed JSON, checked changed local links, and scanned created text artifacts for credentials and personal paths. This task does not select a design or complete SH-T-054.
 
 ## Workstream G · Data, validation, and benchmarks
 
 **Owner: engineers; two consenting team members for recordings.** Briefs [G1](design/implementation-briefs.md#g1--recording-and-labelling-tools), [G2](design/implementation-briefs.md#g2--window-classifier), [G3](design/implementation-briefs.md#g3--benchmarks-and-evidence). GitHub: [issue #25](https://github.com/SecondHands-AI/SecondHands/issues/25).
 
 - [ ] **SH-T-064 — Recording and labelling tools, and the recordings.** `just record-keypoints`, `just label-reps`; chair stands and single-leg stance from two people; about 100 calibration frames; all under ignored `data/`.
+- [ ] **SH-T-074 — Establish supported 5xSTS views and measurement tolerances.** Resolve [SH-Q-016](design/5xsts-camera-assessment.md#sh-q-016--which-camera-view-and-tolerances-are-supported) using the linked validation method.
+- [x] **SH-T-077 — Collect varied seated-person test images.** Added 24 licensed internet photographs in [test images](test%20images/README.md), with a gallery, source credits, framing notes, and a verified file manifest. Coverage and measurement limits are recorded there; model evaluation remains separate.
+- [x] **SH-T-070 — Compare the 22 remote catalog entries on ten seated images.** Completed [the catalog assessment, findings, and limitations](model-benchmark/README.md) and [offline HTML report](model-benchmark/index.html), retaining explicit unsupported and not-run reasons. [Verification](model-benchmark/results.json): all catalog/image dispositions present, input and source hashes checked, spatial overlays and semantic outputs kept distinct, desktop and phone layouts reviewed, CSV export checked, and public artifacts scanned for private data. This exploratory comparison does not establish ground-truth accuracy, clinical validity, or sustained runtime performance.
 - [ ] **SH-T-053 — Train and export the window classifier.** Held-out accuracy and agreement with the rule counter; XNNPACK export; Qualcomm export attempt; adapter emitting `source: "classifier"`.
 - [ ] **SH-T-065 — Benchmarks and evidence.** `experiments/benchmark_pose.py`; latency, fps, keypoint error, memory, sustained run per backend and tier; NPU evidence from C2; table on [the experiments page](experiments-before-saturday.md).
 - [ ] **SH-T-011 — Validate against the reference instruments.** Stopwatch and clinician count agreement for one session per protocol, against the acceptance criteria from Workstream A. Replaces the earlier two-participant calibration scope.
@@ -111,6 +131,7 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 - [ ] **SH-T-048 — Update the Wiki, README, proposal, and issues to the tracker direction.** Keep the assistive story as an extension; update [issues #1 to #7](https://github.com/davidmoshal/SecondHands/issues) descriptions.
 - [ ] **SH-T-069 — Close the MotionVitals decisions.** Collect the votes from [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33), record each answer under [SH-Q-007 to SH-Q-013](motionvitals-decision.md#questions), then update the plan, briefs D1, D2, E1, Workstream G acceptance, and Workstream H with the adopted items and the outcomes.
 - [ ] **SH-T-055 — Link the teammates' documents.** PRD, TDD, frontend document, from [the document map](design/tech-stack.md#document-map-for-the-team) and the index.
+- [x] **SH-T-072 — Document 5xSTS camera capture and clinician review.** Added the [design owner](design/5xsts-camera-assessment.md), reference capture and video alignment, phase-specific differences, synchronized review panels, and links to existing specifications. Verified changed local links, heading targets, and Markdown whitespace; implementation and clinical validation remain open.
 - [ ] **SH-T-042 — Confirm GitHub owner accounts.** Resolve [SH-Q-003](project.md#sh-q-003--github-accounts-for-the-named-owners) so the remaining owners can be assigned.
 - [ ] **SH-T-034 — Expand the design documentation.** Now covered by the tech stack, briefs, and team workflow pages; close by linking them from [the design index](design/index.md) and removing the stale proposal list.
 

@@ -33,7 +33,7 @@ MotionVitals needs independent evidence on its own model, hardware, population a
 | Validated measure | Evidence supports a defined interpretation and use in a population and setting; not a universal label |
 | Qualified tool/endpoint | Formal regulatory acceptance within a specified context of use; distinct from product clearance, approval or validation in a single study |
 
-FDA’s August 2026 digitally derived measures paper discusses DDMs as possible COAs, biomarkers or components of multimodal endpoints. It emphasizes meaningful patient outcomes, context of use, verification, validation, usability and sources of error. It is a considerations paper drawing on guidance, not a MotionVitals authorization or an automatic qualification route. [S5](https://www.fda.gov/media/194348/download)
+FDA’s August 2026 digitally derived measures paper discusses DDMs as possible COAs, biomarkers or components of multimodal endpoints. It emphasizes meaningful patient outcomes, context of use, verification, validation, usability and sources of error. It is a considerations paper drawing on guidance, not a MotionVitals authorization or an automatic qualification route. [S5](https://www.fda.gov/media/194348/download) A later [clinical-test proposal](clinical-performance-library.md) uses its own three levels (established tests, digital measurements, trial endpoints). Those labels are the proposal's, not the FDA paper's.
 
 FDA’s final October 2025 COA guidance provides the relevant fit-for-purpose framework. Selecting a familiar task is only the beginning: justify the concept, population, interpretation and change-detection evidence. [S6](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/patient-focused-drug-development-selecting-developing-or-modifying-fit-purpose-clinical-outcome)
 
@@ -55,6 +55,8 @@ Sample sizes and clinical acceptance margins require statistician and clinician 
 ## Privacy, security and system controls
 
 Proposed default: local video processing, no retained identifiable video, no video upload or telemetry containing frames. Consent-based reference recordings need a separate retention and access policy. Derived skeletons, timestamps and identifiers can still be sensitive. Local processing reduces transmission exposure but does not establish HIPAA compliance.
+
+The user's subsequent [5xSTS capture and clinician-review request](../design/5xsts-camera-assessment.md#data-record-retention-and-integration) adds an explicit consented mode that records test video and seated/standing snapshots. That mode has a different imagery-retention requirement from routine processing; [SH-Q-017](../design/5xsts-camera-assessment.md#sh-q-017--how-long-is-recorded-evidence-kept) owns its unresolved retention and export policy. The request does not authorize remote upload or training reuse.
 
 HIPAA applicability depends on entities, relationships and data flows. HHS identifies administrative, physical and technical safeguards for regulated entities; business-associate relationships can require appropriate agreements. A future deployment needs risk assessment, unique accounts, role permissions, encryption, secure configuration, incident response, retention/deletion controls and vendor/subcontractor review. [S15](https://www.hhs.gov/hipaa/for-professionals/security/index.html), [S16](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)
 

@@ -4,6 +4,8 @@
 
 This page owns the end-to-end stack selection and the interface contract between layers. [Runtime stack](runtime-stack.md) owns the general PyTorch/ExecuTorch/MediaPipe framework roles, [the Compute summary](../hackathon-compute.md) owns event rules, [the plan](../plan.md#dependencies-and-order) owns task status, and the hardware pages own camera and laptop findings.
 
+The [5xSTS capture and review design](5xsts-camera-assessment.md) owns the requested video-and-snapshot workflow, personal pose references, difference detection, and synchronized clinician panels. It proposes extensions to this stack and links the MotionVitals specification; protocol approval, measurement validation, and retention choices remain open.
+
 ## What the product does
 
 The Mayo article describes five steps: assess your fitness level, design a program, assemble equipment, get started, and monitor progress. The article page returned HTTP 403 to the documentation tool, so this mapping relies on the article as indexed by search and on the team's reading of it; confirm the wording in the product requirements document. The table turns those steps into tracker features and marks what a camera can measure.
@@ -25,7 +27,7 @@ Related clinical observations that the same keypoints can time or count are list
 - **Framework:** ExecuTorch must run a meaningful model. Mixed runtimes beside it are the team's accepted exploration path, but organizer acceptance is [unconfirmed](../hackathon-compute.md#unresolved-event-details).
 - **Cost:** the laptop camera and free software are the baseline. Depth cameras and extra sensors are optional additions, never prerequisites.
 - **Time:** the event is 17–18 October 2026. Every layer below has a day-one fallback that needs no device-specific work.
-- **Privacy:** camera frames stay on the laptop. Store only derived measurements and session summaries, and keep recordings outside Git ([public repository rules](../../AGENTS.md#public-repository-content)).
+- **Privacy:** camera frames stay on the laptop. Routine sessions store derived measurements and summaries; explicitly consented recordings, including the requested [5xSTS review workflow](5xsts-camera-assessment.md#data-record-retention-and-integration), may also retain imagery under the selected retention policy. Keep recordings outside Git ([public repository rules](../../AGENTS.md#public-repository-content)).
 
 ## Architecture
 
@@ -59,7 +61,6 @@ The pipeline is one process on the laptop when ExecuTorch runs on the CPU. When 
 | Laptop webcam or any UVC webcam | Nothing extra | OpenCV `VideoCapture` already exists in [the capture module](../../src/secondhands/capture/camera.py); it is Mac-tested only | **Baseline.** Pose estimation needs only RGB |
 | Intel RealSense D4xx, RGB only | Already owned | Intel staff report the color sensor works as a standard Windows webcam without the SDK ([community answer](https://communities.intel.com/thread/123297)); confirm on the laptop | Use as the webcam if it is already on the desk |
 | RealSense depth | Already owned | librealsense's Windows build is x86/x64 only ([installation doc](https://github.com/realsenseai/librealsense/blob/master/doc/installation_windows.md)); no Windows ARM64 package or wheel was found | Try the x64 SDK under emulation only if a feature needs depth; otherwise skip |
-| Orbbec Astra | Already owned | The Orbbec SDK v2 README lists Windows x86/x64 only and does not list the original Astra or Astra Pro; Astra+ and Astra Pro Plus are "not supported" in v2 ([README](https://github.com/orbbec/OrbbecSDK_v2/blob/main/README.md)). Older Astra firmware uses the OpenNI protocol and the legacy Astra or OpenNI SDK | Not for day one. Record the exact model; see [SH-Q-006](#sh-q-006--which-camera-serves-the-demonstration) |
 | Orbbec Femto Bolt | Already selected for SecondHands | [Hardware page](../hardware/femto-bolt.md): Windows x64 SDK, no ARM64 package, untested | Same status as RealSense depth |
 | Phone camera over Wi-Fi | Nothing extra | Listed as [SH-T-038](../plan.md#optional-experiments), untested | Backup if the laptop camera is poor |
 
@@ -138,11 +139,27 @@ Keep the existing FastAPI service and loopback WebSocket from [the dashboard](re
  "baseline": {"reps": 8, "form_score": 0.70, "recorded": "2026-10-17"}}
 ```
 
-Keypoints are normalized to the image, with a per-point confidence. `source` distinguishes the deterministic counter from the trained classifier so the UI can show both during evaluation. Control messages from the frontend select the exercise, start and stop a session, and mark a baseline. The service stores summaries in SQLite through the standard library and exposes `GET /api/sessions` for the progress screen. Frames and keypoint sequences are never stored unless the user starts an explicit recording for training, and those files stay outside Git.
+Keypoints are normalized to the image, with a per-point confidence. `source` distinguishes the deterministic counter from the trained classifier so the UI can show both during evaluation. Control messages from the frontend select the exercise, start and stop a session, and mark a baseline. The service stores summaries in SQLite through the standard library and exposes `GET /api/sessions` for the progress screen. Persisting frames or full keypoint sequences requires an explicit consented recording for the stated purpose, such as clinical review or development; those files stay outside Git. The [5xSTS recording extension](5xsts-camera-assessment.md#data-record-retention-and-integration) records proposed reference, video, and review linkage without changing the shared message names or treating clinical consent as training consent.
 
 ### Frontend
 
 The dashboard is now React 19, TypeScript, and Vite with Bun as the package manager and runner, merged to `main` on 2026-10-17 through [pull request #12](https://github.com/davidmoshal/SecondHands/pull/12) from the earlier Vue scaffold; it keeps the WebSocket transport, camera preview, and signal views ([UI package](../../ui/package.json)). An [interactive prototype](https://claude.ai/artifact/CQdDefYFJcuS6qYVJN4K9B) published on 2026-10-17 shows the intended screens (session, clinical test, progress, protocols, device) with the real rep rule running on simulated keypoints. A second [Companion prototype](https://claude.ai/artifact/NEUGjVwwQnghzXrQRcVb3F) establishes the two-audience requirement: a Home view for the person exercising, with large type, one instruction at a time, encouragement instead of numbers, a break button, and accessibility preferences, and a Clinic view for the clinician with every measurement and threshold. Both read the same messages; the Home view turns thresholds into a single instruction and never shows them. A [live browser page](https://secondhands-ai.github.io/SecondHands/live.html) runs MediaPipe Pose on the viewer's webcam with the same rules, which lets anyone try the interaction before the ExecuTorch service exists; its runtime badge says so, and it is not evidence for the laptop pipeline. The tracker adds a session screen with a skeleton overlay drawn on a canvas from the `pose` message, a large rep counter and phase indicator, a form-cue line, and a progress screen that charts `session_summary` records against the baseline. Whichever framework the frontend teammates finish in, the WebSocket contract above and the Vite-style proxy to `127.0.0.1:8765` are the only integration points; the Python service does not depend on the UI framework. Browser-side camera capture through `getUserMedia` is a documented fallback for Tier 1, where the browser sends JPEG frames over the same socket.
+
+#### Patient UI concepts
+
+On 2026-10-17, the user requested three simple patient-interface variants for older adults using a computer or phone, generated with GPT Image 2.5. The concepts below explore the Home view of the clinician-defined movement check described in [use cases](../use-cases.md) and [frontend brief F1](implementation-briefs.md#f1--home-and-clinic-views). Each image pairs a desktop layout with a phone layout at the same illustrative chair-stand moment. These are design proposals; no variant has been selected or implemented.
+
+| Concept | Preview | Design intent |
+| --- | --- | --- |
+| One clear step | [Desktop and phone image](../../output/images/patient-ui-2026-10-17/01-one-clear-step.png) | Make the current instruction the first thing the person sees; keep the camera preview small and the break and stop buttons large. |
+| See your movement | [Desktop and phone image](../../output/images/patient-ui-2026-10-17/02-see-your-movement.png) | Give the camera view more space so the person can understand their framing, with instructions and controls beside it on desktop and below it on phone. |
+| Quiet companion | [Desktop and phone image](../../output/images/patient-ui-2026-10-17/03-quiet-companion-v2.png) | Use a centred instruction and optional read-aloud, with the preview hidden by choice and a labelled control to show it again. Hiding the preview does not turn off the camera. |
+
+The [prompt set](../../output/images/patient-ui-2026-10-17/prompts.json) records the design rationale, palettes, exact generation prompts, and implementation targets: 22 CSS-pixel body text, 56 CSS-pixel buttons, strong text contrast, keyboard access, visible focus, text resizing, labelled preferences, and single-column phone reflow. These targets draw on [W3C guidance for older users](https://www.w3.org/WAI/older-users/), [enhanced target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html), and [minimum text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Generated images cannot establish conformance; implementation must check actual text contrast, control dimensions, zoom, keyboard interaction, and screen-reader behavior.
+
+The images retain a movement count, one current instruction with its supporting line, read-aloud and display preferences, and persistent break and stop actions. The Home view contains no clinical score, threshold, diagnosis, or automatic sharing claim. Camera status is illustrative, and the camera pictures are generated people rather than patient recordings. The safety copy follows the existing prototype's dizziness and unsteadiness stop cue; clinicians still own the final instructions and protocol. Phone layouts do not establish a working phone build or the [on-device privacy requirements](../requirements/on-device.md).
+
+The images were requested through the OpenAI CLI with `gpt-image-2.5-sunburst` explicitly selected. Adjacent JSON receipts record the requested model, generation settings, usage, and image hashes; they do not claim the API returned a model identifier. The third concept received a [focused label and legibility correction](../../output/images/patient-ui-2026-10-17/03-refinement.txt). The [review record](../../output/images/patient-ui-2026-10-17/review.json) documents the visual checks, file checks, and limits. The first concept is a suggested starting point because it gives the instruction the strongest visual priority; that preference has not been tested with patients. Work status belongs to [SH-T-071](../plan.md#workstream-f--frontend).
 
 ### Storage and privacy
 
@@ -206,11 +223,10 @@ Remaining follow-up, tracked as [SH-T-048](../plan.md#dependencies-and-order): u
 
 ### SH-Q-006 — Which camera serves the demonstration?
 
-**Open technical investigation with a decision at the end.** The user has an Orbbec Astra and an Intel RealSense available; the SecondHands proposal selected a Femto Bolt, and the laptop has a built-in camera. No external camera has been tested on the Dell. The [sensing table](#sensing) records that none of the depth SDKs publishes a Windows ARM64 package.
+**Open technical investigation with a decision at the end.** The user has an Orbbec Femto Bolt and an Intel RealSense available; the SecondHands proposal selected the Femto Bolt, and the laptop has a built-in camera. No external camera has been tested on the Dell. The [sensing table](#sensing) records that none of the depth SDKs publishes a Windows ARM64 package.
 
 - **Built-in or UVC webcam, RGB only:** zero setup, works with the existing capture module. Example: the laptop camera at 720p feeding YOLO-pose. Loses absolute distances such as sit-and-reach in centimetres.
 - **RealSense as a UVC webcam:** likely to appear as a normal Windows camera for RGB; depth needs the x64 SDK under emulation. Example: use its color stream today, and test `pyrealsense2` x64 only if a depth feature is scheduled.
-- **Orbbec Astra:** record the exact model first. Original Astra models use the OpenNI protocol and legacy SDKs with no Windows ARM64 support; Astra Mini Pro variants can be upgraded to UVC firmware for SDK v2 on x64. Example: skip for the event unless the Astra's RGB stream appears as a UVC camera.
 - **Femto Bolt:** follow [the existing procedure](../hardware/femto-bolt.md); same x64-only limitation.
 
 Decide by one test per camera on the Dell: does Windows list it as a camera, does OpenCV in x64 Python read frames, and what frame rate results. Record outcomes in the hardware pages and close this Question with the chosen camera and the measured frame rate. [SH-Q-002](../hardware/femto-bolt.md#sh-q-002--which-capture-path-works-on-the-dell) covers the Femto Bolt part of the same investigation.
