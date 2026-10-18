@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-17 — Benchmarks added for all six saved protocols
+
+Added the [benchmark guide](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.
+
 ## 2026-10-17 — Two custom balance tasks documented separately
 
 Saved the user-described [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.

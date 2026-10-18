@@ -8,6 +8,7 @@ This Wiki holds maintained project knowledge. **Current direction (2026-10-17):*
 
 ## Plan and experiments
 
+- [Protocol benchmarks and synthetic example data](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) — reference values for four established tests and completion examples for two custom tasks; separates screening, protocol validity, and missing measurements.
 - Custom five-second balance demonstrations: [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md). Separate user-designed tasks, not validated clinical instruments; sideways lift angle remains unspecified.
 - [Two-minute step-test administration protocol](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) — anatomical knee-height target, right-knee counting, continuous timer, safety, and proposed camera checks.
 - [Four-meter gait-speed administration protocol](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md) — standing-start, usual-pace instructions, timing events, two-trial scoring, and proposed camera setup.
