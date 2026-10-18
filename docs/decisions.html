@@ -178,7 +178,7 @@
     root.innerHTML = '';
     DECISIONS.forEach((d) => {
       const card = document.createElement('div'); card.className = 'decision'; card.id = 'card-' + d.id;
-      const head = document.createElement('header'); const h = document.createElement('h3'); h.textContent = d.title; head.appendChild(h);
+      const head = document.createElement('header'); const h = document.createElement('h3'); h.textContent = d.id.toUpperCase() + ' · ' + d.title; head.appendChild(h);
       const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = 'recommended: ' + d.rec; head.appendChild(pill); card.appendChild(head);
       const opts = document.createElement('div'); opts.className = 'options';
       d.options.forEach(([k, label, detail]) => {
