@@ -138,7 +138,7 @@ class KeypointFileSource:
             if not line.strip():
                 continue
             record = json.loads(line)
-            keypoints = Keypoints.from_dict(record) if record.get("joints") else None
+            keypoints = Keypoints.from_dict(record) if record.get("keypoints") else None
             self.records.append((float(record.get("captured_ms", 0.0)), keypoints))
         if not self.records:
             raise RuntimeError(f"Empty keypoint trace: {path}")
