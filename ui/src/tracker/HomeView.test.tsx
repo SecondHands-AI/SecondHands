@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+import HomeView from './HomeView'
+import { initialTrackerState, reduceTracker, type TrackerState } from './messages'
+import type { TrackerControls } from './useTrackerSession'
+import type { TrackerMessage } from './types'
+
+afterEach(cleanup)
+
+const options = { protocol: '5xsts', participant_label: 'P-A', camera_index: 0 }
+function controls(state: TrackerState): TrackerControls & { calls: string[] } {
+  const calls: string[] = []
+  return {
+    state, calls,
+    start: () => calls.push('start'), stop: () => calls.push('stop'),
+    setThresholds: () => calls.push('thresholds'), markBaseline: () => calls.push('baseline'), note: () => calls.push('note'),
+  }
+}
+const started: TrackerMessage = {
+  type: 'started', session_id: 's-1', version: 1, protocol: '5xsts', exercise: 'chair_stand', participant_label: 'P-A',
+  target_reps: 5, thresholds: { seated_drop: .5 }, runtime: 'fake', model: 'synthetic-pose', baseline: null,
+}
+const stand = (rep: number): TrackerMessage => ({ type: 'stand', session_id: 's-1', rep, t_ms: rep * 1000, rise_start_ms: rep * 1000 - 400, rise_ms: 400, flags: [] })
+
+test('the Home view shows one instruction, dots for progress, and no digits', () => {
+  const idle = controls(initialTrackerState)
+  const { container, rerender } = render(<HomeView controls={idle} options={options} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sit')
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+  expect(idle.calls).toEqual(['start'])
+  let state = [started, { type: 'phase', phase: 'seated', t_ms: 0, rep: 0 }].reduce(reduceTracker, initialTrackerState)
+  state = [stand(1), stand(2), { type: 'phase', phase: 'standing', t_ms: 2000, rep: 2 }].reduce(reduceTracker, state)
+  const running = controls(state)
+  rerender(<HomeView controls={running} options={options} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sit down')
+  const dots = container.querySelectorAll('.dots i')
+  expect(dots).toHaveLength(5)
+  expect(container.querySelectorAll('.dots i.done')).toHaveLength(2)
+  expect(container.textContent).not.toMatch(/\d/)
+  expect(screen.queryByText(/stands counted|ms|°/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'I need a break' }))
+  expect(running.calls).toEqual(['stop'])
+  state = [stand(3), stand(4), stand(5)].reduce(reduceTracker, state)
+  rerender(<HomeView controls={controls(state)} options={options} />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Done')
+  expect(container.querySelectorAll('.dots i.done')).toHaveLength(5)
+  expect(container.textContent).not.toMatch(/\d/)
+})
+
+test('preferences persist per browser and read-aloud uses the Web Speech API when present', () => {
+  const speak = vi.fn()
+  vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
+  vi.stubGlobal('SpeechSynthesisUtterance', class { rate = 1; constructor(public text: string) {} })
+  render(<HomeView controls={controls(initialTrackerState)} options={options} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Bigger text' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }))
+  expect(localStorage.getItem('sh-tracker-big-text')).toBe('true')
+  expect(localStorage.getItem('sh-tracker-read-aloud')).toBe('true')
+  expect(speak).toHaveBeenCalled()
+  expect((speak.mock.calls[0]![0] as { text: string }).text).toBe('Sit')
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})

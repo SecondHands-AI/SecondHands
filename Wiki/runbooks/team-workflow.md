@@ -16,7 +16,7 @@ SecondHands/
 │   ├── perception/   (proposed)  pose backends behind one interface: executorch_xnnpack, executorch_qnn (socket client), mediapipe
 │   ├── analysis/     (proposed)  joint angles, rep state machines, test scorers, protocol loader
 │   ├── protocols/    (proposed)  clinician-authored JSON protocol files, one per test
-│   ├── storage/      (proposed)  SQLite sessions, baselines, reports
+│   ├── storage/                  SQLite sessions, rep events, baselines (db.py)
 │   ├── api/                      FastAPI loopback service and WebSocket session (pose, rep_event, session_summary)
 │   ├── recognition/              MediaPipe face and hand recognition (assistive control, retained)
 │   ├── decisions/                trigger engine for assistive control (retained; its hysteresis pattern is reused by analysis)
@@ -83,12 +83,12 @@ C:\sh\runs\<initials>\      each person's results, logs, and reports; nothing pe
 
 **The camera is exclusive.** Only one process can hold the camera, and only one pipeline should drive it at a time. Before starting anything that opens the camera, post "laptop camera: <who>, <what>, until <time>" in the team chat and clear it when done. Exports, unit tests, conversions, and documentation can run concurrently in other sessions because they do not touch the camera.
 
-**Ports.** Two things already claim port 8765: the SecondHands API in `src/secondhands/api` and Jacqueline's [depth bridge viewer](../setup/ms-09-femto-bolt-bridge.md#how-to-use-the-installed-setup). Do not run both at once until the API port is configurable (see [SH-T-059](../plan.md#dependencies-and-order)). Proposed plan:
+**Ports.** Two things claim port 8765 by default: the SecondHands API in `src/secondhands/api` and Jacqueline's [depth bridge viewer](../setup/ms-09-femto-bolt-bridge.md#how-to-use-the-installed-setup). Since 2026-10-18 the API port is configurable ([SH-T-059](../plan.md#dependencies-and-order)): set `SECONDHANDS_API_PORT` for both `just dev-api` and `just dev-ui`, and the Vite proxy follows it. The table:
 
 | Port | Service | Notes |
 | --- | --- | --- |
-| 8765 | SecondHands API (FastAPI, WebSocket) | current code; loopback only |
-| 5173 | Vite dev server (React UI) | proxies `/api` to 8765 |
+| 8765 | SecondHands API (FastAPI, WebSocket) | default; `SECONDHANDS_API_PORT` overrides it; loopback only |
+| 5173 | Vite dev server (React UI) | proxies `/api` to `SECONDHANDS_API_PORT` or 8765 |
 | 8770 | Femto Bolt depth bridge viewer | proposed move from 8765 when it is next touched |
 | 8780 | QNN runner socket (Tier 2) | proposed; native ARM64 process |
 
@@ -123,4 +123,4 @@ Licences to keep in mind: Ultralytics weights and code are AGPL-3.0; RTMPose and
 
 ## Questions
 
-None open here. The port change is [SH-T-059](../plan.md#dependencies-and-order); laptop paths are confirmed by the steward when the environments are built ([SH-T-051](../plan.md#dependencies-and-order)).
+None open here. Laptop paths are confirmed by the steward when the environments are built ([SH-T-051](../plan.md#dependencies-and-order)).

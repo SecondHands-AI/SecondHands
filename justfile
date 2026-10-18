@@ -71,18 +71,20 @@ recognize-pose-camera *args:
 replay-keypoints path *args:
     uv run --locked --extra vision --extra pose python -m secondhands.analysis replay {{quote(path)}} {{args}}
 
-# Install the local dashboard API and recognition dependencies.
+# Install the local dashboard API, tracker, and recognition dependencies.
 setup-dashboard:
-    uv sync --locked --extra pytorch --extra vision --extra dashboard
+    uv sync --locked --extra pytorch --extra vision --extra dashboard --extra pose
     bun install --cwd ui --frozen-lockfile
 
-# Run the local camera API; use dev-ui in a second terminal.
+# Run the local camera API with the tracker; use dev-ui in a second terminal.
+# SECONDHANDS_API_PORT (default 8765), SECONDHANDS_POSE_MODEL (the .pte path), and
+# SECONDHANDS_DB_PATH (default data/secondhands.sqlite) are read from the environment.
 dev-api:
-    uv run --locked --extra vision --extra dashboard python -m secondhands.api
+    uv run --locked --extra vision --extra dashboard --extra pose python -m secondhands.api
 
 # Check Python behavior and the React dashboard, transport, types, and build.
 test-dashboard:
-    uv run --locked --extra vision --extra dashboard pytest -q
+    uv run --locked --extra vision --extra dashboard --extra pose pytest -q
     bun run --cwd ui test
     bun run --cwd ui build
 
