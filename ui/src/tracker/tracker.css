@@ -231,3 +231,13 @@
 .tracker .overlay.compact .tag .pill { font-size: 15px; padding: 7px 14px; }
 .tracker .home-cam .demo-figure.inset { position: absolute; right: 10px; bottom: 10px; width: 30%; max-width: 170px; background: color-mix(in srgb, var(--card, #fffdf8) 88%, transparent); border-radius: 14px; padding: 4px; }
 .tracker .home-cam .demo-figure.inset.pair { width: 46%; max-width: 280px; }
+
+/* Static build: replay or the person's own camera (ui/src/camera). */
+.tracker .source-switch { margin: 0 0 12px; flex-wrap: wrap; }
+.tracker .camera-panel { display: grid; gap: 10px; margin-bottom: 16px; }
+.tracker .camera-panel .flag { margin: 0; }
+.tracker .camera-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.tracker .camera-panel label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.tracker .camera-panel input { max-width: 160px; }
+.tracker .camera-result { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.tracker .camera-result p { margin: 0; overflow-wrap: anywhere; }

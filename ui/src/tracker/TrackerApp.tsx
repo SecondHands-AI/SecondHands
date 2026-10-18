@@ -7,8 +7,12 @@ import './tracker.css'
 import BrandLogo from '../shared/BrandLogo'
 import HardwareGauge from '../shared/HardwareGauge'
 import { REPLAY } from '../replay'
+import { cameraSocketFactory } from '../camera/cameraSocket'
+import CameraPanel from '../camera/CameraPanel'
 
 type Mode = 'home' | 'clinic'
+/** Static build only: play recorded sessions, or run the person's own camera in the browser. */
+type Source = 'replay' | 'camera'
 
 function initialMode(): Mode {
   if (location.hash === '#clinic') return 'clinic'
@@ -21,7 +25,7 @@ export default function TrackerApp() {
   const [mode, setMode] = useState<Mode>(initialMode)
   const [options, setOptions] = useState<StartOptions>({ protocol: '5xsts', participant_label: 'P-A', camera_index: 0, preview: false })
   const [protocols, setProtocols] = useState<ProtocolInfo[]>([])
-  const controls = useTrackerSession()
+  const [source, setSource] = useState<Source>('replay')
   useEffect(() => {
     try { localStorage.setItem('sh-tracker-mode', mode) } catch { /* optional */ }
   }, [mode])
@@ -43,11 +47,32 @@ export default function TrackerApp() {
         {!REPLAY && <a className="muted" href="/ops">Data and logs</a>}
         {!REPLAY && <a className="muted" href="/">Recognition dashboard</a>}
       </header>
-      {REPLAY && <p className="flag ok" role="note">Replay: the real app and analysis engine, playing sessions recorded from simulated movement. The live version runs on the Snapdragon laptop with the camera and the NPU.</p>}
-      {mode === 'home'
-        ? <HomeView controls={controls} options={options} />
-        : <ClinicView controls={controls} options={options} setOptions={setOptions} protocols={protocols} />}
+      {REPLAY && <div className="seg source-switch" role="group" aria-label="Source">
+        <button type="button" aria-pressed={source === 'replay'} onClick={() => setSource('replay')}>Replay</button>
+        <button type="button" aria-pressed={source === 'camera'} onClick={() => setSource('camera')}>Use my camera (beta)</button>
+      </div>}
+      {REPLAY && source === 'replay' && <p className="flag ok" role="note">Replay: the real app and analysis engine, playing sessions recorded from simulated movement. The live version runs on the Snapdragon laptop with the camera and the NPU.</p>}
+      {/* Keyed by source: switching closes one stand-in socket and opens the other. */}
+      <Screens key={source} mode={mode} source={source} options={options} setOptions={setOptions} protocols={protocols} />
     </div>
     {!REPLAY && <HardwareGauge />}
   </div>
+}
+
+interface ScreensProps {
+  mode: Mode; source: Source; options: StartOptions
+  setOptions: React.Dispatch<React.SetStateAction<StartOptions>>; protocols: ProtocolInfo[]
+}
+
+function Screens({ mode, source, options, setOptions, protocols }: ScreensProps) {
+  const controls = useTrackerSession(source === 'camera' ? cameraSocketFactory : undefined)
+  const camera = source === 'camera'
+  const running = ['running', 'connecting', 'stopping'].includes(controls.state.connection)
+  return <>
+    {camera && <CameraPanel label={options.participant_label} running={running}
+      setLabel={label => setOptions(current => ({ ...current, participant_label: label }))} />}
+    {mode === 'home'
+      ? <HomeView controls={controls} options={options} cameraMode={camera} />
+      : <ClinicView controls={controls} options={options} setOptions={setOptions} protocols={protocols} />}
+  </>
 }

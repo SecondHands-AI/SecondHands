@@ -32,6 +32,11 @@ smoke-rtmpose-onnx-executorch:
 setup-ui:
     bun install --cwd ui --frozen-lockfile
 
+# Rebuild docs/app/, the static Pages replay and camera-mode build of the tracker UI.
+[unix]
+pages-app:
+    bash scripts/build_pages_app.sh
+
 # Start the UI development server; stop it with Ctrl+C.
 dev-ui:
     bun run --cwd ui dev
