@@ -24,110 +24,123 @@
   .frame.on > section { animation: fadein .35s ease; }
   @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
+  .frame div { min-width: 0; }
+  .frame div:not([style*="display"]) { display: flex; flex-direction: column; }
+  .frame div[style*="display:flex"] { flex-direction: row; }
+  .frame.on > section { animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .frame.on > section { animation: none; } }
 </style>
 </head>
 <body>
 <div id="canvas">
-<div class="frame"><section id="biology" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">01 · The biology</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Less food in: the body draws on fat and muscle</h2>
-<div style="display:block">
-<svg role="img" aria-label="When food intake falls, fat tissue releases fatty acids and glycerol and muscle releases amino acids. The liver turns glycerol and amino acids into glucose and fatty acids into ketones." viewBox="0 0 1664 500" width="1664" height="500" style="display:block;font-family:'IBM Plex Sans', Arial, sans-serif">
-<defs>
-<marker id="bio-ah-fat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#c98a1e"/></marker>
-<marker id="bio-ah-muscle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b2473f"/></marker>
-<marker id="bio-ah-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1f5fa8"/></marker>
-</defs>
-<!-- Fat tissue -->
-<rect x="2" y="10" width="420" height="210" rx="10" fill="#fdf6e7" stroke="#e7c47a" stroke-width="2"/>
-<g stroke="#d9a441" stroke-width="2" fill="#f6d488">
-<circle cx="56" cy="78" r="30"/><circle cx="110" cy="70" r="26"/><circle cx="82" cy="126" r="30"/><circle cx="40" cy="146" r="22"/><circle cx="128" cy="124" r="22"/><circle cx="64" cy="186" r="20"/><circle cx="110" cy="174" r="24"/>
-</g>
-<g fill="#c98a1e"><circle cx="64" cy="70" r="4"/><circle cx="116" cy="64" r="4"/><circle cx="90" cy="118" r="4"/><circle cx="44" cy="140" r="3"/><circle cx="132" cy="118" r="3"/><circle cx="68" cy="180" r="3"/><circle cx="116" cy="168" r="3"/></g>
-<text x="172" y="88" font-size="34" font-weight="600" fill="#0c2340">Fat tissue</text>
-<text x="172" y="128" font-size="24" fill="#3a4a62">~75% of weight lost</text>
-<text x="172" y="162" font-size="24" fill="#5f6f86">stored triglyceride</text>
-<!-- Muscle -->
-<rect x="2" y="280" width="420" height="210" rx="10" fill="#fbeeed" stroke="#e2a7a1" stroke-width="2"/>
-<g stroke="#9c3a33" stroke-width="2" fill="#d77a70">
-<rect x="24" y="318" width="128" height="26" rx="13"/><rect x="24" y="350" width="128" height="26" rx="13"/><rect x="24" y="382" width="128" height="26" rx="13"/><rect x="24" y="414" width="128" height="26" rx="13"/><rect x="24" y="446" width="128" height="26" rx="13"/>
-</g>
-<g stroke="#f4c2bc" stroke-width="2"><path d="M50 322V340M74 322V340M98 322V340M122 322V340M50 354V372M74 354V372M98 354V372M122 354V372M50 386V404M74 386V404M98 386V404M122 386V404M50 418V436M74 418V436M98 418V436M122 418V436M50 450V468M74 450V468M98 450V468M122 450V468"/></g>
-<text x="172" y="340" font-size="34" font-weight="600" fill="#0c2340">Muscle</text>
-<text x="172" y="380" font-size="24" fill="#3a4a62">~25% lean tissue</text>
-<text x="172" y="414" font-size="24" fill="#5f6f86">includes muscle,</text>
-<text x="172" y="444" font-size="24" fill="#5f6f86">water, other tissue</text>
-<!-- Flows into the liver -->
-<path d="M424 80C540 80 600 150 668 196" fill="none" stroke="#c98a1e" stroke-width="12" stroke-linecap="round" marker-end="url(#bio-ah-fat)"/>
-<text x="470" y="64" font-size="24" font-weight="500" fill="#a06b12">fatty acids</text>
-<path d="M424 176C530 190 590 230 660 246" fill="none" stroke="#c98a1e" stroke-width="4" stroke-linecap="round" marker-end="url(#bio-ah-fat)"/>
-<text x="470" y="222" font-size="24" font-weight="500" fill="#a06b12">glycerol</text>
-<path d="M424 386C540 386 600 340 680 300" fill="none" stroke="#b2473f" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-muscle)"/>
-<text x="470" y="420" font-size="24" font-weight="500" fill="#9c3a33">amino acids</text>
-<!-- Liver -->
-<path d="M690 182C740 128 900 118 1004 140C1040 148 1036 196 1004 228C944 292 846 344 762 336C708 330 676 296 676 254C676 224 680 196 690 182Z" fill="#9b4a3c" stroke="#6e2f25" stroke-width="3"/>
-<path d="M902 134C890 190 880 250 860 330" fill="none" stroke="#6e2f25" stroke-width="2" opacity=".6"/>
-<g fill="none" stroke="#fbfcfe" stroke-width="5" stroke-linecap="round">
-<path d="M808 210A42 42 0 0 1 880 196"/><path d="M890 252A42 42 0 0 1 818 266"/>
-</g>
-<path d="M872 182L886 198L866 206Z" fill="#fbfcfe"/><path d="M826 280L812 264L832 256Z" fill="#fbfcfe"/>
-<text x="840" y="392" font-size="34" font-weight="600" fill="#0c2340" text-anchor="middle">Liver</text>
-<text x="840" y="428" font-size="24" fill="#5f6f86" text-anchor="middle">processes the released fuel</text>
-<!-- Flows out of the liver -->
-<path d="M1006 170C1090 130 1160 112 1234 112" fill="none" stroke="#1f5fa8" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-navy)"/>
-<path d="M990 250C1080 320 1160 384 1234 384" fill="none" stroke="#1f5fa8" stroke-width="8" stroke-linecap="round" marker-end="url(#bio-ah-navy)"/>
-<!-- Glucose -->
-<rect x="1244" y="10" width="420" height="210" rx="10" fill="#eef3f9" stroke="#1f5fa8" stroke-width="2"/>
-<g fill="none" stroke="#1f5fa8" stroke-width="4" stroke-linejoin="round"><path d="M1310 64L1352 88V136L1310 160L1268 136V88Z"/></g>
-<circle cx="1310" cy="64" r="11" fill="#eef3f9" stroke="#b2473f" stroke-width="3"/><text x="1310" y="70" font-size="16" font-weight="600" fill="#b2473f" text-anchor="middle">O</text>
-<text x="1386" y="88" font-size="34" font-weight="600" fill="#0c2340">Glucose</text>
-<text x="1386" y="128" font-size="24" fill="#3a4a62">from glycerol and</text>
-<text x="1386" y="158" font-size="24" fill="#3a4a62">amino acids</text>
-<text x="1386" y="192" font-size="22" fill="#5f6f86">not from fatty acids</text>
-<!-- Ketones and energy -->
-<rect x="1244" y="280" width="420" height="210" rx="10" fill="#eef3f9" stroke="#1f5fa8" stroke-width="2"/>
-<path d="M1322 318L1282 392H1312L1298 452L1346 370H1314Z" fill="#1f5fa8"/>
-<text x="1386" y="340" font-size="34" font-weight="600" fill="#0c2340">Ketones</text>
-<text x="1386" y="380" font-size="24" fill="#3a4a62">from fatty acids</text>
-<text x="1386" y="414" font-size="24" fill="#5f6f86">fat is also burned</text>
-<text x="1386" y="444" font-size="24" fill="#5f6f86">directly for energy</text>
-</svg>
+<div class="frame"><section id="cover" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:grid;grid-template-columns:1fr 560px;gap:80px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:32px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">ExecuTorch Hackathon · Compute Track</p>
+<h1 style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">MotionVitals AI</h1>
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="font-size:40px;font-weight:500;line-height:1.25">Measuring what matters beyond weight loss</p>
+<p style="font-size:30px;line-height:1.4;color:#3a4a62">The physical-function platform for the GLP-1 era</p>
 </div>
-<p style="font-size:34px;font-weight:500;line-height:1.3;color:#1f5fa8">Losing muscle can affect strength and function, so measure function.</p>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Weight-loss split: Look et al. 2025, SURMOUNT-1 DXA substudy (tirzepatide, 72 weeks). GLP-1 drugs reduce appetite; the body then draws on its own stores. Fatty acids cannot be made into glucose in humans; glycerol and most amino acids can.</p>
+<div style="display:flex;gap:16px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#1f5fa8;border:2px solid #1f5fa8;border-radius:4px;padding:8px 16px">Built on SecondHands AI</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#1f5fa8;border:2px solid #1f5fa8;border-radius:4px;padding:8px 16px">On-device computer vision</p>
+</div>
+</div>
+<svg aria-label="Keypoint skeleton rising from a chair, shown seated and standing" viewBox="0 0 560 640" width="560" height="640" style="width:560px;height:640px">
+<g fill="none" stroke="#c9d5e5" stroke-width="3" stroke-linecap="round"><path d="M20 610H540"/><path d="M90 420H260M96 420V610M254 420V610M96 420V220"/></g>
+<g fill="none" stroke="#9fb3cc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"><circle cx="196" cy="160" r="30"/><path d="M196 190V214M190 220L176 400L318 408L318 604M190 236L246 284L196 268"/></g>
+<g fill="none" stroke="#0c2340" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="410" cy="78" r="32"/><path d="M410 110V140M410 140L410 340L414 470L410 604M410 156L448 214L398 200"/></g>
+<g fill="#1f5fa8"><circle cx="410" cy="140" r="9"/><circle cx="410" cy="340" r="9"/><circle cx="414" cy="470" r="9"/><circle cx="410" cy="604" r="9"/><circle cx="448" cy="214" r="9"/><circle cx="398" cy="200" r="9"/></g>
+<g fill="#9fb3cc"><circle cx="190" cy="220" r="7"/><circle cx="176" cy="400" r="7"/><circle cx="318" cy="408" r="7"/><circle cx="318" cy="604" r="7"/></g>
+</svg>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">A working research prototype · not a medical device · not yet clinically validated</p>
 </section>
 </div>
-<div class="frame"><section id="scale" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">02 · The scale</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">A large treatment wave, and a measurement gap</h2>
-<div style="display:flex;gap:48px">
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:14px">
-<p style="font-size:96px;font-weight:300;line-height:1;letter-spacing:-2px">$66B</p>
-<p style="font-size:30px;font-weight:600">Obesity-medicine sales, 2025</p>
-<p style="font-size:24px;line-height:1.45;color:#3a4a62">Worldwide, at list prices (IQVIA). The treatment market, not our software market.</p>
-</div>
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:14px">
-<p style="font-size:96px;font-weight:300;line-height:1;letter-spacing:-2px">11%</p>
-<p style="font-size:30px;font-weight:600">US adults on a GLP-1</p>
-<p style="font-size:24px;line-height:1.45;color:#3a4a62">Currently taking one for weight loss (Gallup, 2026), up from 3% in 2024.</p>
-</div>
-<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:26px;display:flex;flex-direction:column;gap:14px">
-<p style="font-size:96px;font-weight:300;line-height:1;letter-spacing:-2px;color:#1f5fa8">2026</p>
-<p style="font-size:30px;font-weight:600">ADA obesity standards</p>
-<p style="font-size:24px;line-height:1.45;color:#3a4a62">Clinicians should <b>consider</b> regular assessment of muscle strength and function, such as chair-to-stand and walking tests.</p>
-</div>
-</div>
+<div class="frame"><section id="problem" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">The problem</p>
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">GLP-1 success needs better functional outcomes</h2>
+<div style="display:flex;gap:64px;flex:1">
+<div style="flex:1;display:flex;flex-direction:column;gap:36px">
+<p style="font-size:30px;line-height:1.5;color:#3a4a62">GLP-1–based therapies are transforming obesity treatment, with large, measurable changes in weight and metabolic health. One question is still unanswered:</p>
 <div style="border-left:4px solid #1f5fa8;padding:8px 0 8px 32px">
-<p style="font-size:30px;line-height:1.45;color:#0c2340">Drug makers are testing therapies that preserve lean tissue, for example Regeneron’s Phase 2 COURAGE (company-reported). Those trials need practical, repeatable function data.</p>
+<p style="font-size:40px;font-weight:500;line-height:1.3">Are patients keeping or improving their physical function as their bodies change?</p>
 </div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Sources: IQVIA, March 2026 · Gallup, 2026 · ADA Standards of Care in Overweight and Obesity, 2026 · Regeneron, 1 Oct 2026. No partnership implied.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;border-top:2px solid #0c2340">
+<div style="padding:24px 0;border-bottom:2px solid #c9d5e5;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600">Weight and biomarkers</h3><p style="font-size:26px;line-height:1.4;color:#5f6f86">Important but incomplete: they don’t show whether a person can rise, walk or balance.</p></div>
+<div style="padding:24px 0;border-bottom:2px solid #c9d5e5;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600">Clinic-based assessments</h3><p style="font-size:26px;line-height:1.4;color:#5f6f86">Objective but demanding: trained assessors, manual timing, in-person visits.</p></div>
+<div style="padding:24px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:32px;font-weight:600;color:#1f5fa8">The missing layer</h3><p style="font-size:26px;line-height:1.4;color:#3a4a62">A scalable, clinically meaningful way to measure physical performance repeatedly, wherever patients are.</p></div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Next: what weight loss does to the body, and why body composition and function are different outcomes.</p>
+</section>
+</div>
+<div class="frame"><section id="biology" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">01 · The biology</p>
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Weight loss changes more than fat</h2>
+<div style="display:flex;gap:12px;align-items:flex-start">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Outline of a person with obesity" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="18" r="11"/><path d="M38 40C30 52 28 70 34 84H86C92 70 90 52 82 40Z"/><path d="M44 84V104M76 84V104"/></g></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Person with obesity</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Injection pen" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M30 86L74 42L88 56L44 100Z"/><path d="M74 42L82 34M80 28L94 42M88 56L96 48"/><path d="M30 86L18 98M50 72L58 80M60 62L68 70"/></g></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Weight-loss drug</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Stomach with a downward arrow" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M46 14V34C46 44 30 46 30 64C30 84 48 96 66 92C84 88 92 72 86 58C82 48 70 50 64 40V14"/></g><path d="M100 30V70M92 62L100 72L108 62" fill="none" stroke="#1f5fa8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Less appetite</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Plate with a small portion" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="62" cy="56" r="36"/><circle cx="62" cy="56" r="24" stroke="#c9d5e5"/><path d="M14 22V48M8 22V36C8 42 20 42 20 36V22M14 48V92"/></g><circle cx="62" cy="56" r="9" fill="#1f5fa8"/></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Less food eaten</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Balance tipping toward energy burned" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M60 16V96M40 100H80M22 40L98 60"/><path d="M22 40L10 64H34Z"/><path d="M98 60L86 84H110Z"/></g><circle cx="98" cy="74" r="6" fill="#1f5fa8"/></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Eat less than they burn</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Body weight scale with a downward arrow" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="30" width="72" height="70" rx="10"/><path d="M34 50A18 18 0 0 1 70 50"/><path d="M52 50L60 40"/></g><path d="M104 26V70M96 62L104 72L112 62" fill="none" stroke="#1f5fa8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Weight loss</p></div>
+<svg aria-hidden="true" width="28" height="110" viewBox="0 0 28 110" style="flex:none"><path d="M2 55H24M17 49L24 55L17 61" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px">
+<svg aria-label="Fat and lean tissue share of weight lost" viewBox="0 0 120 110" width="120" height="110" style="width:120px;height:110px"><rect x="10" y="40" width="75" height="30" fill="#0c2340"/><rect x="85" y="40" width="25" height="30" fill="#dbe7f5" stroke="#0c2340" stroke-width="2"/></svg>
+<p style="font-size:24px;line-height:1.3;text-align:center">Fat and some lean tissue</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;height:96px;border:2px solid #0c2340;border-radius:6px;overflow:hidden">
+<div style="flex:75;background:#0c2340;display:flex;align-items:center;padding:0 32px"><p style="font-size:34px;font-weight:500;color:#fbfcfe">Fat mass · ~75% of weight lost</p></div>
+<div style="flex:25;background:#dbe7f5;border-left:2px solid #fbfcfe;display:flex;align-items:center;padding:0 24px"><p style="font-size:30px;font-weight:500;color:#0c2340">Lean tissue · ~25%</p></div>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:20px">
+<div style="flex:1;border-top:2px solid #0c2340;padding:16px 4px 0"><h3 style="font-size:32px;font-weight:600">Lean mass / muscle loss</h3></div>
+<p style="font-size:56px;font-weight:300;color:#1f5fa8">≠</p>
+<div style="flex:1;border-top:2px solid #0c2340;padding:16px 4px 0"><h3 style="font-size:32px;font-weight:600">Strength loss</h3></div>
+<p style="font-size:56px;font-weight:300;color:#1f5fa8">≠</p>
+<div style="flex:1;border-top:4px solid #1f5fa8;padding:14px 4px 0"><h3 style="font-size:32px;font-weight:600;color:#1f5fa8">Function loss</h3></div>
+</div>
+<p style="font-size:28px;line-height:1.4;color:#3a4a62">Losing lean tissue does not automatically mean losing strength or function. <b style="color:#0c2340">That is why function has to be measured.</b></p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Source: Look et al. 2025, SURMOUNT-1 body-composition substudy (tirzepatide, 72 weeks). Lean tissue includes muscle, water and other tissue.</p>
+</section>
+</div>
+<div class="frame"><section id="scale" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">02 · The opportunity</p>
+<h2 style="font-size:64px;font-weight:500;line-height:1.15;letter-spacing:-1px">As more people take these drugs, doctors and drug makers need to measure function, not just weight</h2>
+<div style="display:flex;gap:48px">
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">$66B</p><p style="font-size:30px;font-weight:500">obesity-medicine sales, 2025</p></div>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:28px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">11%</p><p style="font-size:30px;font-weight:500">of US adults on a GLP-1 for weight loss</p></div>
+<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:26px;display:flex;flex-direction:column;gap:12px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px;color:#1f5fa8">2026</p><p style="font-size:30px;font-weight:500">ADA standards: consider assessing strength and function</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Sources: IQVIA, March 2026 (global, list prices; the medicine market, not our software market) · Gallup, 2026 · ADA Standards of Care in Overweight and Obesity, 2026.</p>
 </section>
 </div>
 <div class="frame"><section id="assessments" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
 <p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">03 · The clinical assessments</p>
 <div style="display:flex;align-items:center;justify-content:space-between">
 <h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">One platform, standard tests</h2>
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#1f5fa8;border:2px solid #1f5fa8;border-radius:4px;padding:6px 16px">Working prototype</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#1f5fa8;border:2px solid #1f5fa8;border-radius:4px;padding:6px 16px">Working prototype · 8 tests</p>
 </div>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:20px">
 <div style="border:2px solid #c9d5e5;border-radius:8px;padding:18px 22px;display:flex;flex-direction:column;gap:6px">
@@ -163,34 +176,43 @@
 <p style="font-size:28px;font-weight:600">2-min step</p><p style="font-size:24px;color:#5f6f86">Knee lifts to a target</p>
 </div>
 </div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Protocols set by our clinical lead. Next: SPPB (side-by-side, semi-tandem and tandem balance, gait speed, five chair stands). Not yet clinically validated.</p>
+<div style="display:flex;align-items:center;gap:16px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#5f6f86">Next</p>
+<p style="font-size:26px;color:#0c2340;border:2px dashed #9fb3cc;border-radius:4px;padding:6px 16px">SPPB composite score</p>
+<p style="font-size:26px;color:#0c2340;border:2px dashed #9fb3cc;border-radius:4px;padding:6px 16px">Tandem balance stances</p>
+<p style="font-size:26px;color:#0c2340;border:2px dashed #9fb3cc;border-radius:4px;padding:6px 16px">Change over time</p>
+<p style="font-size:26px;color:#0c2340;border:2px dashed #9fb3cc;border-radius:4px;padding:6px 16px">Phone and tablet</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Prototype today. Expanding into a broader functional assessment platform. Protocols set by our clinical lead; not yet clinically validated.</p>
 </section>
 </div>
-<div class="frame"><section id="platform" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div class="frame"><section id="platform" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
 <p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">04 · The platform</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">From camera frames to a clinical record, on the device</h2>
-<div style="display:flex;align-items:center;gap:12px">
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">01</p><p style="font-size:30px;font-weight:600">Camera</p><p style="font-size:24px;color:#5f6f86">Frames stay in memory</p></div>
-<svg aria-hidden="true" width="36" height="20" viewBox="0 0 36 20" style="flex:none"><path d="M0 10H34M26 4L34 10L26 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">02</p><p style="font-size:30px;font-weight:600">Find the person</p><p style="font-size:24px;color:#5f6f86">Locks on one subject</p></div>
-<svg aria-hidden="true" width="36" height="20" viewBox="0 0 36 20" style="flex:none"><path d="M0 10H34M26 4L34 10L26 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">03 · NPU · 1.6 ms</p><p style="font-size:30px;font-weight:600">Pose model</p><p style="font-size:24px;color:#3a4a62">RTMPose-s: 17 joints</p></div>
-<svg aria-hidden="true" width="36" height="20" viewBox="0 0 36 20" style="flex:none"><path d="M0 10H34M26 4L34 10L26 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">04</p><p style="font-size:30px;font-weight:600">Body signals</p><p style="font-size:24px;color:#5f6f86">Leg drop, joint angles</p></div>
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">From movement to a clinical record, on the device</h2>
+<div style="display:flex;align-items:center;gap:16px">
+<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg aria-label="Camera" viewBox="0 0 96 80" width="96" height="80" style="width:96px;height:80px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="20" width="80" height="52" rx="8"/><path d="M32 20L38 10H58L64 20"/><circle cx="48" cy="46" r="15"/></g></svg>
+<p style="font-size:30px;font-weight:600;text-align:center">Camera</p></div>
+<svg aria-hidden="true" width="40" height="24" viewBox="0 0 40 24" style="flex:none"><path d="M2 12H36M29 6L36 12L29 18" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg aria-label="Body landmarks" viewBox="0 0 96 80" width="96" height="80" style="width:96px;height:80px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M48 14V40M36 20H60M36 20L32 36M60 20L64 36M42 40H54M42 40L40 72M54 40L56 72"/></g><g fill="#1f5fa8"><circle cx="48" cy="8" r="4"/><circle cx="36" cy="20" r="4"/><circle cx="60" cy="20" r="4"/><circle cx="32" cy="36" r="4"/><circle cx="64" cy="36" r="4"/><circle cx="42" cy="40" r="4"/><circle cx="54" cy="40" r="4"/><circle cx="40" cy="72" r="4"/><circle cx="56" cy="72" r="4"/></g></svg>
+<p style="font-size:30px;font-weight:600;text-align:center">AI tracks body landmarks</p></div>
+<svg aria-hidden="true" width="40" height="24" viewBox="0 0 40 24" style="flex:none"><path d="M2 12H36M29 6L36 12L29 18" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg aria-label="Measurement ruler and timer" viewBox="0 0 96 80" width="96" height="80" style="width:96px;height:80px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="34" cy="44" r="22"/><path d="M34 44V30M28 14H40M34 14V22"/><path d="M66 70V22M66 22H86M66 34H80M66 46H86M66 58H80"/></g></svg>
+<p style="font-size:30px;font-weight:600;text-align:center">Rules make measurements</p></div>
+<svg aria-hidden="true" width="40" height="24" viewBox="0 0 40 24" style="flex:none"><path d="M2 12H36M29 6L36 12L29 18" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="flex:1;border:2px solid #0c2340;border-radius:8px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg aria-label="Clinical record document" viewBox="0 0 96 80" width="96" height="80" style="width:96px;height:80px"><g fill="none" stroke="#0c2340" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 6H60L74 20V74H26Z"/><path d="M60 6V20H74M36 36H64M36 48H64M36 60H52"/></g></svg>
+<p style="font-size:30px;font-weight:600;text-align:center">Structured clinical record</p></div>
 </div>
-<div style="display:flex;align-items:center;gap:12px">
-<div style="flex:1;border:2px solid #c9d5e5;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">05</p><p style="font-size:30px;font-weight:600">Calibrate</p><p style="font-size:24px;color:#5f6f86">To this person’s seated and standing</p></div>
-<svg aria-hidden="true" width="36" height="20" viewBox="0 0 36 20" style="flex:none"><path d="M0 10H34M26 4L34 10L26 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">06 · NPU · 0.5 ms</p><p style="font-size:30px;font-weight:600">Rules count, model cross-checks</p><p style="font-size:24px;color:#3a4a62">Rules are the source of truth</p></div>
-<svg aria-hidden="true" width="36" height="20" viewBox="0 0 36 20" style="flex:none"><path d="M0 10H34M26 4L34 10L26 16" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div style="flex:1;border:2px solid #0c2340;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">07</p><p style="font-size:30px;font-weight:600">Clinical record</p><p style="font-size:24px;color:#5f6f86">Result and quality flags, no video</p></div>
+<div style="display:flex;border-top:2px solid #c9d5e5">
+<div style="flex:1;padding:24px 20px 0 0;display:flex;gap:16px;align-items:flex-start"><svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40" style="flex:none;width:40px;height:40px"><g fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="18" width="24" height="18" rx="3"/><path d="M13 18V12A7 7 0 0 1 27 12V18"/></g></svg><div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:30px;font-weight:600">Private</h3><p style="font-size:24px;color:#5f6f86">Video processed locally</p></div></div>
+<div style="flex:1;padding:24px 20px 0;border-left:2px solid #c9d5e5;display:flex;gap:16px;align-items:flex-start"><svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40" style="flex:none;width:40px;height:40px"><g fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="22" r="14"/><path d="M20 22L28 14M16 4H24"/></g></svg><div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:30px;font-weight:600">Fast</h3><p style="font-size:24px;color:#5f6f86">On-device inference</p></div></div>
+<div style="flex:1;padding:24px 20px 0;border-left:2px solid #c9d5e5;display:flex;gap:16px;align-items:flex-start"><svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40" style="flex:none;width:40px;height:40px"><g fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="9" height="14"/><rect x="16" y="14" width="9" height="22"/><rect x="28" y="6" width="9" height="30"/></g></svg><div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:30px;font-weight:600">Scalable</h3><p style="font-size:24px;color:#5f6f86">Same protocol, any site</p></div></div>
+<div style="flex:1;padding:24px 0 0 20px;border-left:2px solid #c9d5e5;display:flex;gap:16px;align-items:flex-start"><svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40" style="flex:none;width:40px;height:40px"><g fill="none" stroke="#1f5fa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 14A13 13 0 1 0 33 26"/><path d="M33 6V14H25"/></g></svg><div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:30px;font-weight:600">Repeatable</h3><p style="font-size:24px;color:#5f6f86">Standardized logic</p></div></div>
 </div>
-<div style="display:flex;gap:0;border-top:2px solid #c9d5e5">
-<div style="flex:1;padding:22px 24px 0 0;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:30px;font-weight:600">Private</h3><p style="font-size:24px;line-height:1.4;color:#5f6f86">Video is processed on the device and never stored.</p></div>
-<div style="flex:1;padding:22px 24px 0;border-left:2px solid #c9d5e5;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:30px;font-weight:600">Immediate</h3><p style="font-size:24px;line-height:1.4;color:#5f6f86">Counting and feedback live, no network round trip.</p></div>
-<div style="flex:1;padding:22px 0 0 24px;border-left:2px solid #c9d5e5;display:flex;flex-direction:column;gap:6px"><h3 style="font-size:30px;font-weight:600">Repeatable</h3><p style="font-size:24px;line-height:1.4;color:#5f6f86">The same software runs the same protocol anywhere.</p></div>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Only pose estimation and the phase cross-check are learned models; counting, timing and protocol checks are deterministic rules.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Only landmark tracking is AI; counting, timing and protocol checks are deterministic rules a clinician can audit.</p>
 </section>
 </div>
 <div class="frame"><section id="system" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
@@ -209,7 +231,7 @@
 <div style="position:absolute;left:815px;top:240px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Perception worker</p><p style="font-size:24px;color:#5f6f86">camera, subject lock</p></div>
 <div style="position:absolute;left:1225px;top:240px;width:395px;height:92px;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Analysis engine</p><p style="font-size:24px;color:#5f6f86">signals, counters, flags</p></div>
 <div style="position:absolute;left:1225px;top:348px;width:395px;height:92px;background:#eef3f9;border:2px solid #c9d5e5;border-radius:8px;padding:12px 18px;display:flex;flex-direction:column;gap:2px"><p style="font-size:26px;font-weight:600">Session store</p><p style="font-size:24px;color:#5f6f86">SQLite, joints only, no video</p></div>
-<div style="position:absolute;left:790px;top:500px;width:520px;height:110px;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:14px 20px;display:flex;flex-direction:column;gap:2px"><p style="font-size:28px;font-weight:600">Native NPU process</p><p style="font-size:24px;color:#3a4a62">C++ · ExecuTorch + QNN, model kept loaded</p></div>
+<div style="position:absolute;left:790px;top:500px;width:520px;height:110px;background:#eef3f9;border:2px solid #1f5fa8;border-radius:8px;padding:14px 20px;display:flex;flex-direction:column;gap:2px"><p style="font-size:28px;font-weight:600">Native NPU process</p><p style="font-size:24px;color:#3a4a62">C++ · ExecuTorch + QNN</p></div>
 <div style="position:absolute;left:1350px;top:500px;width:290px;height:110px;background:#0c2340;border-radius:8px;padding:14px 20px;display:flex;flex-direction:column;gap:2px"><p style="font-size:28px;font-weight:600;color:#fbfcfe">Hexagon NPU</p><p style="font-size:24px;color:#c9d5e5">FP16</p></div>
 <p style="position:absolute;left:1030px;top:458px;width:600px;font-size:24px;color:#5f6f86">frames in, joints out · model stays loaded</p>
 <p style="position:absolute;left:738px;top:118px;width:60px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">WS</p>
@@ -221,79 +243,50 @@
 </div>
 </section>
 </div>
-<div class="frame"><section id="technical" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div class="frame"><section id="technical" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:44px">
 <p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">05 · The technical achievement</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">22 models evaluated on Snapdragon</h2>
-<div style="display:flex;gap:48px">
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px">22</p><p style="font-size:28px;font-weight:600">Models evaluated</p><p style="font-size:24px;line-height:1.4;color:#5f6f86">Pose, face, hand, vision-language and classifier candidates, on the X Elite</p></div>
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px">16</p><p style="font-size:28px;font-weight:600">Ran on every test image</p><p style="font-size:24px;line-height:1.4;color:#5f6f86">CPU still-image runs; the others were unsupported or memory-guarded</p></div>
-<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:22px;display:flex;flex-direction:column;gap:10px"><p style="font-size:88px;font-weight:300;line-height:1;letter-spacing:-2px;color:#1f5fa8">2</p><p style="font-size:28px;font-weight:600">Run live on the Hexagon NPU</p><p style="font-size:24px;line-height:1.4;color:#5f6f86">RTMPose-s and the phase classifier, through ExecuTorch and QNN</p></div>
-</div>
-<div style="display:flex;flex-direction:column;gap:14px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:#5f6f86">Pose time per frame · lower is better</p>
-<div style="position:relative;width:1664px;height:150px">
-<p style="position:absolute;left:0px;top:14px;width:330px;font-size:26px;color:#3a4a62">CPU · YOLO11n-pose</p>
-<div style="position:absolute;left:340px;top:12px;width:1187px;height:40px;background:#9fb3cc;border-radius:2px"></div>
-<p style="position:absolute;left:1540px;top:14px;width:124px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#0c2340">89 ms</p>
-<p style="position:absolute;left:0px;top:84px;width:330px;font-size:26px;color:#3a4a62">NPU · RTMPose-s + phase</p>
-<div style="position:absolute;left:340px;top:82px;width:28px;height:40px;background:#1f5fa8;border-radius:2px"></div>
-<p style="position:absolute;left:384px;top:84px;width:200px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#1f5fa8">2.1 ms</p>
-<div style="position:absolute;left:780px;top:0px;width:2px;height:150px;border-left:2px dashed #0c2340"></div>
-<p style="position:absolute;left:796px;top:104px;width:520px;font-size:24px;color:#0c2340">33 ms frame budget at 30 fps</p>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:32px">
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Built and tested on Snapdragon</h2>
+<div style="display:flex;gap:28px;align-items:center">
+<img src="executorch-logo.png" alt="ExecuTorch logo" style="width:180px;height:48px;object-fit:contain">
+<img src="snapdragon-logo.png" alt="Snapdragon logo" style="width:180px;height:48px;object-fit:contain">
 </div>
 </div>
-<div style="display:flex;align-items:center;gap:32px;border-top:2px solid #c9d5e5;padding-top:24px">
-<img src="executorch-logo.png" alt="ExecuTorch logo" style="width:200px;height:52px;object-fit:contain">
-<img src="snapdragon-logo.png" alt="Snapdragon logo" style="width:200px;height:52px;object-fit:contain">
-<p style="font-size:24px;line-height:1.4;color:#5f6f86">Live in the running app: 30 fps, pose p50 2.05 ms including the process round trip. Limit: the phase classifier agrees with labels 29% of the time, so rules do the counting.</p>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Snapdragon X Elite X1E80100, Windows on ARM. 22 catalog entries (21 released models, 1 proposed); 160 of 220 image runs succeeded. Full report in the repository.</p>
-</section>
-</div>
-<div class="frame"><section id="demo" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">06 · The demonstration</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Watch movement become data</h2>
 <div style="display:flex;gap:40px">
-<div style="flex:1;display:flex;flex-direction:column;gap:12px">
-<img src="app-tracker.png" alt="MotionVitals tracker Home view with the live Snapdragon performance panels" style="width:812px;height:470px;object-fit:contain;background:#fbfcfe;border:2px solid #c9d5e5;border-radius:6px">
-<p style="font-size:24px;color:#3a4a62"><b>Tracker:</b> one instruction at a time; live FPS, pose ms and NPU load</p>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">22</p><p style="font-size:28px;font-weight:600">models evaluated</p></div>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px">16</p><p style="font-size:28px;font-weight:600">ran on every test image</p></div>
+<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:22px;display:flex;flex-direction:column;gap:10px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px;color:#1f5fa8">2</p><p style="font-size:28px;font-weight:600">run live on the Hexagon NPU</p></div>
+<div style="flex:1;border-top:4px solid #1f5fa8;padding-top:22px;display:flex;flex-direction:column;gap:10px"><p style="font-size:120px;font-weight:300;line-height:1;letter-spacing:-3px;color:#1f5fa8">~2 ms</p><p style="font-size:28px;font-weight:600">pose inference per frame</p></div>
 </div>
-<div style="flex:1;display:flex;flex-direction:column;gap:12px">
-<img src="app-live.png" alt="MotionVitals data dashboard during a live session: 30 fps, pose p50 2.05 ms, chip usage" style="width:812px;height:470px;object-fit:contain;background:#fbfcfe;border:2px solid #c9d5e5;border-radius:6px">
-<p style="font-size:24px;color:#3a4a62"><b>Data dashboard:</b> a live session at 30 fps, pose p50 2.05 ms</p>
+<div style="display:flex;gap:40px;border-top:2px solid #c9d5e5;padding-top:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">WHAT RUNS</p><p style="font-size:24px;line-height:1.45;color:#3a4a62">RTMPose-s and a phase classifier, exported with ExecuTorch’s Qualcomm backend, on a Snapdragon X Elite laptop.</p></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">WHAT WE LEARNED</p><p style="font-size:24px;line-height:1.45;color:#3a4a62">CPU pose took 89 ms, too slow for 30 fps. On the NPU it takes 1.6 ms, so live counting works.</p></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">STILL EARLY</p><p style="font-size:24px;line-height:1.45;color:#3a4a62">The phase classifier agrees with labels 29% of the time, so rules do the counting.</p></div>
 </div>
-</div>
-<p style="font-size:26px;color:#0c2340">Raise a hand to start <span style="color:#1f5fa8">→</span> countdown <span style="color:#1f5fa8">→</span> each stand counted live <span style="color:#1f5fa8">→</span> result with quality flags <span style="color:#1f5fa8">→</span> clinician review</p>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Unedited screenshots from the team’s Snapdragon laptop, 18 Oct 2026. One person uses the camera at a time; only joints and results are stored.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Snapdragon X Elite X1E80100, Windows on ARM. 22 catalog entries (21 released models, 1 proposed); 160 of 220 image runs succeeded. Live app: 30 fps, pose p50 2.05 ms.</p>
 </section>
 </div>
-<div class="frame"><section id="markets" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">07 · The future: customers</p>
-<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Two first customer groups</h2>
+<div class="frame"><section id="demo" data-transition="fade" style="background:#0c2340;color:#fbfcfe;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#9cc2ec">06 · The demonstration</p>
+<h2 style="font-size:96px;font-weight:300;line-height:1.08;letter-spacing:-2px;color:#fbfcfe">Now let’s see MotionVitals in action</h2>
+<p style="font-size:36px;line-height:1.4;color:#c9d5e5">From concept to working prototype, live on the Snapdragon laptop.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#9cb0c8">Recorded fallback: four live test recordings on the project site, secondhands-ai.github.io/SecondHands</p>
+</section>
+</div>
+<div class="frame"><section id="markets" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:#1f5fa8">07 · First customers</p>
+<h2 style="font-size:64px;font-weight:500;line-height:1.12;letter-spacing:-1px">Who pays, and how it scales</h2>
 <div style="display:flex;gap:48px">
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:12px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">MARKET A</p>
-<h3 style="font-size:34px;font-weight:600;line-height:1.2">Pharma, biotech and CROs</h3>
-<p style="font-size:26px;line-height:1.45;color:#3a4a62">Standardized function endpoints for obesity and muscle-preservation trials.</p>
-<p style="font-size:26px;line-height:1.45"><b>Model:</b> study licensing, setup, research data exports</p>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">WHO PAYS · 1</p><h3 style="font-size:40px;font-weight:600;line-height:1.2">Pharma, biotech and CROs</h3><p style="font-size:26px;color:#5f6f86">Licence per study</p></div>
+<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:10px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">WHO PAYS · 2</p><h3 style="font-size:40px;font-weight:600;line-height:1.2">Physician-led obesity programs</h3><p style="font-size:26px;color:#5f6f86">Fee per monitored patient</p></div>
 </div>
-<div style="flex:1;border-top:2px solid #0c2340;padding-top:24px;display:flex;flex-direction:column;gap:12px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">MARKET B</p>
-<h3 style="font-size:34px;font-weight:600;line-height:1.2">Physician-led obesity programs</h3>
-<p style="font-size:26px;line-height:1.45;color:#3a4a62">Objective function checks alongside weight and labs.</p>
-<p style="font-size:26px;line-height:1.45"><b>Model:</b> enterprise licence plus a fee per monitored patient</p>
+<div style="display:flex;align-items:center;gap:48px;background:#eef3f9;border-radius:8px;padding:36px 44px">
+<div style="display:flex;flex-direction:column;gap:6px"><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">ILLUSTRATIVE MODEL</p><p style="font-size:40px;font-weight:500">100K patients × $5 a month</p></div>
+<svg aria-hidden="true" width="64" height="24" viewBox="0 0 64 24" style="flex:none"><path d="M2 12H60M53 6L60 12L53 18" fill="none" stroke="#1f5fa8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="font-size:96px;font-weight:300;line-height:1;letter-spacing:-2px;color:#1f5fa8">$6M</p>
+<p style="font-size:30px;color:#0c2340">annual revenue</p>
 </div>
-<div style="flex:1.1;border-top:4px solid #1f5fa8;padding-top:22px;display:flex;flex-direction:column;gap:14px">
-<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#1f5fa8">ILLUSTRATIVE SCENARIO</p>
-<div style="display:flex;align-items:center;gap:14px"><p style="width:110px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">10k</p><div style="width:4px;height:26px;background:#1f5fa8"></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px">$0.6M</p></div>
-<div style="display:flex;align-items:center;gap:14px"><p style="width:110px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">100k</p><div style="width:28px;height:26px;background:#1f5fa8"></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px">$6M</p></div>
-<div style="display:flex;align-items:center;gap:14px"><p style="width:110px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">500k</p><div style="width:140px;height:26px;background:#1f5fa8"></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px">$30M</p></div>
-<div style="display:flex;align-items:center;gap:14px"><p style="width:110px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5f6f86">1M</p><div style="width:280px;height:26px;background:#0c2340"></div><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px">$60M</p></div>
-<p style="font-size:24px;line-height:1.4;color:#3a4a62">Assumption: $5 per monitored patient per month × 12 months. Annual revenue by patients monitored. Not a projection.</p>
-</div>
-</div>
-<p style="font-size:30px;color:#0c2340">Validate <span style="color:#1f5fa8">→</span> Pilot <span style="color:#1f5fa8">→</span> Contract <span style="font-size:26px;color:#5f6f86">· starting with validation partnerships and paid pilots</span></p>
-<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Proposed customers and business models; no signed contracts. Viability depends on proven measurement accuracy and willingness to pay.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#5f6f86">Assumption: $5 per monitored patient per month × 12 months. A scenario, not a projection; no signed contracts. We start with validation partnerships and paid pilots.</p>
 </section>
 </div>
 <div class="frame"><section id="future" data-transition="fade" style="background:#fbfcfe;color:#0c2340;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:44px">
