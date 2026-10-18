@@ -92,6 +92,8 @@ setup-dashboard:
 # Run the local camera API with the tracker; use dev-ui in a second terminal.
 # SECONDHANDS_API_PORT (default 8765), SECONDHANDS_POSE_MODEL (the .pte path), and
 # SECONDHANDS_DB_PATH (default data/secondhands.sqlite) are read from the environment.
+# For the NPU: SECONDHANDS_POSE_BACKEND=executorch-qnn-rtmpose with SECONDHANDS_QNN_SDK,
+# SECONDHANDS_QNN_STREAM_EXE, and SECONDHANDS_RTMPOSE_PTE (see the Mac and Snapdragon runbook).
 dev-api:
     uv run --locked --extra vision --extra dashboard --extra pose python -m secondhands.api
 

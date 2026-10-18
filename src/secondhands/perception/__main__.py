@@ -84,9 +84,11 @@ def main(argv=None):
             raise ValueError(f"{args.command.capitalize()} file does not exist")
         options = {"roi": parse_roi(args.roi), "lost_frames": args.lost_frames}
         if args.model is not None:
-            options["model_path" if args.backend == "executorch-xnnpack" else "bundle_path"] = (
-                args.model
-            )
+            model_option = {
+                "executorch-xnnpack": "model_path",
+                "executorch-qnn-rtmpose": "pte_path",
+            }.get(args.backend, "bundle_path")
+            options[model_option] = args.model
         if args.backend == "executorch-xnnpack":
             options["confidence_threshold"] = args.confidence
         from .base import load_backend

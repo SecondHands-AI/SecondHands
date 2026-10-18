@@ -19,7 +19,9 @@ Control messages:
 Perception runs on one worker thread; analysis runs on the event loop. The pose
 backend is selected by `SECONDHANDS_POSE_BACKEND` (default `executorch-xnnpack`) and
 its model file by `SECONDHANDS_POSE_MODEL` (default
-`artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte`). When
+`artifacts/yolo-pose/yolo11n-pose_executorch_model/model.pte`). The NPU backend
+`executorch-qnn-rtmpose` also reads `SECONDHANDS_RTMPOSE_PTE`, `SECONDHANDS_QNN_STREAM_EXE`,
+and `SECONDHANDS_QNN_SDK` (see `perception/executorch_qnn_rtmpose.py`). When
 `SECONDHANDS_VIDEO_SOURCE` names a video file, frames come from that file at its own
 frame rate instead of the camera (a rehearsal without a camera); the last frame is held
 once the file ends.
@@ -131,6 +133,11 @@ class PoseCameraBackend:
         options: dict[str, Any] = {}
         if name == "executorch-xnnpack":
             options["model_path"] = pose_model_path()
+        elif name == "executorch-qnn-rtmpose":
+            # The RTMPose backend reads SECONDHANDS_RTMPOSE_PTE, SECONDHANDS_QNN_STREAM_EXE,
+            # and SECONDHANDS_QNN_SDK itself; SECONDHANDS_POSE_MODEL overrides the .pte.
+            if os.environ.get(POSE_MODEL_ENV):
+                options["pte_path"] = Path(os.environ[POSE_MODEL_ENV])
         elif os.environ.get(POSE_MODEL_ENV):
             options["bundle_path"] = Path(os.environ[POSE_MODEL_ENV])
         start = perf_counter_ns()
