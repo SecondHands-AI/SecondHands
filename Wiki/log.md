@@ -1,5 +1,9 @@
 # Wiki change log
 
+## 2026-10-18 — Missing MotionVitals source files restored
+
+Added all 20 missing project documents from the user-supplied MotionVitals AI folder: 13 protocols and output/benchmark documents, the [presentation-readiness brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md), and six [pitch deliverables](MotionVitals%20AI/pitch-deliverables/PITCH_STRATEGY.md). Preserved all 17 existing package files and excluded `.DS_Store` operating-system metadata. Restored pending links in the [index](index.md), this log, and the [plan](plan.md); source SH-S-040 records provenance and import limits. Verified source-copy SHA-256 hashes, existing-file preservation, local links and heading targets, Markdown whitespace, and publication-sensitive content, with independent read-only Claude review. The imported sources remain drafts: their conflicting 5xSTS endpoints and unconfirmed organizer requirements are not resolved by copying them, and their technical, clinical, and commercial claims were not independently reverified.
+
 ## 2026-10-18 — Protocol branch merged with current main
 
 Preserved both branches' Wiki navigation, change records, and tasks, including main's handoff, positioning analytics, and interactive system map. Removed committed conflict markers from the incoming log. The [source record SH-S-039](index.md#source-records) identifies 14 referenced documents absent from the checkout and fetched Git history; retained their filenames as pending references and added [SH-T-087](plan.md#workstream-i--documentation-and-pages) for recovery. The presentation checklist now waits for endpoint reconciliation without selecting a clinical protocol. Reviewed with Claude; checked the merged diff, retained content, local links and heading targets, Markdown whitespace, and new publication-sensitive content. This documentation-only merge does not establish clinical validation or application behavior.
@@ -14,7 +18,7 @@ Added [HANDOFF.md](../HANDOFF.md) at the repository root for teammates, coding a
 
 ## 2026-10-18 — Five Times Sit-to-Stand output specification
 
-Saved the user's 5xSTS output requirements (pending file: `MotionVitals AI/Protocols/five-times-sit-to-stand-outputs.md`) as a separate Protocols file and linked it from the index. Preserved cue-to-fifth-full-stand timing, clarified the four intervening descents, and specified missing values, exploratory metrics, QC, and assessment records. The older administration draft still uses fifth seat contact; its reconciliation remains tracked in the plan. No implementation or clinical validation is claimed.
+Saved [the user's 5xSTS output requirements](MotionVitals%20AI/Protocols/five-times-sit-to-stand-outputs.md) as a separate Protocols file and linked it from the index. Preserved cue-to-fifth-full-stand timing, clarified the four intervening descents, and specified missing values, exploratory metrics, QC, and assessment records. The older administration draft still uses fifth seat contact; its reconciliation remains tracked in the plan. No implementation or clinical validation is claimed.
 
 ## 2026-10-17 — Positioning analytics stack planned
 
@@ -26,27 +30,27 @@ Added separate output specifications in Protocols for TUG, gait speed, two-minut
 
 ## 2026-10-17 — Benchmarks added for all six saved protocols
 
-Added the benchmark guide (pending file: `MotionVitals AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md`) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.
+Added [the benchmark guide](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md) and links from all six instructions. Included published older-adult references, synthetic typical/low/boundary/invalid observations, and completion-only examples for custom balance tasks. Flagged chair-stand protocol compatibility and avoided universal normal/abnormal labels. Clinical adoption and automated validation remain pending.
 
 ## 2026-10-17 — Two custom balance tasks documented separately
 
-Saved the user-described forward knee lift (pending file: `MotionVitals AI/Protocols/custom-forward-knee-lift-balance.md`) and sideways leg lift (pending file: `MotionVitals AI/Protocols/custom-side-leg-lift-balance.md`), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.
+Saved the user-described [forward knee lift](MotionVitals%20AI/Protocols/custom-forward-knee-lift-balance.md) and [sideways leg lift](MotionVitals%20AI/Protocols/custom-side-leg-lift-balance.md), each with five-second holds on both sides. Distinguished user-specified movements from proposed administration conventions and left the sideways angle unspecified. Neither task is represented as a validated clinical instrument.
 
 ## 2026-10-17 — Two-minute step-test instructions saved
 
-Added the two-minute step-test draft (pending file: `MotionVitals AI/Protocols/two-minute-step-test-protocol.md`) using PhenX and RehabMeasures guidance. Specified the anatomical target, right-sided count, rests within a continuous two-minute window, support documentation, and early-stop handling. Camera logic remains proposed and requires manual-reference verification.
+Added [the two-minute step-test draft](MotionVitals%20AI/Protocols/two-minute-step-test-protocol.md) using PhenX and RehabMeasures guidance. Specified the anatomical target, right-sided count, rests within a continuous two-minute window, support documentation, and early-stop handling. Camera logic remains proposed and requires manual-reference verification.
 
 ## 2026-10-17 — Four-meter gait-speed instructions saved
 
-Added the standing-start gait-speed draft (pending file: `MotionVitals AI/Protocols/four-meter-gait-speed-protocol.md`), including participant instructions, foot-based timing events, faster-valid-trial selection, safety, documentation, and proposed camera checks. Harvard eFrailty guidance was checked; the previously retrieved Look AHEAD PDF could not be re-fetched. No camera validation or clinician sign-off is claimed.
+Added [the standing-start gait-speed draft](MotionVitals%20AI/Protocols/four-meter-gait-speed-protocol.md), including participant instructions, foot-based timing events, faster-valid-trial selection, safety, documentation, and proposed camera checks. Harvard eFrailty guidance was checked; the previously retrieved Look AHEAD PDF could not be re-fetched. No camera validation or clinician sign-off is claimed.
 
 ## 2026-10-17 — Timed Up and Go protocol saved
 
-Added the TUG administration draft (pending file: `MotionVitals AI/Protocols/timed-up-and-go-protocol.md`) from the user-requested written instructions, with CDC and RehabMeasures sources. Linked it from the Wiki index. Camera setup is a proposal, not verified automated scoring.
+Added [the TUG administration draft](MotionVitals%20AI/Protocols/timed-up-and-go-protocol.md) from the user-requested written instructions, with CDC and RehabMeasures sources. Linked it from the Wiki index. Camera setup is a proposal, not verified automated scoring.
 
 ## 2026-10-17 — Presentation and 1 PM readiness draft
 
-Added the presentation brief (pending file: `MotionVitals AI/PRESENTATION_AND_1PM_READINESS.md`) and a linked checklist in the [plan](plan.md#presentation-readiness-by-1-pm). Incorporated the user-selected five demonstration tasks and flagged the fifth-stand versus fifth-seat-contact discrepancy in existing presentation material. The organizer attachment could not be read; its requirements and the deadline date remain unconfirmed. No execution, validation, or submission completion is claimed.
+Added the [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) and a linked checklist in the [plan](plan.md#presentation-readiness-by-1-pm). Incorporated the user-selected five demonstration tasks and flagged the fifth-stand versus fifth-seat-contact discrepancy in existing presentation material. The organizer attachment could not be read; its requirements and the deadline date remain unconfirmed. No execution, validation, or submission completion is claimed.
 
 ## 2026-10-17 — Main pitch aligned with five-slide demonstration
 
@@ -54,7 +58,7 @@ Replaced the [hackathon pitch guidance](MotionVitals%20AI/04_HACKATHON_PITCH.md)
 
 ## 2026-10-17 — Five Times Sit-to-Stand protocol added
 
-Moved the user-requested administration protocol (pending file: `MotionVitals AI/Protocols/five-times-sit-to-stand-protocol.md`) into the MotionVitals AI Protocols folder and linked it from the Wiki index. The draft cites published rehabilitation guidance; the supplied video was unavailable for direct review. This records a protocol draft, not clinician approval or implemented test behavior.
+Moved the user-requested [administration protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) into the MotionVitals AI Protocols folder and linked it from the Wiki index. The draft cites published rehabilitation guidance; the supplied video was unavailable for direct review. This records a protocol draft, not clinician approval or implemented test behavior.
 
 ## 2026-10-17 — Capture and benchmark branch reconciled with main
 

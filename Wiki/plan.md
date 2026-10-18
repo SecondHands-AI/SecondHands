@@ -1,10 +1,10 @@
 # SecondHands plan
 
-- [ ] Reconcile the user's latest 5xSTS endpoint direction (finish at the fifth fully completed stand) with the saved fifth-seat-contact protocol (pending file: `MotionVitals AI/Protocols/five-times-sit-to-stand-protocol.md`) and benchmark compatibility notes (pending file: `MotionVitals AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md#1-five-times-sit-to-stand`), then version the change and align scoring, slides, and exports. Do not pool results across endpoints.
+- [ ] Reconcile the user's latest 5xSTS endpoint direction (finish at the fifth fully completed stand) with [the saved fifth-seat-contact protocol](MotionVitals%20AI/Protocols/five-times-sit-to-stand-protocol.md) and [benchmark compatibility notes](MotionVitals%20AI/Protocols/BENCHMARKS_AND_EXAMPLE_DATA.md#1-five-times-sit-to-stand), then version the change and align scoring, slides, and exports. Do not pool results across endpoints.
 
 ## Presentation readiness by 1 PM
 
-Working checklist for the user-requested deadline; presentation brief (pending file: `MotionVitals AI/PRESENTATION_AND_1PM_READINESS.md`) owns the proposed schedule, evidence requirements, and source limitations. Deadline date and organizer instructions remain unconfirmed because the new attachment was inaccessible.
+Working checklist for the user-requested deadline; [presentation brief](MotionVitals%20AI/PRESENTATION_AND_1PM_READINESS.md) owns the proposed schedule, evidence requirements, and source limitations. Deadline date and organizer instructions remain unconfirmed because the new attachment was inaccessible.
 
 - [ ] Obtain the organizer notes and confirm deadline date, presentation length, submission requirements, and permitted fallback.
 - [ ] Assign presentation, clinical/protocol, application, runtime, and evaluation roles; identify implemented versus planned tasks.
@@ -134,7 +134,7 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 
 **Owner: Vishwa; anyone may contribute.** Brief [I](design/implementation-briefs.md#i--documentation-sync). GitHub: [issue #26](https://github.com/SecondHands-AI/SecondHands/issues/26).
 
-- [ ] **SH-T-087 — Recover the protocol and presentation source files.** Obtain the 14 missing documents recorded in [source SH-S-039](index.md#source-records), verify their contents and publication suitability, then restore the pending references in the index, log, and presentation checklist.
+- [x] **SH-T-087 — Recover the protocol and presentation source files.** Restored the 14 missing documents and six additional pitch deliverables from the supplied folder; [source SH-S-040](index.md#source-records) records scope and limits. Verified source-copy SHA-256 hashes, preservation of existing package files, local links and heading targets, Markdown whitespace, and publication-sensitive content; restored index, log, and presentation-checklist links. Clinical endpoint reconciliation remains open.
 - [ ] **SH-T-048 — Update the Wiki, README, proposal, and issues to the tracker direction.** Keep the assistive story as an extension; update [issues #1 to #7](https://github.com/davidmoshal/SecondHands/issues) descriptions.
 - [ ] **SH-T-069 — Close the MotionVitals decisions.** Collect the votes from [issue #33](https://github.com/SecondHands-AI/SecondHands/issues/33), record each answer under [SH-Q-007 to SH-Q-013](motionvitals-decision.md#questions), then update the plan, briefs D1, D2, E1, Workstream G acceptance, and Workstream H with the adopted items and the outcomes.
 - [ ] **SH-T-055 — Link the teammates' documents.** PRD, TDD, frontend document, from [the document map](design/tech-stack.md#document-map-for-the-team) and the index.
