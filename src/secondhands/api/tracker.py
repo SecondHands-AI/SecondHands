@@ -20,7 +20,9 @@ Control messages:
 - `start` also takes `hands_free: true`: the camera runs but analysis waits until the
   person holds a hand above their head (`analysis.start_gesture`); the service then sends
   `arming {state: "countdown", remaining_s}` once per second and `arming {state: "go"}`,
-  and the attempt begins at that frame. Pose messages flow throughout.
+  and the attempt begins at that frame. Pose messages flow throughout. In a hands-free
+  session, both hands held above the head for 1.5 s sends `gesture {action: "stop"}`;
+  the UI then sends `stop`.
 - `cue` marks the operator's spoken "Go" for the timed up and go at the last frame
   time; the TUG clock starts there (without it, at the first movement, flagged).
 - `stop` closes the camera, stores the session, and sends the `session_summary`.
@@ -73,7 +75,7 @@ from secondhands.analysis.phase_classifier import (
 )
 from secondhands.analysis.phase_features import DEFAULT_STRIDE, PhaseWindowBuilder
 from secondhands.analysis.session import PROTOCOLS, Protocol, SessionAnalyzer
-from secondhands.analysis.start_gesture import StartGesture
+from secondhands.analysis.start_gesture import StartGesture, StopGesture
 from secondhands.analysis.tug import TugThresholds
 from secondhands.perception.base import Keypoints
 from secondhands.storage.db import SessionStore, validate_role_label
@@ -533,6 +535,7 @@ class TrackerSession:
         self.last_pose_ms: float | None = None
         self.analyzer = self._new_analyzer()
         self.gesture = StartGesture() if hands_free else None
+        self.stop_gesture = StopGesture() if hands_free else None
         self.classifier = (
             LivePhaseClassifier(classifier)
             if classifier is not None and protocol_id in CLASSIFIER_PROTOCOLS
@@ -599,6 +602,10 @@ class TrackerSession:
         if not self.running or token != self.token:
             return None
         self.frame_id += 1
+        stop = self.stop_gesture.step(keypoints, captured_ms) if self.stop_gesture else None
+        if stop is not None:
+            # The UI answers with `stop`, which stores the session as the button does.
+            return [{**stop, "session_id": self.id, "version": self.version}]
         if self.gesture is not None and self.gesture.state != "go":
             return self._arming(keypoints, captured_ms, image_size, preview)
         events = self.analyzer.push(keypoints, captured_ms)
