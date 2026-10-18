@@ -4,6 +4,8 @@
 prints one JSON line per event, then the `session_summary` as the last line. A JSONL
 input is what `python -m secondhands.perception video ...` writes; a video is run
 through the pose backend first, which needs the `pose` extra and the exported model.
+`--every N` keeps every Nth frame of either input, which emulates a lower frame rate
+from a 60 frames-per-second recording (`--every 6` is about 10 frames per second).
 """
 
 import argparse
@@ -16,11 +18,15 @@ from secondhands.perception.base import Keypoints
 from .session import PROTOCOLS, SessionAnalyzer
 
 
-def iter_jsonl(path: Path):
+def iter_jsonl(path: Path, every: int = 1):
     with path.open() as handle:
+        index = 0
         for line in handle:
             line = line.strip()
             if not line:
+                continue
+            index += 1
+            if (index - 1) % every:
                 continue
             record = json.loads(line)
             keypoints = Keypoints.from_dict(record) if record.get("keypoints") else None
@@ -49,8 +55,8 @@ def main(argv=None):
     replay.add_argument("path", type=Path)
     replay.add_argument("--protocol", choices=sorted(PROTOCOLS), default="cs-30")
     replay.add_argument("--session-id", default="s-replay")
-    replay.add_argument("--smoothing-ms", type=float, default=120.0)
-    replay.add_argument("--every", type=int, default=1, help="Use every Nth video frame")
+    replay.add_argument("--smoothing-ms", type=float, default=SessionAnalyzer.DEFAULT_SMOOTHING_MS)
+    replay.add_argument("--every", type=int, default=1, help="Use every Nth frame of the input")
     replay.add_argument("--backend", default="executorch-xnnpack")
     replay.add_argument("--model", type=Path)
     replay.add_argument("--summary-only", action="store_true")
@@ -62,7 +68,7 @@ def main(argv=None):
             raise ValueError("--every must be greater than zero")
         analyzer = SessionAnalyzer(args.protocol, args.session_id, smoothing_ms=args.smoothing_ms)
         frames = (
-            iter_jsonl(args.path)
+            iter_jsonl(args.path, args.every)
             if args.path.suffix.lower() in (".jsonl", ".json", ".ndjson")
             else iter_video(args.path, args.every, args.backend, args.model)
         )

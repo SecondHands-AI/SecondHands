@@ -6,7 +6,7 @@ from typing import Any
 
 from secondhands.perception.base import Keypoints
 
-from .angles import ExponentialSmoother, MedianOfThree, RangeCalibrator, features
+from .angles import ExponentialSmoother, MedianOfThree, RangeCalibrator, Slope, features
 from .reps import SitToStandCounter, SitToStandThresholds, SquatCounter, SquatThresholds
 from .scorers import ChairStand30, FiveTimesSitToStand
 
@@ -39,22 +39,34 @@ class SessionAnalyzer:
 
     `push(keypoints, t_ms)` returns the events for that frame. Scalar features are passed
     through a median-of-three filter (one-frame glitches) and an exponential smoother
-    (`smoothing_ms`, 0 disables it) before the counter sees them. For chair stands the
-    smoothed leg drop is normalized to the person's observed seated-to-standing range
-    (`Protocol.calibrate`), and its velocity is passed along so a stand is only
-    confirmed once the rise has stopped. `set_references(seated, standing)` fixes the
-    range from a calibration step instead. Frames without a person or without confident
-    hips and knees are gaps: the last smoothed value is held for up to `hold_ms` and
-    marked so the counter cannot change state on it; a longer gap inside a repetition
-    marks that repetition for review.
+    (`smoothing_ms`, 0 disables it) before the counter sees them. Both are frame-rate
+    aware, because the demo laptop runs at 10 to 30 frames per second and the fast
+    performers in the team recordings rise in 230 to 450 ms: the median window restarts
+    whenever frames are more than `median_gap_ms` apart (so it is off below about 20
+    frames per second), and the smoothing time constant defaults to 60 ms, about a
+    quarter of the shortest rise, where the 120 ms used for the 60 frames-per-second
+    replays ate a 250 ms rise at 55 ms per frame. For chair stands the smoothed leg
+    drop is normalized to the person's observed seated and standing levels
+    (`Protocol.calibrate`; the `RangeCalibrator` learns them from the peaks and troughs
+    of the counter's confirmed stands and sits), and its velocity, measured over at
+    least the counter's `velocity_window_ms` of real time, is passed along so a stand is
+    only confirmed once the rise has stopped. `set_references(seated, standing)` fixes
+    the range from a calibration step instead. Frames without a person or without
+    confident hips and knees are gaps: the last smoothed value is held for up to
+    `hold_ms` and marked so the counter cannot change state on it; a longer gap inside
+    a repetition marks that repetition for review.
     """
+
+    DEFAULT_SMOOTHING_MS = 60.0
+    DEFAULT_MEDIAN_GAP_MS = 50.0
 
     def __init__(
         self,
         protocol: str | Protocol = "cs-30",
         session_id: str = "s-local",
         *,
-        smoothing_ms: float = 120.0,
+        smoothing_ms: float = DEFAULT_SMOOTHING_MS,
+        median_gap_ms: float = DEFAULT_MEDIAN_GAP_MS,
         min_confidence: float = 0.5,
         hold_ms: float = 1000.0,
         baseline: dict[str, Any] | None = None,
@@ -71,17 +83,19 @@ class SessionAnalyzer:
         else:
             self.counter = SquatCounter(session_id, self.protocol.squat, self.protocol.exercise)
             self.signal = "knee"
-        self._median = {name: MedianOfThree() for name in (self.signal, "trunk_lean")}
+        self._median = {name: MedianOfThree(median_gap_ms) for name in (self.signal, "trunk_lean")}
         self._smooth = {
             name: ExponentialSmoother(smoothing_ms) for name in (self.signal, "trunk_lean")
         }
+        self._slope = Slope(self.protocol.sit_to_stand.velocity_window_ms)
         self._calibrator = (
             RangeCalibrator(self.protocol.min_range)
             if self.protocol.calibrate and self.signal == "leg_drop"
             else None
         )
-        self._previous: tuple[float, float] | None = None
         self.hold_ms = hold_ms
+        self._rise_peak: float | None = None
+        self._sit_trough: float | None = None
         self._gap_start: float | None = None
         self._held: float | None = None
         self.frames = 0
@@ -111,13 +125,11 @@ class SessionAnalyzer:
             return events
         self._gap_start = None
         for name in self._smooth:
-            sample[name] = self._smooth[name].update(self._median[name].update(sample[name]), t_ms)
+            median = self._median[name].update(sample[name], t_ms)
+            sample[name] = self._smooth[name].update(median, t_ms)
         raw = sample[self.signal]
         if raw is not None:
-            velocity = 0.0
-            if self._previous is not None and t_ms > self._previous[0]:
-                velocity = (raw - self._previous[1]) / ((t_ms - self._previous[0]) / 1000)
-            self._previous = (t_ms, raw)
+            velocity = self._slope.update(raw, t_ms)
             sample["leg_drop_raw"] = raw
             if self._calibrator is not None:
                 span = (self._calibrator.high or 0) - (self._calibrator.low or 0)
@@ -125,9 +137,39 @@ class SessionAnalyzer:
                 velocity = velocity / span if span > 0 else 0.0
             sample["leg_drop_velocity"] = velocity
         self._held = sample[self.signal]
+        if raw is not None:
+            self._observe_level(raw)
         events = self.counter.step(sample, t_ms)
+        if raw is not None:
+            self._commit_levels(events)
         self.events.extend(events)
         return events
+
+    def _observe_level(self, raw: float) -> None:
+        """Track the peak of the current rise and the trough of the current sit."""
+        state = self.counter.state
+        if state in ("rising", "standing"):
+            self._rise_peak = raw if self._rise_peak is None else max(self._rise_peak, raw)
+        elif state in ("sitting", "seated"):
+            self._sit_trough = raw if self._sit_trough is None else min(self._sit_trough, raw)
+
+    def _commit_levels(self, events: list[dict[str, Any]]) -> None:
+        """Hand a finished rise or sit to the calibrator; a shallow rise is discarded."""
+        for event in events:
+            if event["type"] != "phase":
+                continue
+            if event["phase"] == "sitting":
+                if self._calibrator is not None and self._rise_peak is not None:
+                    self._calibrator.observe_standing(self._rise_peak)
+                self._rise_peak = None
+            elif event["phase"] == "rising":
+                if self._calibrator is not None and self._sit_trough is not None:
+                    self._calibrator.observe_seated(self._sit_trough)
+                self._sit_trough = None
+            elif event["phase"] == "seated":
+                self._rise_peak = None
+            elif event["phase"] == "standing":
+                self._sit_trough = None
 
     def set_references(self, seated_drop: float, standing_drop: float) -> None:
         """Fix the leg-drop range from a calibration step instead of learning it."""
