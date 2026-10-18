@@ -52,6 +52,17 @@ recognize-image image:
 recognize-camera:
     uv run --locked --extra vision python -m secondhands.recognition camera --camera-index 0 --max-frames 300 --preview
 
+# Export YOLO11n-pose to artifacts/yolo-pose/ for the perception module (same script as the smoke check).
+download-pose-model: smoke-yolo-pose-executorch
+
+# Run pose perception on an image or video file (command: image or video); one JSON line per frame.
+recognize-pose command path *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.perception {{command}} {{quote(path)}} {{args}}
+
+# Run pose perception on a bounded camera run; one JSON line per frame.
+recognize-pose-camera *args:
+    uv run --locked --extra vision --extra pose python -m secondhands.perception camera --camera-index 0 --max-frames 300 {{args}}
+
 # Install the local dashboard API and recognition dependencies.
 setup-dashboard:
     uv sync --locked --extra pytorch --extra vision --extra dashboard
