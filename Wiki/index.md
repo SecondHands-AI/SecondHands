@@ -4,7 +4,7 @@
 
 [Judging criteria](hackathon/judging-criteria.md) records the five criteria and their 100-point allocation from the attendee-guide photograph supplied on 2026-10-17.
 
-This Wiki holds maintained project knowledge. **Current direction (2026-10-17):** the project is a camera-based fitness tracker; start with [the movement tracker tech stack](design/tech-stack.md). [The earlier proposal](proposal.md) describes the previous assistive-control idea and is being updated; see [Project direction](project.md) for decisions and evidence gaps.
+New to the project, or setting up a machine? Start with [the handoff](../HANDOFF.md). This Wiki holds maintained project knowledge. **Current direction (2026-10-17):** the project is a camera-based fitness tracker; start with [the movement tracker tech stack](design/tech-stack.md). [The earlier proposal](proposal.md) describes the previous assistive-control idea and is being updated; see [Project direction](project.md) for decisions and evidence gaps.
 
 ## Plan and experiments
 
