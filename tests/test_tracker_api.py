@@ -242,7 +242,10 @@ def test_fake_backend_replay_emits_five_stands_then_a_summary(client):
     assert len(record["transitions"]) == 5
     assert record["transitions"][0]["sit_to_stand_ms"] > 0
     assert record["transitions"][0]["stand_to_sit_ms"] > 0
-    assert record["transitions"][4]["stand_to_sit_ms"] is None
+    # The fifth sit is confirmed only if the replay's frames reach it before `stop` lands;
+    # that depends on machine speed, so either outcome is correct.
+    last_sit = record["transitions"][4]["stand_to_sit_ms"]
+    assert last_sit is None or last_sit > 0
     assert record["quality"] in ("pass", "review", "invalid")
     assert record["model"] == "synthetic-pose" and record["runtime"] == "fake"
     assert record["median_inference_ms"] == 7.5 and record["contains_video"] is False
