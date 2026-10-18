@@ -1,0 +1,21 @@
+/* Dark, compact window in the style of the team stats panels (stats.js). */
+.hwg { position: fixed; z-index: 40; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  background: #0b0f14; color: #e6edf3; border: 1px solid #2a3340; border-radius: 10px; box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+  font: 12px/1.4 Helvetica, Arial, sans-serif; width: max-content; max-width: calc(100vw - 28px); }
+.hwg-bar { display: flex; align-items: center; }
+.hwg .hwg-head { touch-action: none; cursor: grab; flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 0; border: 0; border-radius: 10px;
+  background: none; box-shadow: none; color: inherit; font: inherit; font-weight: 700; padding: 7px 10px; letter-spacing: .04em; }
+.hwg-mini { margin-left: auto; padding-left: 10px; color: #ff8a50; font-variant-numeric: tabular-nums; }
+.hwg-dot { width: 8px; height: 8px; border-radius: 50%; background: #5b6673; }
+.hwg-dot.on { background: #ff8a50; animation: hwg-pulse 1.6s ease-in-out infinite; }
+@keyframes hwg-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .hwg-dot.on { animation: none; } }
+.hwg-body { display: grid; gap: 6px; padding: 0 8px 8px; }
+.hwg-panels { display: grid; grid-template-columns: repeat(3, max-content); gap: 4px; }
+.hwg-panel { display: block; max-width: calc((100vw - 60px) / 3); height: auto !important; aspect-ratio: 80 / 48; image-rendering: pixelated; }
+.hwg-foot { margin: 0; color: #9aa7b4; font-size: 11px; }
+.hwg .hwg-head:active { cursor: grabbing; }
+.hwg-size { display: flex; gap: 2px; padding-right: 6px; }
+.hwg .hwg-size button { min-height: 0; width: 24px; height: 22px; padding: 0; border: 1px solid #2a3340; border-radius: 5px; background: #151b23; color: #e6edf3;
+  font: 700 14px/1 Helvetica, Arial, sans-serif; box-shadow: none; cursor: pointer; }
+.hwg .hwg-size button:disabled { opacity: .35; cursor: default; }
