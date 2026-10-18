@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import './ops.css'
 import BrandLogo from '../shared/BrandLogo'
+import Review from './Review'
 
 /**
  * Observability and data dashboard at `/ops`: live service health, automated analysis of
@@ -9,7 +10,7 @@ import BrandLogo from '../shared/BrandLogo'
  */
 
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-type Tab = 'live' | 'analysis' | 'logs'
+type Tab = 'live' | 'analysis' | 'review' | 'logs'
 
 function usePoll<T>(url: string, ms: number, enabled = true): { data: T | null; error: string; reload: () => void } {
   const [data, setData] = useState<T | null>(null)
@@ -36,7 +37,7 @@ const ago = (iso?: string) => iso ? new Date(iso).toLocaleTimeString() : '—'
 
 function initialTab(): Tab {
   const hash = location.hash.slice(1)
-  return hash === 'analysis' || hash === 'logs' ? hash : 'live'
+  return hash === 'analysis' || hash === 'logs' || hash === 'review' ? hash : 'live'
 }
 
 export default function OpsApp() {
@@ -46,13 +47,14 @@ export default function OpsApp() {
     <header className="ops-top">
       <a className="ops-brand" href="/tracker"><BrandLogo size={30} suffix="Data" /></a>
       <nav className="ops-tabs" role="tablist">
-        {(['live', 'analysis', 'logs'] as Tab[]).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'live' ? 'Live' : t === 'analysis' ? 'Analysis' : 'Logs'}</button>)}
+        {(['live', 'analysis', 'review', 'logs'] as Tab[]).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{({ live: 'Live', analysis: 'Analysis', review: 'Review', logs: 'Logs' } as Record<Tab, string>)[t]}</button>)}
       </nav>
       <a className="ops-link" href="/tracker">Open tracker</a>
     </header>
     <main className="ops-main">
       {tab === 'live' && <Live />}
       {tab === 'analysis' && <Analysis />}
+      {tab === 'review' && <Review />}
       {tab === 'logs' && <Logs />}
     </main>
   </div>

@@ -68,7 +68,13 @@ def agreement(pairs: list[tuple[float, float]]) -> dict[str, Any] | None:
 
 
 def dataset_report(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Summaries across sessions; `records` carry the stored row plus a parsed `summary`."""
+    """Summaries across sessions; `records` carry the stored row plus a parsed `summary`.
+
+    Sessions a reviewer rejected are left out of every statistic and counted separately.
+    """
+    rejected = [r for r in records if r.get("review_status") == "rejected"]
+    review_counts = Counter(r.get("review_status") or "unreviewed" for r in records)
+    records = [r for r in records if r.get("review_status") != "rejected"]
     by_protocol: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         by_protocol[record["protocol"]].append(record)
@@ -148,6 +154,7 @@ def dataset_report(records: list[dict[str, Any]]) -> dict[str, Any]:
             "with_note": sum(1 for r in records if r.get("note")),
         },
         "agreement_overall": agreement([(p["app_ms"], p["reference_ms"]) for p in all_pairs]),
+        "review": {**dict(review_counts), "excluded_rejected": len(rejected)},
         "pairs": all_pairs[-500:],
         "note": "Descriptive statistics on collected sessions; not a clinical validation.",
     }

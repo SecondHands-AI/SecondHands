@@ -66,3 +66,22 @@
 .ops-event .s { font: inherit; font-size: 11px; padding: 2px 8px; }
 .ops-event pre { grid-column: 1 / -1; margin: 4px 0 2px; padding: 10px; background: var(--paper); border-radius: 8px; overflow-x: auto; }
 @media (max-width: 700px) { .ops-event { grid-template-columns: 70px 1fr; } .ops-event .k, .ops-event .lvl { display: none; } .ops-stats.three { grid-template-columns: 1fr 1fr 1fr; } }
+/* Review tab */
+.ops-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .ops-review { grid-template-columns: 1fr; } }
+.ops-filters.inline { padding: 0; border: 0; background: transparent; }
+.ops-table.selectable tbody tr { cursor: pointer; } .ops-table.selectable tbody tr:hover { background: var(--soft); } .ops-table.selectable tr.on { background: var(--good-bg); }
+.ops-q, .ops-r { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); }
+.ops-q.pass, .ops-r.accepted { background: var(--good-bg); color: var(--good); }
+.ops-q.review, .ops-r.needs_review { background: var(--warn-bg); color: var(--warn); }
+.ops-q.invalid, .ops-r.rejected { background: var(--bad-bg); color: var(--bad); }
+.ops-flag.warn { background: var(--warn-bg); color: var(--warn); }
+.ops-detail h3 { margin-top: 6px; }
+.ops-replay { display: grid; gap: 8px; } .ops-replay canvas { width: 100%; height: auto; max-height: 420px; object-fit: contain; border-radius: 12px; background: #10201c; transform: scaleX(-1); }
+.ops-replay input[type=range] { flex: 1; min-width: 120px; }
+.ops-actions.wrap { flex-wrap: wrap; align-items: center; }
+.ops-actions button.ok.on { background: var(--good); color: var(--paper); border-color: var(--good); }
+.ops-actions button.warn.on { background: var(--warn); color: var(--paper); border-color: var(--warn); }
+.ops-actions button.bad.on { background: var(--bad); color: var(--paper); border-color: var(--bad); }
+.ops-button.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+.ops-note { width: 100%; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }

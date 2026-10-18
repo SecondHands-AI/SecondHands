@@ -176,3 +176,38 @@ def test_deleting_junk_sessions_removes_rows_and_parks_traces(tmp_path):
         kinds = [e["kind"] for e in client.get("/api/logs").json()["events"]]
         assert "session_deleted" in kinds
         assert client.post("/api/sessions/delete", json={"ids": []}).status_code == 422
+
+
+def test_review_decisions_and_trace_replay(tmp_path):
+    with pose_client(tmp_path, sts_signal()) as client:
+        good = run_session(client, record_trace=True)
+        junk = run_session(client)
+        assert client.post(
+            f"/api/sessions/{good}/review", json={"status": "accepted", "note": "clean run"}
+        ).json() == {"ok": True}
+        client.post(
+            f"/api/sessions/{junk}/review", json={"status": "rejected", "note": "person left frame"}
+        )
+        rows = {row["id"]: row for row in client.get("/api/sessions").json()}
+        assert (
+            rows[good]["review_status"] == "accepted"
+            and rows[junk]["review_note"] == "person left frame"
+        )
+        export = client.get(f"/api/sessions/{good}/export").json()
+        assert export["review_status"] == "accepted" and export["frames"] > 0
+
+        report = client.get("/api/analysis").json()
+        assert report["sessions"] == 1  # the rejected session is excluded
+        assert report["review"]["excluded_rejected"] == 1 and report["review"]["accepted"] == 1
+
+        trace = client.get(f"/api/sessions/{good}/trace", params={"max_frames": 50}).json()
+        assert 0 < len(trace["frames"]) <= 50 and len(trace["frames"][0]["k"]) == 17
+        assert client.get(f"/api/sessions/{junk}/trace").status_code == 404  # no trace saved
+        assert (
+            client.post(f"/api/sessions/{good}/review", json={"status": "maybe"}).status_code == 422
+        )
+        assert (
+            client.post("/api/sessions/missing/review", json={"status": "accepted"}).status_code
+            == 404
+        )
+        assert "session_reviewed" in [e["kind"] for e in client.get("/api/logs").json()["events"]]

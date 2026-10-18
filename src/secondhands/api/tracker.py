@@ -929,6 +929,56 @@ def register_tracker(
         except KeyError:
             raise HTTPException(status_code=404, detail="Unknown session") from None
 
+    @app.post("/api/sessions/{session_id}/review")
+    async def post_review(session_id: str, body: dict):
+        """Record a reviewer's decision.
+
+        Body: `{"status": "accepted" | "rejected" | "needs_review" | null, "note": str}`.
+        """
+        try:
+            if not store.set_review(session_id, body.get("status"), body.get("note", "")):
+                raise HTTPException(status_code=404, detail="Unknown session")
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        events.add(
+            "info",
+            "session_reviewed",
+            f"Review: {body.get('status') or 'cleared'}",
+            session_id=session_id,
+            note=body.get("note") or None,
+        )
+        return {"ok": True}
+
+    @app.get("/api/sessions/{session_id}/trace")
+    def get_trace(session_id: str, max_frames: int = 1500):
+        """The session's keypoint trace for replay, thinned to at most `max_frames` frames."""
+        record = store.get_session(session_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail="Unknown session")
+        name = record.get("trace_file")
+        path = store.traces_dir / name if name else None
+        if path is None or not path.exists():
+            raise HTTPException(status_code=404, detail="No movement trace for this session")
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        step = max(1, -(-len(lines) // max(1, min(max_frames, 5000))))
+        frames = []
+        for line in lines[::step]:
+            row = json.loads(line)
+            frames.append(
+                {
+                    "t": row.get("captured_ms"),
+                    "k": row.get("keypoints"),
+                    "size": row.get("image_size"),
+                    "arming": row.get("arming"),
+                }
+            )
+        return {
+            "session_id": session_id,
+            "frames": frames,
+            "total_frames": len(lines),
+            "step": step,
+        }
+
     @app.post("/api/sessions/delete")
     async def delete_sessions(body: dict):
         """Delete junk sessions: `{"ids": [...]}`. Their keypoint traces move to
