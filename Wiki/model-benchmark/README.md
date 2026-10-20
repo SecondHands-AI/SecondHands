@@ -94,6 +94,37 @@ Detection coverage measures how often a spatial model emits an output; semantic 
 
 The source photographs keep their individual licenses and attribution from [the collection manifest](../test%20images/manifest.json). Generated reports must retain those credits. Model weights, credentials, personal home paths, account names, and private device data remain outside the published report. No repository commit or push is part of this run.
 
+## Pitch slide
+
+The [editable PowerPoint slide](pitch-slide.pptx) and [offline HTML slide](pitch-slide.html) condense this benchmark into one 16:9 slide, as requested on 2026-10-18. The [PNG preview](pitch-slide.png) shows the same layout. The slide presents the catalog scope and qualifying knee and leg-chain output counts, distinguishes joint coordinates from semantic presence answers, and retains the coverage-versus-accuracy and CPU-only limits. It does not select a production model or establish a clinical result.
+
+Both slide formats have a **View full benchmark** button. The HTML uses a relative link to [the original report](index.html). PowerPoint targets that report's absolute file URL in the checkout where it was generated, so the link survives copying the slide into another deck on the same machine. Update the PowerPoint hyperlink when moving the deck to a different machine or sharing it online. The PNG is a visual preview and has no clickable link. Speaker notes preserve the benchmark scope, different adapter thresholds and runtime profiles, and evidence limits.
+
+The [slide generator](../../experiments/render_benchmark_pitch.cjs) reads the retained [results](results.json) and stops if the headline figures or plotted counts change, prompting a narrative review. It does not run inference. Regenerate the HTML and PowerPoint from the repository root:
+
+```powershell
+npm install --prefix artifacts/benchmark-slide-tools pptxgenjs@4.0.1
+node experiments/render_benchmark_pitch.cjs
+```
+
+Verification on 2026-10-18: Claude independently recounted both pose rows and checked the summary totals. Chromium opened the HTML offline at 1920 × 1080 and 390 × 844 without script errors or overflow; the report button opened the original HTML, and keyboard focus reached the link. The PNG was captured at 1920 × 1080 and visually inspected. HyperFrames 0.8.172 checked an unchanged copy of the static slide with zero lint, runtime, or layout findings; all 140 sampled text contrast checks passed. PowerPoint package inspection confirmed exactly one slide, editable text, speaker notes, and both button hyperlink relationships pointing to the original report. Desktop PowerPoint rendering was not tested on this machine.
+
+## Model ranking slide
+
+The [two-slide PowerPoint deck](benchmark-pitch-deck.pptx) contains the original summary followed by the requested all-model evidence chart. The new slide is also available as [standalone PowerPoint](model-ranking-slide.pptx), [offline HTML](model-ranking-slide.html), and a [PNG preview](model-ranking-slide.png). Both slide formats link to [the full report](index.html), using the same local-link conventions described above.
+
+On 2026-10-18, the user selected **joint-tracking evidence first** as the ranking criterion. All 22 catalog entries appear once. Only the two pose outputs support a numerical comparison of joint coverage: MediaPipe Pose Full ranks first, with leg chains on seven images and knees on eight; PoseNet follows, with three and four. The generator sorts these two by leg-chain coverage, then knee coverage. The other entries are grouped as spatial specialists, semantic presence, classification/segmentation, unsupported, and not run; each group is alphabetical and unranked. This is a presentation order for the selected task, not a cross-model accuracy or speed ranking, and does not approve a production model. Dashes mean no measured joint output, rather than zero detections.
+
+The chart explains all six entries without image inference: HSEmotion needs a face crop and predicts emotion; Laya 421M and Laya Multilingual 322M are text-only; the proposed MediaPipe-landmark classifier has no trained checkpoint; and the SelfJev FP32 and Clef Flash BF16 RAM guards refused loading under the available memory during this run. The guard numbers are read from the retained records and remain estimates, not measured memory peaks or crashes. The slide states that the retained benchmark has zero trial errors. SmolVLM's and Vision-Jev's 40 positive answers are labeled as answers, not correct detections.
+
+Regenerate the new slide and combined deck with [the ranking generator](../../experiments/render_benchmark_ranking.cjs), after installing the same dependency as the summary generator:
+
+```powershell
+node experiments/render_benchmark_ranking.cjs
+```
+
+Verification on 2026-10-18: Claude independently reviewed the comparison method and all six unsupported/not-run reasons, including both RAM calculations. The generator checks all 22 catalog identities, all 220 trial dispositions, and the two uniform-yes semantic results. Chromium checks confirmed every model row, desktop and phone layouts without overflow or script errors, keyboard access, and the full-report link; the PNG was visually inspected. HyperFrames reported zero lint, runtime, and layout findings, with all 730 sampled text contrast checks passing. PowerPoint package inspection confirmed one slide in the standalone file and two in the combined deck, all 22 editable model labels, notes, and the report hyperlinks. The combined deck's first-slide XML matches the original summary exactly. Desktop PowerPoint rendering remains untested on this machine.
+
 ## Report files
 
 [results.json](results.json) contains the verified catalog and completed assessment records. The [execution harness](../../experiments/benchmark_seated_models.py), [vision adapters](../../experiments/seated_benchmark_vision.py), and [semantic adapters](../../experiments/seated_benchmark_hf.py) define the inference protocol. The [assembler](../../experiments/assemble_seated_benchmark.py) preserves observed dispositions, fills missing pairs as `not_run`, records source hashes, and removes private runtime paths. The [report generator](../../experiments/render_seated_benchmark.py) and [HTML template](../../experiments/seated_benchmark_template.html) render the comparison with source credits, explicit output types, recorded answers and summaries, and spatial overlays when available. These reporting tools do not execute inference or create measurements. The result provenance retains the catalog snapshot hash, image hashes, checkpoint verification, and pinned source references; assembly-time local source hashes do not prove which code revision an earlier remote process loaded.

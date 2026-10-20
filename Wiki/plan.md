@@ -59,7 +59,7 @@ Working checklist for the user-requested deadline; [presentation brief](MotionVi
 4. For a coding agent: give it the brief's heading, the repository, and the instruction to stop at the brief's acceptance checks. Briefs marked agent-friendly need no camera and no laptop. Review the agent's pull request like any other.
 5. The laptop is shared: follow [the team workflow](runbooks/team-workflow.md#sharing-the-one-snapdragon-laptop). Only Workstreams B, C2, G1, and G3 need it.
 
-Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-094, question SH-Q-020, source SH-S-040. Check again before using them.
+Workstream issues #19 to #26 were created on 2026-10-17 evening in the `SecondHands-AI/SecondHands` repository; the previous-idea issues #1 to #9 remain below. Next free identifiers: task SH-T-097, question SH-Q-020, source SH-S-044. Check again before using them.
 
 ## Dependencies and order
 
@@ -163,6 +163,8 @@ C1, D1, D2, and E1 can be built and tested on any computer with a fake backend a
 
 - [ ] **SH-T-002 — Agree the demonstration and acceptance criteria.** Participant, the two protocols, screens, success and failure behaviour, from Workstream A's criteria.
 - [ ] **SH-T-015 — Demo script, presentation, and evidence.** `Wiki/hackathon/demo-script.md` against [the judging weights](hackathon/judging-criteria.md#scoring); only claims that have run. [Issue #5](https://github.com/davidmoshal/SecondHands/issues/5).
+- [x] **SH-T-094 — Condense the seated-image benchmark into one pitch slide.** Created editable PowerPoint, offline HTML, and a PNG preview, with report links in the two slide formats. [Verification](model-benchmark/README.md#pitch-slide) records the source-count review, browser and contrast checks, and PowerPoint package inspection; desktop PowerPoint rendering remains untested.
+- [x] **SH-T-096 — Add an all-model evidence ranking and non-run reasons slide.** Created the second slide in editable PowerPoint and offline HTML, a PNG preview, and a combined two-slide PowerPoint deck. [Verification](model-benchmark/README.md#model-ranking-slide) records all 22 entries, the selected joint-evidence ordering, six unsupported/not-run reasons, browser and contrast checks, and PowerPoint contents and links; desktop PowerPoint rendering remains untested.
 - [ ] **SH-T-014 — Rehearse on the frozen `main`.** On the laptop, over the chosen camera, both views; record what went wrong.
 
 ## Workstream I · Documentation and Pages

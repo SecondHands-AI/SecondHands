@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Model benchmark · SecondHands pitch slide</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#05090f}body{display:grid;place-items:center}#benchmark-pitch{position:relative;width:100%;height:100%;max-width:177.777778vh;max-height:56.25vw;aspect-ratio:16/9}svg{display:block;width:100%;height:100%}a{cursor:pointer}a:hover rect,a:focus-visible rect{fill:#a4f0c6}a:focus-visible{outline:4px solid white;outline-offset:5px}@media print{@page{size:16in 9in;margin:0}html,body{width:16in;height:9in;background:#0b111b}#benchmark-pitch{max-width:none;max-height:none;width:100%;height:100%}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+</head><body>
+<script type="application/hyperframes-slideshow+json">{"slides":[{"sceneId":"benchmark-pitch","notes":"This exploratory benchmark assessed 22 catalog entries on 10 fixed public chair photographs. 16 runners completed all ten images, producing 160 successful image calls, 30 unsupported combinations and 30 not-run combinations, with zero trial errors in retained records. The catalog includes one proposed untrained classifier. The chart counts images with at least one qualifying knee or same-side hip–knee–ankle chain under each adapter's rules; it does not score accuracy. MediaPipe Pose Full emitted knee observations on 8/10 and leg chains on 7/10; PoseNet MobileNet emitted 4/10 and 3/10. Thresholds and runtime profiles differ. MediaPipe ran under x64 emulation; PoseNet used native ARM64 PyTorch, on a Snapdragon X Elite. No sustained frame rate, NPU performance or clinical accuracy was measured in this comparison. Semantic presence answers do not include joint coordinates. This slide does not select a production model. Source: results.json and README.md alongside this slide. The PowerPoint button targets the existing report's absolute file URL in the checkout where this slide was generated, so copying this slide into another deck on this machine preserves its target. Retarget it when moving to another machine. The HTML version uses a relative link to index.html."}],"slideSequences":[]}</script>
+<div id="benchmark-pitch" data-composition-id="benchmark-pitch" data-no-timeline data-label="Model benchmark" data-start="0" data-duration="1" data-width="1920" data-height="1080"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" role="img" aria-labelledby="slide-title slide-desc" style="font-family:system-ui,sans-serif"><title id="slide-title">Model choice changes what we can measure.</title><desc id="slide-desc">22 catalog entries, 10 fixed images, 160 successful image calls. MediaPipe Pose Full emitted knees on 8 of 10 images and leg chains on 7 of 10. PoseNet MobileNet emitted knees on 4 of 10 and leg chains on 3 of 10. Coverage is not accuracy. CPU still images; no NPU or clinical validation.</desc><rect width="1920" height="1080" fill="#0B111B"/><text x="96" y="79" font-size="32" font-weight="700" fill="#E8EDF5">SECONDHANDS</text>
+<text x="1383" y="79" font-size="32" font-weight="500" fill="#ACBBD0">MODEL BENCHMARK</text>
+<rect x="96" y="111" width="1728" height="2" rx="0" fill="#2A3A4F"/>
+<text x="96" y="222" font-size="94" font-weight="700" fill="#E8EDF5">Model choice changes</text>
+<text x="96" y="326" font-size="94" font-weight="700" fill="#E8EDF5">what we can measure.</text>
+<text x="96" y="443" font-size="76" font-weight="700" fill="#E8EDF5">22</text>
+<text x="218" y="432" font-size="40" font-weight="400" fill="#ACBBD0">catalog entries</text>
+<text x="674" y="443" font-size="76" font-weight="700" fill="#E8EDF5">10</text>
+<text x="805" y="432" font-size="40" font-weight="400" fill="#ACBBD0">fixed images</text>
+<text x="1192" y="443" font-size="76" font-weight="700" fill="#E8EDF5">160</text>
+<text x="1370" y="432" font-size="40" font-weight="400" fill="#ACBBD0">successful image calls</text>
+<rect x="96" y="483" width="1728" height="2" rx="0" fill="#2A3A4F"/>
+<text x="96" y="553" font-size="42" font-weight="600" fill="#E8EDF5">Images with qualifying output</text>
+<rect x="96" y="582" width="18" height="18" rx="4" fill="#73D9A3"/>
+<text x="131" y="604" font-size="40" font-weight="400" fill="#ACBBD0">MediaPipe Pose Full</text>
+<rect x="660" y="582" width="18" height="18" rx="4" fill="#8FC7FF"/>
+<text x="695" y="604" font-size="40" font-weight="400" fill="#ACBBD0">PoseNet MobileNet</text>
+<text x="96" y="671" font-size="42" font-weight="600" fill="#E8EDF5">Knee landmark</text>
+<rect x="96" y="695" width="880" height="25" rx="6" fill="#263548"/>
+<rect x="96" y="695" width="704" height="25" rx="6" fill="#73D9A3"/>
+<text x="1008" y="722" font-size="42" font-weight="700" fill="#73D9A3">8/10</text>
+<rect x="96" y="742" width="880" height="25" rx="6" fill="#263548"/>
+<rect x="96" y="742" width="352" height="25" rx="6" fill="#8FC7FF"/>
+<text x="1008" y="769" font-size="42" font-weight="700" fill="#8FC7FF">4/10</text>
+<text x="96" y="826" font-size="42" font-weight="600" fill="#E8EDF5">Hip–knee–ankle leg chain</text>
+<rect x="96" y="850" width="880" height="25" rx="6" fill="#263548"/>
+<rect x="96" y="850" width="616" height="25" rx="6" fill="#73D9A3"/>
+<text x="1008" y="877" font-size="42" font-weight="700" fill="#73D9A3">7/10</text>
+<rect x="96" y="897" width="880" height="25" rx="6" fill="#263548"/>
+<rect x="96" y="897" width="264" height="25" rx="6" fill="#8FC7FF"/>
+<text x="1008" y="924" font-size="42" font-weight="700" fill="#8FC7FF">3/10</text>
+<rect x="1216" y="527" width="608" height="399" rx="20" fill="#111D2B"/>
+<rect x="1216" y="548" width="5" height="75" rx="0" fill="#73D9A3"/>
+<text x="1260" y="584" font-size="30" font-weight="700" fill="#73D9A3">THE TAKEAWAY</text>
+<text x="1260" y="658" font-size="56" font-weight="700" fill="#E8EDF5">A “yes” is not</text>
+<text x="1260" y="722" font-size="56" font-weight="700" fill="#E8EDF5">a joint location.</text>
+<text x="1260" y="795" font-size="40" font-weight="400" fill="#ACBBD0">Pose models return</text>
+<text x="1260" y="846" font-size="40" font-weight="400" fill="#ACBBD0">joint coordinates.</text>
+<text x="1260" y="893" font-size="40" font-weight="400" fill="#ACBBD0">Yes/no answers do not.</text>
+<rect x="96" y="971" width="1728" height="2" rx="0" fill="#2A3A4F"/>
+<text x="96" y="1013" font-size="40" font-weight="600" fill="#ACBBD0">Coverage ≠ accuracy.</text>
+<text x="96" y="1056" font-size="36" font-weight="400" fill="#ACBBD0">CPU still images; no NPU or clinical validation.</text>
+<a href="index.html" target="_blank" rel="noopener" tabindex="0" aria-label="View full benchmark report">
+<rect x="1354" y="987" width="470" height="61" rx="9" fill="#73D9A3"/>
+<text x="1382" y="1028" font-size="35" font-weight="700" fill="#0B111B">View full benchmark ↗</text></a></svg></div>
+</body></html>
