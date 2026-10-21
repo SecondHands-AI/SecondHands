@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import './ops.css'
 import BrandLogo from '../shared/BrandLogo'
 import Review from './Review'
+import { LINKS, REPLAY } from '../replay'
 
 /**
  * Observability and data dashboard at `/ops`: live service health, automated analysis of
@@ -45,11 +46,11 @@ export default function OpsApp() {
   useEffect(() => { history.replaceState(null, '', `#${tab}`) }, [tab])
   return <div className="ops">
     <header className="ops-top">
-      <a className="ops-brand" href="/tracker"><BrandLogo size={30} suffix="Data" /></a>
+      <a className="ops-brand" href={LINKS.tracker}><BrandLogo size={30} suffix="Data" /></a>
       <nav className="ops-tabs" role="tablist">
         {(['live', 'analysis', 'review', 'logs'] as Tab[]).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{({ live: 'Live', analysis: 'Analysis', review: 'Review', logs: 'Logs' } as Record<Tab, string>)[t]}</button>)}
       </nav>
-      <a className="ops-link" href="/tracker">Open tracker</a>
+      <a className="ops-link" href={LINKS.tracker}>Open tracker</a>
     </header>
     <main className="ops-main">
       {tab === 'live' && <Live />}
@@ -88,7 +89,7 @@ function Live() {
         <Stat label="Frame rate" value={fmt(live.fps, 1, ' fps')} sub="last 5 s" tone={fpsTone} />
         <Stat label="Person visible" value={pct(live.person_visible)} tone={live.person_visible >= 0.9 ? 'good' : live.person_visible >= 0.6 ? 'warn' : 'bad'} />
         <Stat label="Frames" value={String(live.frames)} sub={`${live.trace ? 'trace on' : 'no trace'} · ${live.hands_free ? 'hands-free' : 'button start'}`} />
-      </div> : <p className="ops-muted">{m.last_session ? `Last: ${m.last_session.protocol} for ${m.last_session.participant_label}, ${m.last_session.reps ?? '—'} reps, quality ${m.last_session.quality ?? '—'}, ${m.last_session.seconds} s.` : 'No session since the service started.'}</p>}
+      </div> : <p className="ops-muted">{m.last_session ? `Last: ${m.last_session.protocol} for ${m.last_session.participant_label}, ${m.last_session.reps ?? '—'} reps, quality ${m.last_session.quality ?? '—'}, ${m.last_session.seconds} s.` : (REPLAY ? 'No session since this page opened.' : 'No session since the service started.')}</p>}
     </section>
     <section className="ops-card">
       <h3>Pose inference</h3>
@@ -99,7 +100,7 @@ function Live() {
     <section className="ops-card">
       <h3>Frames</h3>
       <div className="ops-stats three"><Stat label="Median rate" value={fmt(m.frame_interval_ms.fps_median, 1, ' fps')} /><Stat label="Gap p50" value={fmt(m.frame_interval_ms.p50, 0, ' ms')} /><Stat label="Gap p95" value={fmt(m.frame_interval_ms.p95, 0, ' ms')} tone={m.frame_interval_ms.p95 > 150 ? 'warn' : undefined} /></div>
-      <p className="ops-muted">Counting holds from about 10 fps. Gaps above 150 ms suggest the laptop is overloaded.</p>
+      <p className="ops-muted">Counting holds from about 10 fps. Gaps above 150 ms suggest the {REPLAY ? 'device' : 'laptop'} is overloaded.</p>
     </section>
     <section className="ops-card">
       <h3>Sessions</h3>
@@ -121,8 +122,8 @@ function Live() {
       <p className="ops-muted">NPU over the last two minutes, from the team stats server on the laptop.</p>
     </section>}
     <section className="ops-card">
-      <h3>Laptop</h3>
-      {m.resources ? <div className="ops-stats">
+      <h3>{REPLAY ? 'This browser' : 'Laptop'}</h3>
+      {REPLAY ? <p className="ops-muted">Pose runs with MediaPipe in this browser and the analysis engine in WebAssembly; the laptop's CPU, GPU and NPU readings are not available here. Sessions are stored in this browser only.</p> : m.resources ? <div className="ops-stats">
         <Stat label="CPU" value={fmt(m.resources.cpu_percent, 0, '%')} tone={m.resources.cpu_percent > 85 ? 'warn' : undefined} />
         <Stat label="Memory" value={fmt(m.resources.memory_percent, 0, '%')} />
         <Stat label="Service memory" value={fmt(m.resources.process_rss_mb, 0, ' MB')} />

@@ -16,6 +16,8 @@ interface Props {
   options: StartOptions
   setOptions: (options: StartOptions) => void
   protocols: ProtocolInfo[]
+  /** Static build: the browser camera the pose comes from, behind the skeleton. */
+  stream?: MediaStream | null
 }
 
 const PHASES: Record<string, string[]> = {
@@ -29,7 +31,7 @@ const PHASES: Record<string, string[]> = {
 }
 
 /** The clinician's view: overlay, measurements, per-rep table, flags, thresholds, baseline, notes, sessions. */
-export default function ClinicView({ controls, options, setOptions, protocols }: Props) {
+export default function ClinicView({ controls, options, setOptions, protocols, stream = null }: Props) {
   const { state, start, stop, setThresholds, cue, markBaseline, note } = controls
   const running = state.connection === 'running'
   const busy = running || state.connection === 'connecting' || state.connection === 'stopping'
@@ -54,7 +56,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
   const appTotalS = typeof summaryTotal === 'number' ? summaryTotal : liveTotalMs == null ? null : liveTotalMs / 1000
   const saveReference = () => {
     const seconds = Number(referenceText)
-    if (REPLAY) { setReferenceSaved('Reference times are not stored in the replay.'); return }
+    if (!state.lastStoredId) { setReferenceSaved(REPLAY ? 'Replays are not saved; run a test with My camera first.' : 'Stop and save a session first.'); return }
     if (!state.lastStoredId || !Number.isFinite(seconds) || seconds <= 0) { setReferenceSaved('Enter the stopwatch time in seconds.'); return }
     fetch(`/api/sessions/${state.lastStoredId}/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seconds }) })
       .then(response => {
@@ -89,10 +91,12 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
         </select></label>
         <label>Camera<CameraSelect value={options.camera_index} disabled={busy}
           onChange={index => setOptions({ ...options, camera_index: index })} /></label>
-        <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
-          onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>
-        <label className="check-inline" title="Saves the 17 body points of every frame to a trace file beside the database. Never video."><input type="checkbox" checked={Boolean(options.record_trace)} disabled={busy}
-          onChange={e => setOptions({ ...options, record_trace: e.target.checked })} /> Save movement trace (joints only, no video)</label>
+        {!REPLAY && <label className="check-inline"><input type="checkbox" checked={Boolean(options.preview)} disabled={busy}
+          onChange={e => setOptions({ ...options, preview: e.target.checked })} /> Stream service frames (slower)</label>}
+        {REPLAY
+          ? <label className="check-inline" title="The browser build keeps the 17 body points of every frame for the dataset download. Never video."><input type="checkbox" checked disabled /> Save movement trace (always on here; joints only, no video)</label>
+          : <label className="check-inline" title="Saves the 17 body points of every frame to a trace file beside the database. Never video."><input type="checkbox" checked={Boolean(options.record_trace)} disabled={busy}
+          onChange={e => setOptions({ ...options, record_trace: e.target.checked })} /> Save movement trace (joints only, no video)</label>}
       </div>
       <div className="row">
         <div className="actions">
@@ -112,7 +116,7 @@ export default function ClinicView({ controls, options, setOptions, protocols }:
     <div className="review-grid">
       <div className="main-column">
         <div className="card player">
-          <Overlay pose={state.pose} preview={state.preview} hipTrace={state.hipTrace} running={running} />
+          <Overlay pose={state.pose} preview={state.preview} stream={stream} hipTrace={state.hipTrace} running={running} />
         </div>
         <div className="card">
           <h3>Per-rep detail</h3>

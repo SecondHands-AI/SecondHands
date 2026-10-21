@@ -1,31 +1,31 @@
 /**
- * Camera mode for the static (GitHub Pages) build: the person's own browser camera, pose
- * estimation in the browser with MediaPipe PoseLandmarker (lite), and a TypeScript
- * sit-to-stand counter. Like `replay.ts` it is a stand-in socket: it answers the tracker's
- * `start` and `stop` with the same messages the Python service sends, so the views are
- * unchanged. Nothing leaves the browser; the keypoint trace and a summary are offered as
- * downloads at the end.
+ * The static (GitHub Pages) build's tracker: the person's own camera and the laptop's
+ * analysis engine, both in the browser.
  *
- * MediaPipe is loaded at run time from a pinned CDN version, not bundled, so the replay
- * build stays small and has no extra npm dependency.
+ * A stand-in for the tracker WebSocket, like `replay.ts`. On `start` it opens the camera
+ * picked in Clinic (or the front camera), loads MediaPipe Pose Landmarker (lite) from a
+ * pinned CDN version in place of the laptop's RTMPose on the Snapdragon NPU, and loads the
+ * analysis engine (`browser/engine.ts`: the `secondhands` Python package under Pyodide).
+ * Every frame's 33 landmarks go to the engine, which answers with exactly the messages the
+ * laptop service sends: all eight protocols, hands-free start and stop, the phase
+ * classifier, thresholds, the TUG cue, baselines and notes. Sessions and keypoint traces are
+ * stored in this browser (IndexedDB); nothing is uploaded.
  */
-import { boxOf, legDrop, toCoco, trunkLean, type Joint, type Landmark } from './coco'
-import { FIVE_XSTS_THRESHOLDS, SitToStandCounter } from './sitToStand'
+import { engineCommand, engineFrame, loadEngine } from '../browser/engine'
+import { cameraConstraints, camerasChanged } from '../browser/serverless'
+import type { TrackerMessage } from '../tracker/types'
 
 export const MEDIAPIPE_VERSION = '0.10.14'
 const TASKS_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
 export const RUNTIME = 'browser-mediapipe'
 export const MODEL = 'pose_landmarker_lite'
-export const SOURCE = 'browser/mediapipe'
-const POSE_INTERVAL_MS = 66
-const TARGET_REPS = 5
 
 export interface CameraResult {
+  sessionId: string
   protocol: string
   participantLabel: string
   startedAt: Date
-  trace: string
   frames: number
   summary: Record<string, unknown>
 }
@@ -34,10 +34,9 @@ export interface CameraStore {
   stream: MediaStream | null
   status: string
   result: CameraResult | null
-  facing: 'user' | 'environment'
 }
 
-let store: CameraStore = { stream: null, status: '', result: null, facing: 'user' }
+let store: CameraStore = { stream: null, status: '', result: null }
 const listeners = new Set<() => void>()
 function update(patch: Partial<CameraStore>) {
   store = { ...store, ...patch }
@@ -46,9 +45,9 @@ function update(patch: Partial<CameraStore>) {
 export const cameraStore = {
   get: () => store,
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
-  setFacing(facing: CameraStore['facing']) { update({ facing }) },
 }
 
+interface Landmark { x: number; y: number; visibility?: number }
 interface PoseLandmarkerLike {
   detectForVideo: (video: HTMLVideoElement, timestamp: number) => { landmarks: Landmark[][] }
   close: () => void
@@ -58,8 +57,7 @@ let landmarkerPromise: Promise<PoseLandmarkerLike> | null = null
 
 function loadLandmarker(): Promise<PoseLandmarkerLike> {
   landmarkerPromise ??= (async () => {
-    const url = `${TASKS_URL}/vision_bundle.mjs`
-    const vision = await import(/* @vite-ignore */ url)
+    const vision = await import(/* @vite-ignore */ `${TASKS_URL}/vision_bundle.mjs`)
     const fileset = await vision.FilesetResolver.forVisionTasks(`${TASKS_URL}/wasm`)
     const options = (delegate: 'GPU' | 'CPU') => ({
       baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'VIDEO', numPoses: 1,
@@ -74,37 +72,10 @@ function loadLandmarker(): Promise<PoseLandmarkerLike> {
   return landmarkerPromise
 }
 
-const round = (value: number, digits: number) => Number(value.toFixed(digits))
-const median = (values: number[]) => {
-  if (!values.length) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
-}
-
-/** One JSONL trace line in the service's format (`TrackerSession._write_trace`). */
-export function traceRecord(joints: Joint[] | null, capturedMs: number, imageSize: [number, number], inferenceMs: number): Record<string, unknown> {
-  const record: Record<string, unknown> = { captured_ms: Math.round(capturedMs), version: 1 }
-  if (!joints) return { ...record, keypoints: null, source: SOURCE }
-  const box = boxOf(joints)
-  return {
-    ...record,
-    keypoints: joints.map(([x, y, c]) => [round(x, 5), round(y, 5), round(c, 4)]),
-    image_size: imageSize,
-    inference_ms: round(inferenceMs, 2),
-    runtime: RUNTIME,
-    model: MODEL,
-    person_confidence: round(joints.reduce((sum, [, , c]) => sum + c, 0) / joints.length, 4),
-    box: box ? box.map(v => round(v, 4)) : null,
-    candidates: 1,
-    lock: 'acquired',
-    source: SOURCE,
-  }
-}
-
-function sessionId(now: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `b-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+/** Start loading the pose model and the engine before the first Start press. */
+export function warmUp() {
+  void loadLandmarker().catch(() => undefined)
+  void loadEngine().catch(() => undefined)
 }
 
 type Handler<E> = ((event: E) => void) | null
@@ -118,51 +89,72 @@ interface StandInSocket {
   close: () => void
 }
 
+interface Capture { stop: () => void; frames: () => number }
+
 export function cameraSocketFactory(): WebSocket {
-  let session: { stop: () => void } | null = null
-  // Bumped by every start and stop, so a session that finishes loading after a stop ends at once.
+  let capture: Capture | null = null
+  // Bumped by every start and stop, so a start that finishes loading after a stop ends at once.
   let attempt = 0
+  let starting = false
+  let started: { protocol: string; label: string; at: Date } | null = null
+  // Engine calls run one at a time, in the order the UI sent them.
+  let queue: Promise<unknown> = Promise.resolve()
+  const enqueue = (work: () => Promise<void>) => { queue = queue.then(work, work) }
+
+  const emit = (payload: object) => socket.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent)
+  const emitAll = (messages: TrackerMessage[]) => messages.forEach(emit)
+  const fail = (message: string, status = 503) => emit({ type: 'error', fatal: true, status, message })
+
+  async function stopSession() {
+    attempt += 1
+    const frames = capture?.frames() ?? 0
+    capture?.stop()
+    capture = null
+    const messages = await engineCommand({ type: 'stop' }).catch(() => [] as TrackerMessage[])
+    const summary = messages.find(m => m.type === 'session_summary')
+    if (summary && started) {
+      update({ result: { sessionId: String(summary.session_id), protocol: started.protocol, participantLabel: started.label, startedAt: started.at, frames, summary } })
+    }
+    started = null
+    emitAll(messages)
+  }
+
   const socket: StandInSocket = {
     readyState: 0, onopen: null, onmessage: null, onclose: null, onerror: null,
     send(data: string) {
-      const message = JSON.parse(data) as { type: string; protocol?: string; participant_label?: string }
+      const message = JSON.parse(data) as { type: string; protocol?: string; participant_label?: string; camera_index?: number }
       if (message.type === 'start') {
-        session?.stop()
-        session = null
-        const protocol = message.protocol ?? '5xsts'
-        if (protocol !== '5xsts') {
-          emit({ type: 'error', fatal: true, message: 'Camera mode supports the 5x sit-to-stand test only. Pick 5xSTS, or switch back to the replay.' })
-          return
-        }
+        if (capture || starting) { emit({ type: 'error', fatal: false, status: 409, message: 'Camera busy: another session is running.' }); return }
         const mine = ++attempt
-        void begin(protocol, message.participant_label || 'P-A').then(running => {
-          if (mine === attempt) session = running
-          else running?.stop()
-        })
-      } else if (message.type === 'stop') { attempt += 1; session?.stop(); session = null }
-      else if (message.type === 'ping') emit({ type: 'pong' })
-      else if (message.type === 'mark_baseline' || message.type === 'note') emit({ type: 'error', fatal: false, message: 'Camera mode stores nothing; download the files instead.' })
+        starting = true
+        void begin(message, mine).finally(() => { starting = false })
+      } else if (message.type === 'stop') {
+        enqueue(stopSession)
+      } else {
+        enqueue(async () => { emitAll(await engineCommand(message).catch(error => [{ type: 'error', fatal: false, message: String(error) }])) })
+      }
     },
-    close() { attempt += 1; session?.stop(); session = null; socket.readyState = 3 },
+    close() {
+      if (capture || started) enqueue(stopSession)
+      socket.readyState = 3
+    },
   }
-  const emit = (payload: object) => socket.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent)
 
-  async function begin(protocol: string, label: string) {
+  async function begin(message: { protocol?: string; participant_label?: string; camera_index?: number }, mine: number) {
     if (!navigator.mediaDevices?.getUserMedia) {
-      emit({ type: 'error', fatal: true, message: 'This browser cannot open a camera here. Use a recent Chrome, Edge, Safari or Firefox over https.' })
-      return null
+      fail('This browser cannot open a camera here. Use a recent Chrome, Edge, Safari or Firefox over https.')
+      return
     }
     update({ status: 'Opening the camera…', result: null })
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: store.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
-      })
+      stream = await navigator.mediaDevices.getUserMedia({ video: await cameraConstraints(message.camera_index ?? 0), audio: false })
     } catch (error) {
       update({ status: '' })
-      emit({ type: 'error', fatal: true, message: `Camera not available: ${(error as Error).name || 'permission denied'}. Allow camera access and try again.` })
-      return null
+      fail(`Camera not available: ${(error as Error).name || 'permission denied'}. Allow camera access, or pick another camera in Clinic, and try again.`)
+      return
     }
+    camerasChanged()
     const video = document.createElement('video')
     video.muted = true
     video.playsInline = true
@@ -177,103 +169,57 @@ export function cameraSocketFactory(): WebSocket {
       update({ stream: null })
     }
     let landmarker: PoseLandmarkerLike
+    const loadStart = performance.now()
     try {
       await video.play()
-      update({ stream, status: 'Loading the pose model (about 6 MB, first time only)…' })
-      landmarker = await loadLandmarker()
+      update({ stream, status: 'Loading the pose model and the analysis engine…' })
+      ;[landmarker] = await Promise.all([loadLandmarker(), loadEngine()])
     } catch (error) {
       release()
       update({ status: '' })
-      emit({ type: 'error', fatal: true, message: `Could not start pose estimation: ${(error as Error).message || error}` })
-      return null
+      fail(`Could not start: ${(error as Error).message || error}. Check the connection and reload.`)
+      return
     }
     update({ status: '' })
+    if (mine !== attempt) { release(); return }
+    const replies = await engineCommand(message, { runtime: RUNTIME, model: MODEL, model_load_ms: performance.now() - loadStart })
+    emitAll(replies)
+    if (replies[0]?.type !== 'started' || mine !== attempt) {
+      release()
+      if (replies[0]?.type === 'started') await engineCommand({ type: 'stop' })
+      return
+    }
+    started = { protocol: String(replies[0].protocol), label: String(replies[0].participant_label), at: new Date() }
 
-    const startedAt = new Date()
-    const id = sessionId(startedAt)
-    const counter = new SitToStandCounter(id, FIVE_XSTS_THRESHOLDS)
-    const lines: string[] = []
-    const inference: number[] = []
-    let frames = 0
-    let withPerson = 0
-    let lastPose = -Infinity
-    let lastVideoTime = -1
-    let frame = 0
     let stopped = false
+    let inFlight = false
+    let lastVideoTime = -1
+    let frames = 0
+    let raf = 0
     const t0 = performance.now()
-    emit({
-      type: 'started', model_load_ms: 0, session_id: id, version: 1, protocol, exercise: 'chair_stand', variant: null,
-      participant_label: label, target_reps: TARGET_REPS, window_s: null, target_s: 15.0,
-      thresholds: { ...FIVE_XSTS_THRESHOLDS }, course: null, runtime: RUNTIME, model: MODEL,
-      baseline: null, hands_free: false, arming: null,
-    })
-
     const tick = () => {
       if (stopped) return
-      frame = requestAnimationFrame(tick)
-      if (video.readyState < 2 || !video.videoWidth || video.currentTime === lastVideoTime) return
+      raf = requestAnimationFrame(tick)
+      // One frame in flight, as the laptop's single perception thread: never queue frames.
+      if (inFlight || video.readyState < 2 || !video.videoWidth || video.currentTime === lastVideoTime) return
       lastVideoTime = video.currentTime
       const now = performance.now()
-      const t = now - t0
       let result: { landmarks: Landmark[][] }
       try { result = landmarker.detectForVideo(video, now) } catch { return }
       const inferenceMs = performance.now() - now
-      inference.push(inferenceMs)
-      frames += 1
-      const imageSize: [number, number] = [video.videoWidth || 640, video.videoHeight || 480]
       const first = result.landmarks?.[0]
-      const joints = first && first.length >= 33 ? toCoco(first) : null
-      if (joints) withPerson += 1
-      lines.push(JSON.stringify(traceRecord(joints, t, imageSize, inferenceMs)))
-      const drop = joints ? legDrop(joints) : null
-      const events = counter.push(drop, t)
-      if (t - lastPose >= POSE_INTERVAL_MS) {
-        lastPose = t
-        const lean = joints ? trunkLean(joints) : null
-        emit({
-          type: 'pose', session_id: id, version: 1, frame_id: frames, captured_ms: Math.round(t),
-          inference_ms: round(inferenceMs, 1), runtime: RUNTIME, model: MODEL,
-          keypoints: joints ? joints.map(([x, y, c]) => [round(x, 4), round(y, 4), round(c, 3)]) : null,
-          image_size: imageSize,
-          angles: { left_knee: null, right_knee: null, trunk_lean: lean == null ? null : round(lean, 1), leg_drop: drop == null ? null : round(drop, 3) },
-          phase: counter.state, rep: counter.stands,
-          person_confidence: joints ? round(joints.reduce((s, [, , c]) => s + c, 0) / joints.length, 3) : 0,
-          box: joints ? boxOf(joints) : null, lock: 'acquired',
-        })
-      }
-      for (const event of events) emit(event)
+      const landmarks = first && first.length >= 33 ? first.map(p => [p.x, p.y, p.visibility ?? 0]) : null
+      frames += 1
+      inFlight = true
+      engineFrame(landmarks, Math.round(now - t0), [video.videoWidth, video.videoHeight], inferenceMs)
+        .then(messages => { if (!stopped) emitAll(messages) })
+        .catch(() => undefined)
+        .finally(() => { inFlight = false })
     }
-    frame = requestAnimationFrame(tick)
-
-    return {
-      stop() {
-        if (stopped) return
-        stopped = true
-        cancelAnimationFrame(frame)
-        release()
-        const durationMs = Math.round(performance.now() - t0)
-        const totalS = counter.totalSeconds(TARGET_REPS)
-        const summary: Record<string, unknown> = {
-          type: 'session_summary', session_id: id, exercise: 'chair_stand', protocol,
-          reps: counter.stands, cycles: counter.repDurations.length,
-          median_rep_ms: median(counter.repDurations), form_score: null, flags: [],
-          quality: counter.stands >= TARGET_REPS ? 'pass' : 'review',
-          shallow_attempts: counter.shallow, frames, frames_with_person: withPerson, duration_ms: durationMs,
-          median_inference_ms: (() => { const m = median(inference); return m == null ? null : round(m, 1) })(),
-          source: SOURCE,
-          score: {
-            protocol, reps: counter.stands, complete: counter.stands >= TARGET_REPS, total_s: totalS,
-            threshold_s: 15.0, above_threshold: totalS == null ? null : totalS > 15.0, transitions: counter.transitions,
-          },
-          participant_label: label, runtime: RUNTIME, model: MODEL, thresholds: { ...FIVE_XSTS_THRESHOLDS },
-          course: null, version: 1, stored: false,
-          started_at: startedAt.toISOString(), mediapipe_version: MEDIAPIPE_VERSION,
-        }
-        const trace = lines.length ? lines.join('\n') + '\n' : ''
-        update({ result: { protocol, participantLabel: label, startedAt, trace, frames, summary } })
-        emit(summary)
-        emit({ type: 'stopped', session_id: null })
-      },
+    raf = requestAnimationFrame(tick)
+    capture = {
+      stop() { stopped = true; cancelAnimationFrame(raf); release() },
+      frames: () => frames,
     }
   }
 
