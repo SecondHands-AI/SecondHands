@@ -36,3 +36,25 @@ test('other requests, such as the recorded replays, still use the network', asyn
   expect(original).toHaveBeenCalledOnce()
   expect(engineRequest).not.toHaveBeenCalled()
 })
+
+function devices(list: Partial<MediaDeviceInfo>[], coarse: boolean) {
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { enumerateDevices: async () => list } })
+  window.matchMedia = ((query: string) => ({ matches: coarse && query === '(pointer: coarse)' })) as unknown as typeof matchMedia
+}
+
+test('before camera permission a phone offers front and back cameras by facing', async () => {
+  const { browserCameras, cameraConstraints } = await import('./serverless')
+  devices([], true)
+  expect((await browserCameras()).map(c => c.label)).toEqual(['Front camera', 'Back camera'])
+  expect(await cameraConstraints(0)).toMatchObject({ facingMode: 'user' })
+  expect(await cameraConstraints(1)).toMatchObject({ facingMode: 'environment' })
+  devices([{ kind: 'videoinput', deviceId: '', label: '' }], false)
+  expect((await browserCameras()).map(c => c.label)).toEqual(['Default camera'])
+})
+
+test('after permission the cameras are listed by name and opened by id', async () => {
+  const { browserCameras, cameraConstraints } = await import('./serverless')
+  devices([{ kind: 'audioinput', deviceId: 'm', label: 'Mic' }, { kind: 'videoinput', deviceId: 'f', label: 'Front Camera' }, { kind: 'videoinput', deviceId: 'b', label: 'Back Camera' }], true)
+  expect((await browserCameras()).map(c => c.label)).toEqual(['Front Camera', 'Back Camera'])
+  expect(await cameraConstraints(1)).toMatchObject({ deviceId: { exact: 'b' } })
+})

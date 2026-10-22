@@ -10,21 +10,36 @@ import type { CameraInfo } from '../shared/CameraSelect'
 
 let videoDevices: MediaDeviceInfo[] = []
 
-/** This browser's cameras, in the order the camera picker numbers them. */
+const isPhone = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+
+/**
+ * This browser's cameras, in the order the camera picker numbers them.
+ *
+ * Until the page has camera permission, browsers hide the cameras: Safari on iPhone lists
+ * none, others list them without names or ids. The picker then offers the front and back
+ * camera on a phone (the default camera elsewhere), opened by facing; after the first
+ * start it shows the real names.
+ */
 export async function browserCameras(): Promise<CameraInfo[]> {
-  if (!navigator.mediaDevices?.enumerateDevices) return []
-  const devices = await navigator.mediaDevices.enumerateDevices()
-  videoDevices = devices.filter(d => d.kind === 'videoinput')
-  return videoDevices.map((d, index) => ({ index, name: d.label || d.deviceId, label: d.label || `Camera ${index + 1}` }))
+  const devices = navigator.mediaDevices?.enumerateDevices ? await navigator.mediaDevices.enumerateDevices() : []
+  videoDevices = devices.filter(d => d.kind === 'videoinput' && d.deviceId && d.label)
+  if (videoDevices.length) return videoDevices.map((d, index) => ({ index, name: d.label, label: d.label }))
+  return isPhone()
+    ? [{ index: 0, name: 'front', label: 'Front camera' }, { index: 1, name: 'back', label: 'Back camera' }]
+    : [{ index: 0, name: 'default', label: 'Default camera' }]
 }
 
-/** `getUserMedia` constraints for the picker's camera index (front camera when unknown). */
+/** `getUserMedia` constraints for the picker's camera index. */
 export async function cameraConstraints(index: number): Promise<MediaTrackConstraints> {
   if (!videoDevices.length) await browserCameras().catch(() => [])
   const base = { width: { ideal: 640 }, height: { ideal: 480 } }
   const deviceId = videoDevices[index]?.deviceId
-  return deviceId ? { ...base, deviceId: { exact: deviceId } } : { ...base, facingMode: 'user' }
+  if (deviceId) return { ...base, deviceId: { exact: deviceId } }
+  return { ...base, facingMode: index === 1 && isPhone() ? 'environment' : 'user' }
 }
+
+/** Constraints for when the chosen camera cannot be opened: whichever camera the browser picks. */
+export const fallbackConstraints: MediaTrackConstraints = { width: { ideal: 640 }, height: { ideal: 480 } }
 
 /** Camera names are only readable after permission: tell pickers to look again. */
 export function camerasChanged() {
