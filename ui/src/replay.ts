@@ -8,6 +8,11 @@
  */
 export const REPLAY = import.meta.env.VITE_REPLAY === '1'
 
+/** Where the tracker and the data pages live: separate paths on the service, one page here. */
+export const LINKS = REPLAY
+  ? { tracker: './index.html#clinic', ops: './index.html?view=ops#live' }
+  : { tracker: '/tracker', ops: '/ops' }
+
 type Recorded = [number, Record<string, unknown> & { type: string }][]
 type Handler<E> = ((event: E) => void) | null
 

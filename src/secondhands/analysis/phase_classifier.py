@@ -166,6 +166,53 @@ class PhaseClassifier:
         self.available = False
 
 
+DEFAULT_NUMPY_WEIGHTS = Path("models/phase_mlp/phase_mlp_weights.npz")
+
+
+class NumpyPhaseClassifier(PhaseClassifier):
+    """The same phase MLP as a NumPy forward pass, for runtimes without ExecuTorch.
+
+    Reads the `.npz` written by `experiments/phase_classifier/export_phase_numpy.py`
+    (`fc1_weight`, `fc1_bias`, ... in PyTorch's `(out, in)` layout). The browser build runs
+    it under Pyodide; on the laptop the ExecuTorch and QNN classifiers are used instead.
+    """
+
+    runtime = "numpy"
+
+    def __init__(self, weights_path: Path | str, classes: tuple[str, ...] = CLASSES):
+        self.classes = classes
+        self.path = Path(weights_path)
+        self.forward_ms = []
+        self._method = None
+        self._torch = None
+        with np.load(self.path) as data:
+            self._layers = [
+                (data[f"fc{i}_weight"].T.astype(np.float32), data[f"fc{i}_bias"].astype(np.float32))
+                for i in (1, 2, 3)
+            ]
+        if self._layers[0][0].shape[0] != WINDOW_SIZE:
+            raise ValueError(f"Expected {WINDOW_SIZE} inputs, got {self._layers[0][0].shape[0]}")
+        self.available = True
+        self.reason = "loaded"
+
+    def logits(self, window: np.ndarray) -> np.ndarray | None:
+        if not self.available:
+            return None
+        x = np.asarray(window, dtype=np.float32).reshape(-1)
+        if x.shape[0] != WINDOW_SIZE:
+            raise ValueError(f"Expected a window of {WINDOW_SIZE} floats, got {x.shape[0]}")
+        start = perf_counter()
+        for index, (weight, bias) in enumerate(self._layers):
+            x = x @ weight + bias
+            if index < len(self._layers) - 1:
+                x = np.maximum(x, 0)
+        self.forward_ms.append((perf_counter() - start) * 1000)
+        return x
+
+    def close(self) -> None:
+        self.available = False
+
+
 class QnnPhaseClassifier(PhaseClassifier):
     """The phase MLP on the NPU through the native QNN stream process.
 

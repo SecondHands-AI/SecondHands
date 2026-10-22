@@ -25,6 +25,7 @@ import logging
 import threading
 import time
 from collections import Counter, deque
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
@@ -79,6 +80,29 @@ class EventLog:
             self._events.append(event)
         self._persist(event)
         return event
+
+    def restore(self) -> int:
+        """Reload the newest persisted events from the JSONL files; returns how many.
+
+        The browser build calls this when its page reloads, so the Logs page keeps the
+        sessions run earlier on the same device. The laptop service starts empty instead.
+        """
+        if self.directory is None or not self.directory.is_dir():
+            return 0
+        lines: list[str] = []
+        for path in sorted(self.directory.glob("events-*.jsonl")):
+            with suppress(OSError):
+                lines.extend(path.read_text(encoding="utf-8").splitlines())
+        restored = []
+        for line in lines[-(self._events.maxlen or len(lines)) :]:
+            with suppress(ValueError):
+                restored.append(json.loads(line))
+        with self._lock:
+            for event in restored:
+                event["id"] = self._next_id
+                self._next_id += 1
+                self._events.append(event)
+        return len(restored)
 
     def _persist(self, event: dict[str, Any]) -> None:
         if self.directory is None:

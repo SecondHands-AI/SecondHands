@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SessionRow } from './types'
-import { REPLAY } from '../replay'
 
 interface Props { refreshKey: string | number; highlight: string | null }
 
@@ -9,7 +8,6 @@ export default function SessionList({ refreshKey, highlight }: Props) {
   const [rows, setRows] = useState<SessionRow[]>([])
   const [error, setError] = useState('')
   const load = useCallback(() => {
-    if (REPLAY) { setError('Sessions are not stored in the replay.'); return }
     fetch('/api/sessions').then(async response => {
       if (!response.ok) throw new Error(String(response.status))
       setRows(await response.json() as SessionRow[])
@@ -31,23 +29,23 @@ export default function SessionList({ refreshKey, highlight }: Props) {
       .then(async response => {
         if (!response.ok) throw new Error(String(response.status))
         const result = await response.json() as { deleted: string[] }
-        setMessage(`Deleted ${result.deleted.length} session${result.deleted.length === 1 ? '' : 's'}. Their movement traces were moved to traces/deleted on the laptop.`)
+        setMessage(`Deleted ${result.deleted.length} session${result.deleted.length === 1 ? '' : 's'}. Their movement traces were moved to traces/deleted, not destroyed.`)
         setSelected(new Set()); setConfirming(false); load()
       })
       .catch(() => { setMessage('Could not delete; is the service running?'); setConfirming(false) })
   }
   return <div className="sessions">
     <div className="row"><h3>Stored sessions</h3><div className="actions">
-      {!REPLAY && selected.size > 0 && !confirming && <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete selected ({selected.size})</button>}
+      {selected.size > 0 && !confirming && <button type="button" className="danger" onClick={() => setConfirming(true)}>Delete selected ({selected.size})</button>}
       <button type="button" onClick={load}>Refresh</button></div></div>
     {confirming && <div className="flag bad" role="alert">Delete {selected.size} session{selected.size === 1 ? '' : 's'}? They disappear from the list, the exports and the analysis. <span className="actions" style={{ marginTop: 8 }}><button type="button" className="danger" onClick={removeSelected}>Yes, delete</button><button type="button" onClick={() => setConfirming(false)}>Cancel</button></span></div>}
     {message && <p className="muted" role="status">{message}</p>}
     {error && <p className="muted">{error}</p>}
     {!error && rows.length === 0 && <p className="muted">No stored sessions yet.</p>}
     {rows.length > 0 && <div className="table-wrap"><table className="reps" aria-label="Stored sessions">
-      <thead><tr>{!REPLAY && <th><input type="checkbox" aria-label="Select all sessions" checked={allSelected} onChange={toggleAll} /></th>}<th className="left">Started</th><th className="left">Participant</th><th className="left">Protocol</th><th>Reps</th><th>Total s</th><th title="Stopwatch reference time">Ref s</th><th className="left">Quality</th><th title="System 1 phase model agreement with the rules">Model agrees</th><th className="left">Actions</th></tr></thead>
+      <thead><tr><th><input type="checkbox" aria-label="Select all sessions" checked={allSelected} onChange={toggleAll} /></th><th className="left">Started</th><th className="left">Participant</th><th className="left">Protocol</th><th>Reps</th><th>Total s</th><th title="Stopwatch reference time">Ref s</th><th className="left">Quality</th><th title="System 1 phase model agreement with the rules">Model agrees</th><th className="left">Actions</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id} className={row.id === highlight ? 'highlight' : ''}>
-        {!REPLAY && <td><input type="checkbox" aria-label={`Select session ${row.id}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} /></td>}
+        <td><input type="checkbox" aria-label={`Select session ${row.id}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} /></td>
         <td className="left">{row.started_at.replace('T', ' ').slice(0, 19)}</td>
         <td className="left">{row.participant_label}</td>
         <td className="left">{row.protocol}{row.is_baseline ? ' · baseline' : ''}</td>

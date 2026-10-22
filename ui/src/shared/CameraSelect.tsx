@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { REPLAY } from '../replay'
+import { browserCameras } from '../browser/serverless'
 
 export interface CameraInfo { index: number; name: string; label: string; preferred?: boolean }
 
@@ -35,7 +36,7 @@ interface Props {
 const FALLBACK: CameraInfo[] = [0, 1, 2].map(index => ({ index, name: '', label: `Camera ${index}` }))
 
 export async function fetchCameras(): Promise<CameraInfo[]> {
-  if (REPLAY) return [{ index: 0, name: '', label: 'Replay (no camera)' }]
+  if (REPLAY) return await browserCameras()
   const response = await fetch('/api/cameras')
   if (!response.ok) throw new Error(String(response.status))
   return await response.json() as CameraInfo[]
@@ -44,14 +45,17 @@ export async function fetchCameras(): Promise<CameraInfo[]> {
 /**
  * The service opens the camera on the computer it runs on, by index. This picker shows
  * that computer's cameras by name ("Front camera (built-in)", a USB webcam's name), from
- * `/api/cameras`, and still sends the index.
+ * `/api/cameras`, and still sends the index. On the static build it lists this browser's
+ * cameras instead, and looks again once camera permission makes their names readable.
  */
 export default function CameraSelect({ value, onChange, disabled, load = fetchCameras }: Props) {
   const [cameras, setCameras] = useState<CameraInfo[]>(FALLBACK)
   useEffect(() => {
     let live = true
-    load().then(list => { if (live && list.length) setCameras(list) }).catch(() => undefined)
-    return () => { live = false }
+    const refresh = () => { load().then(list => { if (live && list.length) setCameras(list) }).catch(() => undefined) }
+    refresh()
+    window.addEventListener('mv-cameras-changed', refresh)
+    return () => { live = false; window.removeEventListener('mv-cameras-changed', refresh) }
   }, [load])
   const options = cameras.some(c => c.index === value) ? cameras : [...cameras, { index: value, name: '', label: `Camera ${value}` }]
   const choose = (index: number) => {

@@ -143,7 +143,7 @@ The [About page](docs/about.html) describes the team by role, the hackathon and 
 
 ## Documentation
 
-The published site in [`docs/`](docs/index.html) holds the overview video, a browser replay of the app, the pitch deck and these pages:
+The published site in [`docs/`](docs/index.html) holds the overview video, the app running in the browser (your camera, MediaPipe pose, and the same Python analysis engine under Pyodide), the pitch deck and these pages:
 
 - [Help](docs/help.html): how to run each test, camera placement, the data-collection day and troubleshooting. For testers and clinicians.
 - [Code reference](docs/reference.html): repository map, `just` recipes, every `SECONDHANDS_*` setting, the service architecture, interfaces, the analysis engine, models, data formats, tests, CI and deployment. For developers.

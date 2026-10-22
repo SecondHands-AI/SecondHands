@@ -8,7 +8,7 @@ import type { StartOptions } from './types'
 
 interface Props {
   controls: TrackerControls; options: StartOptions
-  /** Static build, camera mode: the browser's own camera behind the skeleton, no hands-free gestures. */
+  /** Static build, camera mode: the browser's own camera behind the skeleton. */
   cameraMode?: boolean
 }
 
@@ -32,8 +32,7 @@ export default function HomeView({ controls, options, cameraMode = false }: Prop
   const [contrast, setContrast] = useState(() => readPreference('sh-tracker-contrast'))
   // On by default: a person testing alone cannot press Start and already be in position.
   const [handsFreePreference, setHandsFree] = useState(() => readPreference('sh-tracker-hands-free', true))
-  // Camera mode has no gesture start: the counter simply waits for the first time you sit.
-  const handsFree = handsFreePreference && !cameraMode
+  const handsFree = handsFreePreference
   const cameraStream = useSyncExternalStore(cameraStore.subscribe, () => cameraStore.get().stream)
   // On by default: seeing yourself with the skeleton drawn on is the best feedback that the camera sees you.
   const [showCamera, setShowCamera] = useState(() => readPreference('sh-tracker-show-camera', true))
@@ -104,7 +103,7 @@ export default function HomeView({ controls, options, cameraMode = false }: Prop
       <button type="button" aria-pressed={bigText} onClick={() => setBigText(!bigText)}>Bigger text</button>
       <button type="button" aria-pressed={readAloud} onClick={() => setReadAloud(!readAloud)}>Read aloud</button>
       <button type="button" aria-pressed={contrast} onClick={() => setContrast(!contrast)}>More contrast</button>
-      {!cameraMode && <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>}
+      <button type="button" aria-pressed={handsFree} disabled={running} onClick={() => setHandsFree(!handsFree)}>Hands-free start</button>
       <button type="button" aria-pressed={showCamera} disabled={running} onClick={() => setShowCamera(!showCamera)}>Show camera</button>
     </div>
     <p className="sub small">Your clinician sees the details in the Clinic view. You only see what to do next.</p>
