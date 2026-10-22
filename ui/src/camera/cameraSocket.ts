@@ -12,7 +12,7 @@
  * stored in this browser (IndexedDB); nothing is uploaded.
  */
 import { engineCommand, engineFrame, loadEngine } from '../browser/engine'
-import { cameraConstraints, camerasChanged } from '../browser/serverless'
+import { cameraConstraints, camerasChanged, fallbackConstraints } from '../browser/serverless'
 import type { TrackerMessage } from '../tracker/types'
 
 export const MEDIAPIPE_VERSION = '0.10.14'
@@ -142,13 +142,20 @@ export function cameraSocketFactory(): WebSocket {
 
   async function begin(message: { protocol?: string; participant_label?: string; camera_index?: number }, mine: number) {
     if (!navigator.mediaDevices?.getUserMedia) {
-      fail('This browser cannot open a camera here. Use a recent Chrome, Edge, Safari or Firefox over https.')
+      fail('This browser cannot open a camera here. If the link opened inside another app, open it in Safari or Chrome instead.')
       return
     }
     update({ status: 'Opening the camera…', result: null })
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: await cameraConstraints(message.camera_index ?? 0), audio: false })
+      const video = await cameraConstraints(message.camera_index ?? 0)
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video, audio: false })
+      } catch (error) {
+        // A remembered camera that is gone, or a facing the device lacks: take any camera.
+        if (!['OverconstrainedError', 'NotFoundError'].includes((error as Error).name)) throw error
+        stream = await navigator.mediaDevices.getUserMedia({ video: fallbackConstraints, audio: false })
+      }
     } catch (error) {
       update({ status: '' })
       fail(`Camera not available: ${(error as Error).name || 'permission denied'}. Allow camera access, or pick another camera in Clinic, and try again.`)
