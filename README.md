@@ -188,4 +188,4 @@ These sources support the clinical motivation. They do not establish the accurac
 
 ## License
 
-See the [About page](docs/about.html) for the licences of key components.
+All rights reserved. This repository is published for viewing only; no one may use, copy, modify or distribute it without written permission from the SecondHands team. See [LICENSE](LICENSE). Third-party components keep their own licences; the [About page](docs/about.html) lists the key ones.

@@ -1,0 +1,26 @@
+Copyright (c) 2026 the SecondHands team. All rights reserved.
+
+This repository, including its source code, models, documentation, website,
+deck, videos and other content, is published for viewing only. It is not open
+source.
+
+No licence is granted. Without prior written permission from the SecondHands
+team, you may not use, copy, modify, merge, publish, distribute, sublicense,
+sell, deploy or host this work or any part of it, whether for personal,
+academic, commercial or any other purpose, and you may not use it to train or
+evaluate machine-learning models.
+
+You may view the repository on GitHub and use the features GitHub provides
+under its Terms of Service, and you may view the public demo website, without
+copying or reusing its content.
+
+Third-party components keep their own licences. The About page
+(docs/about.html) lists the licences of key components; those components are
+not covered by this notice and nothing here restricts rights their licences
+grant.
+
+To ask for permission, open an issue in this repository.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IT IS A RESEARCH
+PROTOTYPE, NOT A MEDICAL DEVICE, AND MUST NOT BE USED FOR DIAGNOSIS OR
+TREATMENT.
